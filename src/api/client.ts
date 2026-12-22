@@ -149,6 +149,7 @@ function firstFieldError(
 http.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
+    if (axios.isCancel(error)) return Promise.reject(error)
     // 网络层失败（断网、超时、CORS），没有 HTTP 响应
     if (!error.response) {
       // clarifyTimeoutError 打开时超时的 code 是 ETIMEDOUT，默认是 ECONNABORTED

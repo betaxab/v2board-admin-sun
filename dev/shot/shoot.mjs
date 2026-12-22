@@ -2,7 +2,7 @@
 // Usage:
 //   node shoot.mjs <outDir> <route1> [route2 ...]
 //   route may be "path" or "path|clickText" (clicks the first button/link whose text contains clickText, then waits)
-//   env: BASE (default http://localhost:5173/admin/v2), W (1440), H (900), THEME (light|dark), FULL (1 = fullPage)
+//   env: BASE (default http://localhost:5173/admin), W (1440), H (900), THEME (light|dark), FULL (1 = fullPage)
 // Session is injected into localStorage before any page script runs, so no login is needed.
 import puppeteer from 'puppeteer-core'
 import fs from 'node:fs'
@@ -13,7 +13,7 @@ if (!outDir || routes.length === 0) {
   console.error('usage: node shoot.mjs <outDir> <route...>')
   process.exit(1)
 }
-const BASE = process.env.BASE || 'http://localhost:5173/admin/v2'
+const BASE = process.env.BASE || 'http://localhost:5173/admin'
 const W = Number(process.env.W || 1440)
 const H = Number(process.env.H || 900)
 const FULL = process.env.FULL === '1'

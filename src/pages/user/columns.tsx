@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import type { ServerGroup } from '@/api/server'
+import { verificationOptions } from './verification'
 import { Progress, Tag, Tooltip, Typography } from 'antd'
 import type { ProColumns } from '@ant-design/pro-table'
 import type { AdminUser } from '@/api/user'
@@ -63,8 +65,10 @@ function ExpireLine({ expiredAt }: { expiredAt: number | null | undefined }) {
 
 export function buildUserColumns({
   pin = true,
+  groups = [],
 }: {
   /** 是否把 ID / 邮箱固定在左侧。手机上固定列会占掉大半屏，只剩一条缝能滚动，所以关掉 */
+  groups?: ServerGroup[]
   pin?: boolean
 } = {}): ProColumns<AdminUser>[] {
   return [
@@ -137,6 +141,26 @@ export function buildUserColumns({
             正常
           </Tag>
         ),
+    },
+    {
+      title: '验证状态',
+      key: 'verification_status',
+      dataIndex: 'verification_status',
+      sorter: true,
+      width: 96,
+      render: (_, row) => {
+        const status = verificationOptions.find((o) => o.value === row.verification_status)
+        return status ? <Tag color={status.color}>{status.label}</Tag> : '—'
+      },
+    },
+    {
+      title: '权限组',
+      key: 'group_id',
+      dataIndex: 'group_id',
+      sorter: true,
+      width: 120,
+      ellipsis: true,
+      render: (_, row) => groups.find((g) => g.id === row.group_id)?.name ?? (row.group_id ? '#' + row.group_id : '—'),
     },
     {
       // 套餐 + 到期时间合成一列；排序仍按到期时间（dataIndex 就是后端的 sort 字段）
@@ -262,7 +286,12 @@ export function buildUserColumns({
       width: 160,
       sorter: true,
       render: (_, row) =>
-        row.last_login_at ? formatTime(row.last_login_at) : <Empty>从未登录</Empty>,
+        row.last_login_at ? (
+          <div className="user-page-cell">
+            {formatTime(row.last_login_at)}
+            <span className="user-page-sub mono">{row.last_login_ip || '—'}</span>
+          </div>
+        ) : <Empty>从未登录</Empty>,
     },
     {
       title: '注册时间',

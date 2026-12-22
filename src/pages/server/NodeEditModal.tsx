@@ -120,6 +120,10 @@ export default function NodeEditModal({
   const [form] = Form.useForm<Values>()
   const [submitting, setSubmitting] = useState(false)
   const isEdit = node !== null
+  const nodeProtocol = Form.useWatch('protocol', form)
+  const tls = Form.useWatch('tls', form)
+  const supportsShadow = protocol === 'v2node' && nodeProtocol === 'shadowsocks'
+  const shadow = supportsShadow && tls === 3
 
   const { data: groups } = useQuery({
     queryKey: ['server-groups'],
@@ -164,6 +168,24 @@ export default function NodeEditModal({
           values[field.name] = raw ?? undefined
         }
       }
+      if (protocol === 'v2node') {
+        const settings = (node.tls === 3 ? node.tls_settings ?? {} : {}) as Values
+        if (node.tls === 3) {
+          // 切回普通 TLS 时仅展示共用字段，密码始终留在专用控件。
+          const common = { ...settings }
+          for (const key of ['plugin', 'shadow_tls', 'shadow_tls_password', 'shadow_tls_version', 'wildcard_sni']) {
+            delete common[key]
+          }
+          values.tls_settings = stringifyJson(common)
+        }
+        values.shadow = {
+          shadow_tls: settings.shadow_tls,
+          shadow_tls_version: Number(settings.shadow_tls_version ?? 2),
+          shadow_tls_password: settings.shadow_tls_password,
+          wildcard_sni: settings.wildcard_sni || 'off',
+          fingerprint: settings.fingerprint,
+        }
+      }
       form.setFieldsValue(values)
     } else {
       form.resetFields()
@@ -171,6 +193,8 @@ export default function NodeEditModal({
       // 只是让必填的开关（如 vmess 的 tls）不碰也能通过校验，而不是报「请填写启用 TLS」
       form.setFieldsValue({
         rate: 1,
+        ...(protocol === 'v2node' ? { shadow: { shadow_tls_version: 2, wildcard_sni: 'off' } } : {}),
+        ...(protocol === 'hysteria' ? { version: 2 } : {}),
         group_id: [],
         route_id: [],
         tags: [],
@@ -192,6 +216,7 @@ export default function NodeEditModal({
     // 而不是发出去等后端一个笼统的 500
     const payload: Values = { ...values }
     for (const name of jsonFields) {
+      if (shadow && name === 'tls_settings' && node?.tls !== 3) continue
       const raw = payload[name]
       if (typeof raw === 'string' && raw.trim() !== '') {
         try {
@@ -207,6 +232,22 @@ export default function NodeEditModal({
     // 后端各协议的校验规则里布尔字段是 in:0,1，传 true/false 会 422
     for (const name of switchFields) {
       payload[name] = payload[name] ? 1 : 0
+    }
+
+    if (protocol === 'v2node') {
+      payload.node_name = values.node_name?.trim() || null
+      if (payload.tls === 3) {
+        if (!supportsShadow || values.network === 'http' || values.obfs || values.obfs_password) {
+          message.error('ShadowTLS 仅适用于 Shadowsocks，请关闭 HTTP 传输并清空混淆设置')
+          return
+        }
+        payload.tls_settings = {
+          ...(node?.tls === 3 ? payload.tls_settings : {}),
+          ...values.shadow,
+          plugin: 'shadow-tls',
+        }
+      }
+      delete payload.shadow
     }
 
     setSubmitting(true)
@@ -226,6 +267,20 @@ export default function NodeEditModal({
   }
 
   function rulesFor(field: ProtocolField) {
+    if (field.name === 'rate') {
+      return [{ required: true, type: 'number' as const, min: 0, max: 99999999.99,
+        message: '倍率范围为 0 至 99999999.99' },
+        { validator: async (_: unknown, value: number) => {
+          if (value != null && Number(value.toFixed(2)) !== value) throw new Error('倍率最多保留两位小数')
+        } }]
+    }
+    if (field.name === 'node_name') {
+      return [{ max: 255 }, { validator: async (_: unknown, value?: string) => {
+        if (!node?.show && value?.trim() && value.trim() === form.getFieldValue('name')?.trim()) {
+          throw new Error('隐藏节点的流量显示名称不能与节点名称相同')
+        }
+      } }]
+    }
     return field.required
       ? [{ required: true, message: `请填写${field.label}` }]
       : undefined
@@ -247,7 +302,8 @@ export default function NodeEditModal({
             style={{ width: '100%' }}
             allowClear={!field.required}
             placeholder={field.placeholder ?? '请选择'}
-            options={field.options}
+            options={field.name === 'tls' && supportsShadow
+              ? [...(field.options ?? []), { value: 3, label: 'ShadowTLS' }] : field.options}
           />
         )
       case 'json':
@@ -287,7 +343,8 @@ export default function NodeEditModal({
         field.label
       )
     return (
-      <Col key={field.name} xs={24} md={field.span ?? (isWide(field) ? 24 : 12)}>
+      <Col key={field.name} xs={24} md={field.span ?? (isWide(field) ? 24 : 12)}
+        style={shadow && field.name === 'tls_settings' ? { display: 'none' } : undefined}>
         <Form.Item
           name={field.name}
           label={label}
@@ -358,7 +415,12 @@ export default function NodeEditModal({
       maskClosable={false}
       styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' } }}
     >
-      <Form<Values> form={form} layout="vertical" preserve={false}>
+      <Form<Values> form={form} layout="vertical" preserve={false}
+        onValuesChange={(changed) => {
+          if (protocol === 'v2node' && 'protocol' in changed && changed.protocol !== 'shadowsocks' && tls === 3) {
+            form.setFieldValue('tls', 0)
+          }
+        }}>
         <FormSection title="基础信息" first>
           <Row gutter={16}>{COMMON_FIELDS.map(renderField)}</Row>
         </FormSection>
@@ -434,6 +496,36 @@ export default function NodeEditModal({
         {sections.map((s) => (
           <FormSection key={s.key} title={s.title} description={s.description}>
             {renderSectionBody(s.fields)}
+            {protocol === 'v2node' && s.fields.some((field) => field.name === 'tls') && (
+              <Row gutter={16} style={shadow ? undefined : { display: 'none' }}>
+                <Col span={24}>
+                  <Form.Item name={['shadow', 'shadow_tls']} label="ShadowTLS 映射"
+                    rules={shadow ? [{ required: true, whitespace: true, message: '请填写握手目标' }] : []}>
+                    <Input placeholder="example.com:127.0.0.1:8443" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item name={['shadow', 'shadow_tls_version']} label="ShadowTLS 版本">
+                    <Select options={[2, 3].map((value) => ({ value, label: String(value) }))} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item name={['shadow', 'shadow_tls_password']} label="ShadowTLS 密码">
+                    <Input.Password placeholder="留空自动生成" autoComplete="new-password" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item name={['shadow', 'wildcard_sni']} label="Wildcard SNI">
+                    <Select options={['off', 'authed', 'all'].map((value) => ({ value, label: value }))} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item name={['shadow', 'fingerprint']} label="TLS 指纹">
+                    <Input placeholder="chrome" />
+                  </Form.Item>
+                </Col>
+              </Row>
+            )}
           </FormSection>
         ))}
       </Form>

@@ -38,6 +38,7 @@ export type NavGroupKey = (typeof NAV_GROUPS)[number]['key']
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: '/', label: '仪表盘', icon: 'dashboard', group: 'overview', description: '收入、用户与流量概况', phase: 5, done: true },
   { key: '/stat', label: '统计报表', icon: 'bar-chart', group: 'overview', description: '收入、用户与流量概况', phase: 5, done: true },
+  { key: '/node-traffic', label: '节点流量记录', icon: 'bar-chart', group: 'overview', description: '按上报节点和用户查询每日流量', phase: 5, done: true },
   { key: '/user', label: '用户管理', icon: 'team', group: 'business', description: '查询、编辑与批量管理用户', phase: 1, done: true },
   { key: '/order', label: '订单管理', icon: 'shopping', group: 'business', description: '订单查询、手动开通与佣金处理', phase: 2, done: true },
   { key: '/ticket', label: '工单管理', icon: 'message', group: 'business', description: '回复与关闭用户工单', phase: 7, done: true },

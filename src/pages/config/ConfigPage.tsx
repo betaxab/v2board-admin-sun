@@ -19,7 +19,6 @@ import {
   Tabs,
   Tag,
   Tooltip,
-  Typography,
   message,
   type ColProps,
 } from 'antd'
@@ -51,10 +50,11 @@ import {
   fetchEmailTemplates,
   fetchThemeTemplates,
   saveConfig,
+  type RiskStatus,
   setTelegramWebhook,
   testSendMail,
 } from '@/api/config'
-import { adminApiBase, securePath } from '@/settings'
+import { securePath } from '@/settings'
 import {
   CONFIG_GROUPS,
   DECLARED_FIELDS,
@@ -72,6 +72,7 @@ type Values = Record<string, any>
 const GROUP_ICONS: Record<string, ReactNode> = {
   site: <GlobalOutlined />,
   safe: <SafetyCertificateOutlined />,
+  risk: <SafetyCertificateOutlined />,
   subscribe: <SyncOutlined />,
   invite: <ShareAltOutlined />,
   server: <CloudServerOutlined />,
@@ -163,52 +164,39 @@ function FieldLabel({ field }: { field: ConfigField }) {
   )
 }
 
-/** 结果页里的命令块：等宽、可复制，颜色跟随主题 */
-function CommandBlock({ lines, copyText }: { lines: string[]; copyText: string }) {
-  return (
-    <div className="config-page-cmd">
-      <pre className="code-block">{lines.join('\n')}</pre>
-      <Typography.Text
-        className="config-page-cmd-copy"
-        copyable={{ text: copyText, tooltips: ['复制命令', '已复制'] }}
-      />
-    </div>
-  )
+const riskLabels = {
+  not_run: '尚未刷新', not_configured: '未配置订阅', success: '刷新成功',
+  partial_failure: '部分刷新失败', total_failure: '全部刷新失败',
 }
 
-/** 保存后等后端重启回来 */
-async function waitForBackend(timeoutMs = 60_000): Promise<boolean> {
-  const started = Date.now()
-  while (Date.now() - started < timeoutMs) {
-    try {
-      // 用任意一个轻量管理接口探活；403 也算「活着」（说明能路由到 PHP）
-      const res = await fetch(`${adminApiBase}/config/fetch?key=ticket`, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-      })
-      if (res.status < 500) return true
-    } catch {
-      // 连接不上，继续等
-    }
-    await new Promise((r) => setTimeout(r, 2000))
-  }
-  return false
+function RefreshStatus({ title, status }: { title: string; status?: RiskStatus }) {
+  if (!status) return null
+  const failed = status.enabled && status.failed_count > 0
+  return (
+    <Alert
+      className="config-page-group-alert"
+      type={failed ? 'warning' : status.enabled && status.outcome === 'success' ? 'success' : 'info'}
+      showIcon
+      message={title + ' · ' + (status.enabled ? riskLabels[status.outcome] : '已关闭')}
+      description={status.enabled && (
+        <>
+          {status.completed_at && new Date(status.completed_at * 1000).toLocaleString() + ' · '}
+          已刷新 {status.refreshed_count}/{status.source_count} 个来源，失败 {status.failed_count}，
+          沿用快照 {status.retained_count}，有效规则 {status.rule_count}，无效行 {status.invalid_line_count}
+          {status.failed_sources.map(({ source, error }, i) => (
+            <div key={i} style={{ overflowWrap: 'anywhere' }}>{source} · {error}</div>
+          ))}
+        </>
+      )}
+    />
+  )
 }
 
 export default function ConfigPage() {
   const qc = useQueryClient()
   const [form] = Form.useForm<Values>()
   const [saving, setSaving] = useState(false)
-  /**
-   * 保存后的处置状态：
-   *   waiting  正在等后端（若它真的重启了）
-   *   applied  保存并生效
-   *   written  文件已写入但未生效（Workerman 下的已知后端 bug）
-   *   down     后端没回来
-   */
-  const [outcome, setOutcome] = useState<
-    'waiting' | 'applied' | 'written' | 'down' | null
-  >(null)
+  const [uncertain, setUncertain] = useState(false)
   /** 受控的标签页：校验失败时要切到出错字段所在的那一页 */
   const [activeTab, setActiveTab] = useState(CONFIG_GROUPS[0]?.key ?? '')
   /**
@@ -247,6 +235,7 @@ export default function ConfigPage() {
     const all: string[] = []
     for (const group of Object.values(config)) {
       for (const key of Object.keys(group)) {
+        if (key === 'ip_risk_refresh_status' || key === 'email_risk_refresh_status') continue
         if (!DECLARED_FIELDS.has(key)) all.push(key)
       }
     }
@@ -258,6 +247,7 @@ export default function ConfigPage() {
     const flat: Values = {}
     for (const group of Object.values(config)) {
       for (const [key, value] of Object.entries(group)) {
+        if (!DECLARED_FIELDS.has(key)) continue
         if (SWITCH_FIELDS.has(key)) {
           flat[key] = value === 1 || value === '1' || value === true
         } else if (TAG_FIELDS.has(key)) {
@@ -318,8 +308,7 @@ export default function ConfigPage() {
 
   /**
    * 只有「最近一次读取成功」且「表单已回填」才允许保存。
-   * 读取失败（Workerman 重启窗口里的 502/500、超时…；QueryClient 设了 retry:false，
-   * 不会自动重试）时表单里不是线上的当前值，这时保存等于拿它覆盖线上配置。
+   * 读取失败时，表单可能只有默认值，此时禁止覆盖线上配置。
    * 「重新读取」失败（isError 但还留着旧数据）也一样禁用，要求先读成功。
    */
   const canSave = configQuery.isSuccess && populated && !configQuery.isFetching
@@ -583,6 +572,14 @@ export default function ConfigPage() {
     for (const group of CONFIG_GROUPS) {
       for (const field of group.fields) {
         if (field.readonly) continue
+        // 邮箱开关与地址需一起校验。未改动的风控设置不触发后端刷新或清理。
+        if (group.key === 'risk') {
+          const email = field.name.startsWith('email_')
+          const touched = email
+            ? dirty.has('email_risk_blacklist_enable') || dirty.has('email_risk_blacklist_urls')
+            : dirty.has(field.name)
+          if (!touched) continue
+        }
         const raw = values[field.name]
         // undefined = 既没从 fetch 回填、也没被改过（fetch 不回显的 try_out_enable 就是这样，
         // 或者某个分组没返回）。**跳过，不要替它编一个值**：save 对缺失的键保留旧值，
@@ -632,65 +629,39 @@ export default function ConfigPage() {
       typeof newSecurePath === 'string' && newSecurePath !== securePath
 
     setSaving(true)
-    setOutcome('waiting')
     try {
-      // 可能的结果：成功 / 4xx（一定没写入）/ 后端自杀导致连接中断或超时 /
-      // Workerman 下 config:cache 异常的 500
-      let saveFailed = false
-      try {
-        await saveConfig(payload, { handle422: true })
-      } catch (error) {
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-          // 4xx 都发生在进控制器之前（ConfigSave 校验、Admin 中间件、路由、限流），文件一定没写。
-          // 绝不能走下面「探活 → written」：422 时后端根本没重启，探活必然秒回，
-          // 以前就是这样把校验失败谎报成「已写入未生效」、还让管理员去服务器执行命令的。
-          setOutcome(null)
-          if (error.status === 422) showSaveFieldErrors(error)
-          // 403 拦截器已跳登录页；其余 4xx 拦截器已弹出后端 message
-          return
-        }
-        if (error instanceof ApiError && error.status === 500 && error.message === '修改失败') {
-          // ConfigController::save 里 File::put 失败时的 abort(500,'修改失败')，
-          // 是唯一能确定「没写入」的 500；其它 500 都可能发生在写文件之后
-          setOutcome(null)
-          message.error(
-            '配置文件 config/v2board.php 写入失败（通常是文件权限问题），本次改动没有保存',
-          )
-          return
-        }
-        // 没有响应（断连/超时，status 0）或其它 5xx：后端可能已经写了文件，走探活
-        saveFailed = true
-      }
-
-      const back = await waitForBackend()
-      if (!back) {
-        setOutcome('down')
+      const result = await saveConfig(payload)
+      if (!result.data) {
+        setUncertain(true)
         return
       }
-
-      if (saveFailed) {
-        // 文件在 opcache/config:cache 之前就写好了，所以「请求失败」≠「没写入」。
-        // 这里不谎报成功，也不谎报失败 —— 明确告诉用户当前处于「已写入未生效」。
-        setOutcome('written')
-        return
-      }
-
-      setOutcome('applied')
+      const failed = [result.refresh_status, result.email_refresh_status]
+        .some((status) => status && status.failed_count > 0)
       // 只影响「未保存修改」的提示：刚提交的值就是新的基线
       baseline.current = { ...baseline.current, ...values }
       setDirty(new Set())
-      qc.invalidateQueries({ queryKey: ['config'] })
+      if (!securePathChanged) qc.invalidateQueries({ queryKey: ['config'] })
       if (securePathChanged) {
         Modal.warning({
           title: '后台路径已更改',
-          content: `新的后台入口是 /${newSecurePath}/v2 ，当前地址已失效。请重新访问新地址并重新登录。`,
+          content: `新的后台入口是 /${newSecurePath} ，当前地址已失效。请重新访问新地址并重新登录。`,
           okText: '前往新地址',
           onOk: () => {
-            window.location.assign(`/${newSecurePath}/v2`)
+            window.location.assign(`/${newSecurePath}`)
           },
         })
       } else {
-        message.success('配置已保存并生效')
+        if (failed) message.warning('配置已保存，风控订阅存在刷新失败，请查看风控页')
+        else message.success('配置已保存')
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422) {
+        showSaveFieldErrors(error)
+      } else if (error instanceof ApiError && error.status === 500 && error.message === '修改失败') {
+        message.error('配置文件写入失败，请检查文件权限')
+      } else if (!(error instanceof ApiError) || !error.status || error.status >= 500) {
+        // 文件写入后刷新缓存或重新加载进程仍可能失败，不自动重试。
+        setUncertain(true)
       }
     } finally {
       setSaving(false)
@@ -717,98 +688,21 @@ export default function ConfigPage() {
     }
 
     Modal.confirm({
-      title: '保存配置需要在服务器上补一步',
+      title: '保存系统配置？',
       icon: <ExclamationCircleFilled />,
-      width: 640,
-      content: (
-        <Flex vertical gap={12} className="config-page-confirm">
-          <span>
-            后端会先把配置写进 <Typography.Text code>config/v2board.php</Typography.Text>，
-            然后调 <Typography.Text code>config:cache</Typography.Text> 重建缓存并重启进程。
-          </span>
-          <Alert
-            type="error"
-            message={
-              // 红框已经足够醒目，正文用常规色加粗：暗色下红字压在红底上看不清
-              <Typography.Text strong>
-                但在 Workerman 常驻模式下第二步会抛异常（AdapterMan 不提供
-                $_SERVER['PHP_SELF']，Symfony Console 构造时就崩了）——
-                结果是文件写进去了、新配置却不生效。
-              </Typography.Text>
-            }
-          />
-          <Typography.Text type="secondary">
-            所以保存后大概率会提示「已写入未生效」，届时按提示在服务器上执行两条命令即可。
-            本页会自动探活并给出后续步骤。
-          </Typography.Text>
-        </Flex>
-      ),
-      okText: '我了解，继续保存',
+      content: '保存将更新站点配置和配置缓存。启用风控或更改订阅地址时，系统会同步刷新对应的黑名单。',
+      okText: '确认保存',
       cancelText: '取消',
       onOk: doSave,
     })
   }
 
-  if (outcome === 'down') {
+  if (uncertain) {
     return (
-      <Card className="config-page-outcome">
-        <Result
-          status="warning"
-          title="后端在 60 秒内没有恢复"
-          subTitle="配置很可能已经写入成功，但 Workerman 没有被重新拉起。请登录服务器执行下面的命令，然后刷新本页。"
-          extra={
-            <div className="config-page-outcome-body">
-              <CommandBlock
-                lines={['php -c cli-php.ini webman.php start -d']}
-                copyText="php -c cli-php.ini webman.php start -d"
-              />
-              <div className="config-page-outcome-actions">
-                <Button type="primary" icon={<ReloadOutlined />} onClick={() => window.location.reload()}>
-                  重新加载
-                </Button>
-              </div>
-            </div>
-          }
-        />
-      </Card>
-    )
-  }
-
-  if (outcome === 'written') {
-    return (
-      <Card className="config-page-outcome">
-        <Result
-          status="info"
-          title="配置已写入文件，但尚未生效"
-          subTitle="这是后端在 Workerman 模式下的已知问题：写文件成功，但重建配置缓存那一步抛异常，所以进程仍在用旧配置。"
-          extra={
-            <div className="config-page-outcome-body">
-              <Typography.Text>
-                在服务器上先进入面板所在目录，再执行这两条命令即可让配置生效：
-              </Typography.Text>
-              {/* 复制出来的就是看到的这两条（用 && 连成一行），不再带占位的 cd 路径 */}
-              <CommandBlock
-                lines={[
-                  'php artisan config:cache',
-                  'php -c cli-php.ini webman.php stop && php -c cli-php.ini webman.php start -d',
-                ]}
-                copyText={
-                  'php artisan config:cache && ' +
-                  'php -c cli-php.ini webman.php stop && ' +
-                  'php -c cli-php.ini webman.php start -d'
-                }
-              />
-              <Typography.Text type="secondary" className="config-page-outcome-note">
-                注意第二条会让面板短暂中断。执行完刷新本页确认新值已生效。
-              </Typography.Text>
-              <div className="config-page-outcome-actions">
-                <Button type="primary" icon={<ReloadOutlined />} onClick={() => window.location.reload()}>
-                  我已执行，重新加载
-                </Button>
-              </div>
-            </div>
-          }
-        />
+      <Card>
+        <Result status="warning" title="无法确认配置是否生效"
+          subTitle="配置文件可能已写入。请先重新读取配置并核对服务器日志，避免重复提交。"
+          extra={<Button type="primary" onClick={() => window.location.reload()}>重新读取</Button>} />
       </Card>
     )
   }
@@ -848,7 +742,7 @@ export default function ConfigPage() {
       <div className="config-page-savebar-status">
         {status}
         <span className="config-page-savebar-hint">
-          保存后需在服务器上补执行 config:cache 才生效
+          保存会应用所有分组的修改
         </span>
       </div>
       <Space size={8} className="config-page-savebar-actions">
@@ -879,7 +773,7 @@ export default function ConfigPage() {
   return (
     <Spin
       spinning={configQuery.isFetching || saving}
-      tip={outcome === 'waiting' ? '正在确认后端状态…' : undefined}
+      tip={saving ? '正在保存配置…' : undefined}
     >
       <Flex vertical gap={16} className="config-page">
         {configQuery.isError && (
@@ -998,6 +892,12 @@ export default function ConfigPage() {
                         showIcon
                         message={group.description}
                       />
+                    )}
+                    {group.key === 'risk' && (
+                      <>
+                        <RefreshStatus title="IP 黑名单" status={config?.risk?.ip_risk_refresh_status} />
+                        <RefreshStatus title="邮箱黑名单" status={config?.risk?.email_risk_refresh_status} />
+                      </>
                     )}
                     {(GROUP_SECTIONS.get(group.key) ?? []).map(renderSection)}
                   </Card>

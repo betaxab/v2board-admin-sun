@@ -1,4 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
+import { fetchServerGroups } from '@/api/server'
 import ProTable, { type ActionType } from '@ant-design/pro-table'
 import {
   Button,
@@ -50,6 +53,8 @@ const COLUMNS_STATE_KEY = 'v2board_admin_v2_user_columns'
 const ACTION_COLUMN_WIDTH = { wide: 88, narrow: 52 }
 
 export default function UserList() {
+  const navigate = useNavigate()
+  const { data: groups = [] } = useQuery({ queryKey: ['server-groups'], queryFn: fetchServerGroups })
   const tableRef = useRef<ActionType>(null)
   const [filters, setFilters] = useState<UserFilter[]>([])
   const [editing, setEditing] = useState<AdminUser | null>(null)
@@ -60,7 +65,7 @@ export default function UserList() {
   const screens = Grid.useBreakpoint()
   // 手机上（< md）不固定左侧列，操作按钮只显示图标，否则固定列会占满整屏
   const wide = screens.md !== false
-  const columns = buildUserColumns({ pin: wide })
+  const columns = buildUserColumns({ pin: wide, groups })
   const actionWidth = wide ? ACTION_COLUMN_WIDTH.wide : ACTION_COLUMN_WIDTH.narrow
   /**
    * 默认显示的列（含操作列）宽度之和。表格用 table-layout: fixed，
@@ -131,7 +136,7 @@ export default function UserList() {
 
   return (
     <>
-      <UserFilterBar value={filters} onChange={setFilters} onSearch={reload} />
+      <UserFilterBar groups={groups} value={filters} onChange={setFilters} onSearch={() => tableRef.current?.reload(true)} />
 
       <ProTable<AdminUser>
         actionRef={tableRef}
@@ -156,6 +161,11 @@ export default function UserList() {
                       label: '编辑',
                       icon: wide ? undefined : <EditOutlined />,
                       onClick: () => setEditing(row),
+                    },
+                    {
+                      key: 'traffic',
+                      label: '流量记录',
+                      onClick: () => navigate('/node-traffic?user_id=' + row.id),
                     },
                     {
                       key: 'reset',

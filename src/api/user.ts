@@ -25,6 +25,8 @@ export const USER_FILTER_KEYS = [
   'invite_by_email',
   'invite_user_id',
   'plan_id',
+  'group_id',
+  'verification_status',
   'banned',
   'remarks',
   'is_admin',
@@ -48,7 +50,7 @@ export type UserFilterCondition = (typeof USER_FILTER_CONDITIONS)[number]
 export interface UserFilter {
   key: UserFilterKey
   condition: UserFilterCondition
-  value: string | number
+  value: string | number | string[]
 }
 
 /**
@@ -88,6 +90,7 @@ export interface AdminUser {
   last_login_ip: string | null
   uuid: string
   group_id: number | null
+  verification_status: number
   plan_id: number | null
   speed_limit: number | null
   auto_renewal: number
@@ -104,7 +107,7 @@ export interface AdminUser {
   alive_ip: number
   ips: string
   subscribe_url: string
-  // 说明：后端 User 模型没有 $hidden，响应里其实还带着
+  // 后端 User 模型只隐藏了流量重置序号，响应里还带着
   // password / password_algo / password_salt。这里刻意不声明，
   // 前端一律不读、不存、不展示。
 }
@@ -132,10 +135,10 @@ export function getUserInfoById(id: number) {
 /**
  * user/update 的提交体。
  *
- * ⚠️ 这个接口对**两个字段**是「缺省即清空」语义：
- *   - 不传 plan_id → 后端把 group_id 置 null（UserController.php:152）
+ * 用户编辑需保留当前套餐、权限组和邀请关系。
+ *   - 不传 group_id 时，后端按套餐重算权限组，未选套餐则清空
  *   - 不传 invite_user_email → 后端把 invite_user_id 置 null（:160）
- * 所以这两个字段在类型上是必填的，每次保存都必须按当前值带上。
+ * 因此这三个字段在类型上必填，每次保存都带上当前值。
  *
  * 其余可选字段（流量/余额/佣金/到期时间/限速等）在 UserUpdate.php 里都不是 required，
  * validated() 只包含请求里出现的键，`$user->update($params)` 也只写这些键 ——
@@ -154,7 +157,8 @@ export interface UserUpdatePayload {
   device_limit?: number | null
   expired_at?: number | null // unix 秒；null = 长期有效
   banned: 0 | 1
-  /** 必须每次都带：缺省会清空 group_id */
+  verification_status?: number
+  group_id: number | null
   plan_id: number | null
   commission_rate?: number | null // 0-100
   discount?: number | null // 0-100

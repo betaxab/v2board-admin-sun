@@ -37,6 +37,7 @@ import {
   ORDER_PERIODS,
   ORDER_STATUS,
   ORDER_TYPE,
+  isTrafficRecord,
   updateOrderCommissionStatus,
   type AdminOrder,
   type OrderFilter,
@@ -461,9 +462,9 @@ export default function OrderList() {
         return (
           <div className="order-page-stack">
             <span title={plan}>{plan}</span>
-            {/* 充值单的 period 是 deposit，没有对应的周期名，只显示类型 */}
+            {/* 充值单和零元流量记录只显示类型 */}
             <span className="order-page-sub">
-              {row.type === 9 ? type : `${type} · ${period}`}
+              {row.type === 9 || isTrafficRecord(row.type) ? type : `${type} · ${period}`}
             </span>
           </div>
         )

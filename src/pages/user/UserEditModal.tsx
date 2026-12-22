@@ -19,6 +19,8 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import dayjs, { type Dayjs } from 'dayjs'
 import { ApiError } from '@/api/client'
+import { fetchServerGroups } from '@/api/server'
+import { verificationOptions } from './verification'
 import { fetchPlans } from '@/api/plan'
 import { describeCouponRate } from '@/api/promo'
 import FormSection from '@/components/FormSection'
@@ -52,6 +54,8 @@ interface FormValues {
   is_admin: boolean
   is_staff: boolean
   plan_id: number | null
+  group_id: number | null
+  verification_status: number
   commission_rate: number | null
   discount: number | null
   commission_type: number
@@ -94,6 +98,8 @@ const FIELD_ERROR_TARGET: Record<string, keyof FormValues> = {
   is_admin: 'is_admin',
   is_staff: 'is_staff',
   plan_id: 'plan_id',
+  group_id: 'group_id',
+  verification_status: 'verification_status',
   commission_rate: 'commission_rate',
   discount: 'discount',
   commission_type: 'commission_type',
@@ -118,6 +124,8 @@ function toFormValues(u: UserDetail): FormValues {
     is_admin: u.is_admin === 1,
     is_staff: u.is_staff === 1,
     plan_id: u.plan_id,
+    group_id: u.group_id,
+    verification_status: u.verification_status,
     commission_rate: u.commission_rate,
     discount: u.discount,
     commission_type: u.commission_type ?? 0,
@@ -184,6 +192,11 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
   const baselineRef = useRef<UserDetail | null>(null)
   const userId = user?.id
 
+  const { data: groups } = useQuery({
+    queryKey: ['server-groups'],
+    queryFn: fetchServerGroups,
+    enabled: open,
+  })
   const { data: plans } = useQuery({
     queryKey: ['plans'],
     queryFn: fetchPlans,
@@ -257,9 +270,13 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
       banned: values.banned ? 1 : 0,
       is_admin: values.is_admin ? 1 : 0,
       is_staff: values.is_staff ? 1 : 0,
-      // 这两项必须每次都带：后端把缺省解释为清空分组 / 解除邀请关系
+      // 省略权限组会按套餐重算，省略邀请人会解除邀请关系。
+      group_id: values.group_id ?? null,
       plan_id: values.plan_id ?? null,
       invite_user_email: values.invite_user_email || null,
+    }
+    if (values.verification_status !== base.verification_status) {
+      payload.verification_status = values.verification_status
     }
     // 空字符串必须不传，否则后端 min:8 会 422
     if (values.password) payload.password = values.password
@@ -408,7 +425,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
             type="warning"
             showIcon
             style={{ marginBottom: 20 }}
-            message="套餐和邀请人每次保存都会按表单当前值提交"
+            message="套餐、权限组和邀请人将按表单当前值保存"
             // 说明默认只露一行，需要时展开：完整显示时手机上要占掉 7 行，把表单挤到下面
             description={
               <Typography.Paragraph
@@ -419,7 +436,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                   symbol: (expanded) => (expanded ? '收起' : '展开说明'),
                 }}
               >
-                后端更新接口把缺省的套餐当作清空用户分组、把缺省的邀请人邮箱当作解除邀请关系，所以这两项总是提交。表单已按打开时的最新数据回填；流量、余额、佣金、到期时间等其余字段只在你改动过时才提交，没动过的保持后端当前值不变。
+                切换套餐会带入其权限组，可单独调整。清空邀请人邮箱会解除邀请关系。流量、验证状态、余额和到期时间仅在编辑后提交。
               </Typography.Paragraph>
             }
           />
@@ -456,6 +473,9 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                   </Form.Item>
                 </Col>
               </Row>
+              <Form.Item name="verification_status" label="验证状态">
+                <Select options={verificationOptions} />
+              </Form.Item>
               <Form.Item name="remarks" label="备注">
                 <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder="仅管理员可见" />
               </Form.Item>
@@ -472,6 +492,11 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                     <Select
                       allowClear
                       placeholder="无订阅"
+                      onChange={(id) => {
+                        const selected = plans?.find((plan) => plan.id === id)
+                        form.setFieldValue('group_id', (id ?? null) === baselineRef.current?.plan_id
+                          ? baselineRef.current?.group_id : selected?.group_id ?? null)
+                      }}
                       style={{ width: '100%' }}
                       options={(plans ?? []).map((p) => ({
                         value: p.id,
@@ -480,6 +505,19 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                     />
                   </Form.Item>
                 </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item name="group_id" label="权限组">
+                    <Select
+                      allowClear
+                      showSearch
+                      optionFilterProp="label"
+                      placeholder="无权限组"
+                      options={groups?.map(({ id, name }) => ({ value: id, label: name }))}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={16}>
                 <Col xs={24} sm={12}>
                   {/*
                     长期有效时只是把日期框藏起来（hidden 仍保留字段注册和原值，关掉开关原日期还在），

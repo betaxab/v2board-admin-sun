@@ -1,0 +1,34 @@
+.traffic-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.traffic-filters .ant-form-item {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 116px;
+}
+
+.traffic-filters .traffic-user { flex: 2 1 190px; }
+.traffic-filters .traffic-type { flex-basis: 138px; }
+.traffic-filters .traffic-node { flex: 3 1 240px; }
+.traffic-filters .traffic-dates { flex: 2 1 265px; }
+
+.traffic-filters + div:not([hidden]) { margin-top: 14px; }
+
+@media (max-width: 575px) {
+  .traffic-filters {
+    display: grid;
+    grid-template-columns: minmax(104px, 2fr) minmax(0, 3fr);
+    gap: 10px;
+  }
+
+  .traffic-filters .traffic-dates,
+  .traffic-filters .traffic-type,
+  .traffic-filters .traffic-node,
+  .traffic-filters .traffic-actions {
+    grid-column: 1 / -1;
+  }
+}

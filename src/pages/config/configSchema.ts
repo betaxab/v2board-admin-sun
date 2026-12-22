@@ -5,11 +5,9 @@ import { securePath } from '@/settings'
  * 系统配置的字段元数据。
  *
  * 两个关键事实：
- *  1. 实测口径：config/fetch 返回 **81 个字段**，ConfigSave::RULES 白名单 **84 个**，
- *     交集 81 —— **没有只读字段**。差集是 3 个「可写但 fetch 不回显」的：
+ *  1. 风控刷新状态只读，另有 3 个可写但不回显的字段
  *     try_out_enable / telegram_discuss_id / telegram_channel_id。
  *     这三个界面上能填能提交，但打开页面时无法显示当前值（已在各自 help 里写明）。
- *     `readonly` 标记因此当前无人使用，保留是为了以后后端真出现只读字段时能用。
  *  2. 校验规则里的 `in:0,1` 等枚举必须精确对上，否则 422。
  *     每个字段的 type/options 都是照 ConfigSave.php 抄的。
  */
@@ -207,7 +205,7 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
         type: 'text',
         dangerous: true,
         section: { title: '访问控制' },
-        help: '至少 8 位，只能是字母数字下划线和连字符。改了之后旧地址立即失效，新后台入口变成 /{新路径}/v2，管理接口前缀也一起变',
+        help: '至少 8 位，只能是字母数字下划线和连字符。改了之后旧地址立即失效，新后台入口变成 /{新路径}，管理接口前缀也一起变',
         // 后端 min:8|regex:/^[\w-]*$/，没有 nullable：清空（空串被 Laravel 转成 null）同样 422
         rules: [
           {
@@ -278,6 +276,23 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
       },
       { name: 'password_limit_count', label: '允许错误次数', type: 'number', span: 12, unit: '次' },
       { name: 'password_limit_expire', label: '锁定时长', type: 'number', span: 12, unit: '分钟' },
+    ],
+  },
+  {
+    key: 'risk',
+    title: '风控',
+    description: 'IP 和邮箱黑名单独立更新。保存开关或订阅变更后可查看刷新结果。',
+    fields: [
+      { name: 'ip_risk_blacklist_enable', label: '启用 IP 黑名单', ...BOOL,
+        section: { title: 'IP 黑名单', description: '注册和登录时检查来源 IP' } },
+      { name: 'ip_risk_blacklist_urls', label: 'IP 黑名单订阅地址', type: 'textarea',
+        help: '每行一个 HTTP 或 HTTPS 地址' },
+      { name: 'ip_risk_exception_rules', label: 'IP / CIDR 例外', type: 'textarea',
+        help: '每行一条，命中例外的来源不受 IP 黑名单限制' },
+      { name: 'email_risk_blacklist_enable', label: '启用邮箱黑名单', ...BOOL,
+        section: { title: '邮箱黑名单', description: '仅在注册时检查邮箱' } },
+      { name: 'email_risk_blacklist_urls', label: '邮箱黑名单订阅地址', type: 'textarea',
+        help: '每行一个 HTTP 或 HTTPS 地址，启用时至少填写一项' },
     ],
   },
   {

@@ -85,7 +85,7 @@ export const COMMON_FIELDS: ProtocolField[] = [
     required: true,
     span: 8,
     unit: '倍',
-    help: '流量计费倍率，1 = 正常',
+    help: '0 为免费，最多两位小数，最大 99999999.99',
   },
 ]
 
@@ -254,7 +254,6 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
       required: true,
       span: 8,
       options: [
-        { value: 1, label: 'Hysteria 1' },
         { value: 2, label: 'Hysteria 2' },
       ],
     },
@@ -320,6 +319,13 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
    */
   v2node: [
     {
+      name: 'node_name',
+      label: '流量显示名称',
+      type: 'text',
+      span: 24,
+      help: '用于用户端流量明细。留空由系统匹配可见线路，隐藏节点请勿填写内部名称。',
+    },
+    {
       name: 'protocol',
       label: '协议',
       type: 'select',
@@ -352,9 +358,9 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
       })),
     },
     {
-      // ⚠️ 不是布尔！required|in:0,1,2
+      // ShadowTLS 仅在 V2node 的 Shadowsocks 协议下提供。
       name: 'tls',
-      label: 'TLS 模式',
+      label: '安全设置',
       type: 'select',
       required: true,
       span: 8,

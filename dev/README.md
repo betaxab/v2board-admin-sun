@@ -22,7 +22,7 @@ VITE_SECURE_PATH=admin
 VITE_API_TARGET=http://127.0.0.1:18080
 ```
 
-然后 `npm run dev`，打开 http://localhost:5173/admin/v2 。
+然后 `npm run dev`，打开 http://localhost:5173/admin 。
 
 ## 截图工具 `dev/shot/`
 
@@ -44,7 +44,7 @@ node probe.mjs /user some-snippet.js            # 在已登录页面里执行一
 npm run mock                                   # 先起 mock 后端
 npm run dev                                    # 或者用生产构建按 README「部署」挂起来
 cd dev/shot && node gallery.mjs                # 输出到 docs/screenshots/*.webp
-BASE=http://127.0.0.1:5173/admin/v2 node gallery.mjs   # 指定后台地址
+BASE=http://127.0.0.1:5173/admin node gallery.mjs   # 指定后台地址
 ONLY=users,user-edit node gallery.mjs          # 只重拍其中几张
 ```
 

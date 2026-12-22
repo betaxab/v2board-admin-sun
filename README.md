@@ -21,7 +21,7 @@
 # V2Board Admin
 
 一个用现代技术栈重写的 **V2Board 管理后台前端**，对接 V2Board 现有的
-`/api/v1/{secure_path}/*` 管理接口，**后端零改动**。
+`/api/v1/{secure_path}/*` 管理接口，**沿用现有管理 API**。
 
 V2Board 原版的管理后台只以编译产物形式分发（约 11 MB 的 UmiJS bundle，无
 sourcemap，没有公开的前端源码），无法二次开发。本项目照着后端接口重新实现了一份
@@ -33,14 +33,24 @@ sourcemap，没有公开的前端源码），无法二次开发。本项目照�
 
 - **Vite + React 18 + TypeScript + Ant Design 5**，源码完整
 - 入口 `app.js` 约 350 KB（gzip 约 110 KB）+ 按库分包，对比原版 11 MB
-- 覆盖后端全部 **109 个可用管理接口**（用户、订单、套餐、节点、优惠券、
+- 覆盖后端全部 **110 个可用管理接口**（用户、订单、套餐、节点、优惠券、
   礼品卡、工单、支付、统计、系统配置等）
 - 节点管理用 **schema 驱动**渲染 8 种协议（Shadowsocks / Trojan / VMess /
   VLESS / TUIC / Hysteria / AnyTLS / V2node）的表单
 - 统一设计系统：主题 token、**深浅色模式**（跟随系统，可手动切换）、手机端可用
 - 高风险操作有防护：批量封禁 / 删除需手输数量确认、超时后「结果未知」防重复提交、
   编辑表单按最新数据回填、配置读取失败时禁止保存等（见 [docs/PROGRESS.md](docs/PROGRESS.md)）
-- 与原后台**可并存**：挂在独立路由，原后台不受影响，可随时切回
+- 默认入口为 `/{secure_path}`，旧版后台保留在 `/{secure_path}/legacy`
+
+## 当前分支的适配范围
+
+本分支按 V2Board dev 的 `c500fd30` 核对接口。前端使用原有管理 API 前缀。上线时还需提供下文的页面入口和静态资源，原后台可独立保留。
+
+- 用户管理可多选验证状态、权限组，编辑时保留自定义权限组。最后登录列包含登录 IP，可在表格列设置中打开。
+- 「概览 → 节点流量记录」提供节点概览、用户排行、节点排行及每日明细。用户行的「流量记录」直达该用户明细。自定义日期以接口返回的时区为准，最多连续 30 天。旧倍率记录标为「历史汇总」。
+- V2node 支持流量显示名称。选择 Shadowsocks 后可在安全设置中配置 ShadowTLS 2 或 3。各协议的计费倍率最多两位小数。
+- 套餐可限制新老用户购买和控制可见性。订单区分自动流量重置、提前开启流量周期及购买流量重置包。
+- 系统配置的风控页分别管理 IP、邮箱黑名单并显示最近刷新结果。刷新状态只读。
 
 ## 界面预览
 
@@ -190,7 +200,7 @@ cp .env.development .env.development.local
 npm run dev
 ```
 
-打开 `http://localhost:5173/{secure_path}/v2/login`。
+打开 `http://localhost:5173/{secure_path}/login`。
 
 `.env.development.local` 需要两个变量（这个文件只在 `vite dev` 时加载，`npm run build` 不读）：
 
@@ -209,7 +219,7 @@ VITE_API_TARGET=https://你的面板域名
 ```bash
 npm run mock       # 另开一个终端，监听 127.0.0.1:18080
 # .env.development.local 写 VITE_SECURE_PATH=admin 和 VITE_API_TARGET=http://127.0.0.1:18080
-npm run dev        # 打开 http://localhost:5173/admin/v2
+npm run dev        # 打开 http://localhost:5173/admin
 ```
 
 截图验收工具、README 截图的重新生成方法详见 [dev/README.md](dev/README.md)。
@@ -228,8 +238,7 @@ npm run build      # 类型检查 + 构建，产物输出到 dist/
 
 1. **放置产物**：把 `dist/` 里的文件放到后端能作为静态资源访问的目录，
    例如 `public/assets/admin-v2/`。
-2. **提供 HTML 壳**：让后端在你选的路由（例如 `/{secure_path}/v2/{any?}`，
-   `{any?}` 通配是必需的——SPA 深链接刷新要靠它）返回一个 HTML，其中：
+2. **提供 HTML 壳**：先注册旧版入口 `/{secure_path}/legacy`，再用 `/{secure_path}/{any?}` 返回 Sun 页面，支持直接刷新子页面。页面需要包含以下内容。
    - 引入构建出的样式 `app.css`（主题、布局、字体都在里面，不引入页面会没有样式）
    - 引入构建出的入口脚本，**必须带 `type="module"`**（产物是 ES module，
      用普通 `<script>` 会因顶层 `export` 报错白屏）

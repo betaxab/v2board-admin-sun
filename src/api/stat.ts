@@ -5,9 +5,9 @@ import type { PageQuery } from './types'
 /**
  * 统计接口。
  *
- * ⚠️ 路由里注册了 10 个，其中 **3 个是死路由**（StatController 里没有对应方法，
+ * ⚠️ 路由里注册了 11 个，其中 **3 个是死路由**（StatController 里没有对应方法，
  * 调用必然 500，已实测）：getStat / getRanking / getStatRecord。
- * 本文件只封装可用的 7 个。
+ * 节点流量查询单独封装于 nodeTraffic.ts。
  */
 
 /** getOverride 的返回。**所有金额字段单位是分**。 */
@@ -100,7 +100,7 @@ export function fetchUserTodayRank() {
 
 /** 单个用户的流量明细记录 */
 export interface StatUserRecord {
-  id: number
+  id: string
   user_id: number
   server_rate: string
   u: number

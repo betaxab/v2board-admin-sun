@@ -26,8 +26,15 @@ export const ORDER_TYPE = {
   2: '续费',
   3: '变更订阅',
   4: '流量重置',
+  5: '自动重置流量',
+  6: '提前开启流量周期',
   9: '充值',
 } as const
+
+/** 这两类零元记录没有支付流程，后端沿用 reset_price 占位。 */
+export function isTrafficRecord(type: number) {
+  return type === 5 || type === 6
+}
 
 /**
  * 佣金状态。

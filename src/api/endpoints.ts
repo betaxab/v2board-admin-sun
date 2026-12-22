@@ -1,5 +1,5 @@
 /**
- * 管理后台接口清单 —— 全部逐条抄自 app/Http/Routes/V1/AdminRoute.php，共 114 个。
+ * 管理后台接口清单 —— 全部逐条抄自 app/Http/Routes/V1/AdminRoute.php，共 115 个。
  *
  * 所有路径都要拼上 adminApiBase = `/api/v1/${secure_path}`。
  * 不要在这里硬编码 secure_path。
@@ -15,7 +15,7 @@
  *   - stat/getStat
  *   - stat/getRanking
  *   - stat/getStatRecord
- * 实际可用 109 个。
+ * 实际可用 110 个。
  */
 
 export type HttpMethod = 'GET' | 'POST'
@@ -64,8 +64,7 @@ export function serverProtocolEndpoint(
 export const ADMIN_ENDPOINTS = {
   /**
    * 系统配置（6）。
-   * 实测口径：fetch 返回 **81** 个字段，ConfigSave 白名单 **84** 个。
-   * 交集 81 —— 没有「只读」字段；差集是 3 个**可写但 fetch 不回显**的：
+   * 风控刷新状态仅用于展示。下列三项可写但不回显。
    * try_out_enable / telegram_discuss_id / telegram_channel_id。
    */
   config: {
@@ -130,9 +129,9 @@ export const ADMIN_ENDPOINTS = {
   },
 
   /**
-   * 统计（10 个里有 3 个是死路由）。
+   * 统计（11 个里有 3 个是死路由）。
    * getStat / getRanking / getStatRecord 在 StatController 里都不存在，
-   * 调用必然 500（已实测）。可用的只有 7 个。
+   * 调用必然 500（已实测）。可用的有 8 个。
    */
   stat: {
     /** ⚠️ 死路由，不要调用 */
@@ -143,6 +142,7 @@ export const ADMIN_ENDPOINTS = {
     getUserLastRank: GET('/stat/getUserLastRank'),
     getUserTodayRank: GET('/stat/getUserTodayRank'),
     getOrder: GET('/stat/getOrder'),
+    getNodeTraffic: GET('/stat/getNodeTraffic'),
     getStatUser: GET('/stat/getStatUser'),
     /** ⚠️ 死路由，不要调用 */
     getRanking: GET('/stat/getRanking'),

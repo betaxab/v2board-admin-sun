@@ -155,6 +155,12 @@ export default function PlanList() {
           <Typography.Text type="secondary" className="plan-page-name-sub">
             {wide ? `权限组 #${row.group_id}` : `ID ${row.id} · 权限组 #${row.group_id}`}
           </Typography.Text>
+          {row.limit_user_types?.length === 1 && (
+            <Typography.Text type="secondary" className="plan-page-name-sub">
+              {row.limit_user_types[0] === 'new' ? '仅新用户' : '仅老用户'}
+              {row.hide_on_mismatch && ' · 不匹配时隐藏'}
+            </Typography.Text>
+          )}
         </div>
       ),
     },

@@ -4,7 +4,7 @@
 //   npm run build，再把 dist/ 按 README「部署」一节挂起来；或者直接用 dev server。
 // 用法：
 //   node gallery.mjs [outDir]            # 默认输出到仓库的 docs/screenshots
-//   BASE=http://127.0.0.1:5173/admin/v2 node gallery.mjs
+//   BASE=http://127.0.0.1:5173/admin node gallery.mjs
 // 每张图都是桌面端 1440×900 视口，webp 格式控制仓库体积。
 import puppeteer from 'puppeteer-core'
 import fs from 'node:fs'
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const OUT = path.resolve(process.argv[2] || path.join(here, '../../docs/screenshots'))
-const BASE = process.env.BASE || 'http://127.0.0.1:5173/admin/v2'
+const BASE = process.env.BASE || 'http://127.0.0.1:5173/admin'
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 fs.mkdirSync(OUT, { recursive: true })
 

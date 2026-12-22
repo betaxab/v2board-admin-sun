@@ -1,5 +1,7 @@
 import { Tooltip, Typography } from 'antd'
 import { ExclamationCircleOutlined } from '@ant-design/icons'
+import { verificationOptions } from './verification'
+import type { ServerGroup } from '@/api/server'
 import FilterBar, { type FilterFieldConfig } from '@/components/FilterBar'
 import {
   USER_FILTER_CONDITIONS,
@@ -60,16 +62,22 @@ const FIELDS: readonly FilterFieldConfig<UserFilterKey>[] = [
 ]
 
 interface Props {
+  groups: ServerGroup[]
   value: UserFilter[]
   onChange: (filters: UserFilter[]) => void
   onSearch: () => void
 }
 
-export default function UserFilterBar({ value, onChange, onSearch }: Props) {
+export default function UserFilterBar({ groups, value, onChange, onSearch }: Props) {
   const hasCredentialFilter = value.some((f) => CREDENTIAL_KEYS.includes(f.key))
   return (
     <FilterBar<UserFilterKey>
-      fields={FIELDS}
+      fields={[
+        ...FIELDS,
+        { key: 'verification_status', label: '验证状态', input: 'select', multiple: true, options: verificationOptions },
+        { key: 'group_id', label: '权限组', input: 'select', multiple: true,
+          options: groups.map(({ id, name }) => ({ value: id, label: name })) },
+      ]}
       conditions={USER_FILTER_CONDITIONS}
       value={value}
       onChange={(f) => onChange(f as UserFilter[])}

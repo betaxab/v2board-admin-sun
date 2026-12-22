@@ -308,8 +308,7 @@ function ThemeConfigDrawer({
       // 和原来的 Tab 表单一样，保存后留在表单里（重新拉取后回填），由用户自己关
       qc.invalidateQueries({ queryKey: ['theme-config', name] })
     } catch {
-      // 和系统配置同一个坑：后端也调 Artisan::call('config:cache')，
-      // Workerman 下会抛 PHP_SELF 异常 → 文件写了但没生效，返回 abort(500,'保存失败')
+      // 写入配置和重建缓存分两步执行，响应失败时不能断言文件状态。
       setNotApplied(true)
     } finally {
       setSaving(false)
@@ -409,25 +408,8 @@ function ThemeConfigDrawer({
               <Alert
                 type="warning"
                 showIcon
-                // 请求层同时会弹全局「保存失败」，这里要和它说法一致：接口报错，但文件多半已经写进去了
-                message="保存接口报错，但配置文件可能已写入、尚未生效"
-                description={
-                  <>
-                    后端保存主题配置时也会调 config:cache，在 Workerman 常驻模式下这一步会抛异常。若前台没变化，在服务器上执行：
-                    <Typography.Paragraph
-                      copyable={{
-                        text:
-                          'cd /path/to/v2board && php artisan config:cache && ' +
-                          'php -c cli-php.ini webman.php stop && ' +
-                          'php -c cli-php.ini webman.php start -d',
-                      }}
-                      className="code-block"
-                      style={{ marginTop: 8, marginBottom: 0 }}
-                    >
-                      php artisan config:cache && webman 重启
-                    </Typography.Paragraph>
-                  </>
-                }
+                message="无法确认主题配置是否生效"
+                description="请重新读取配置，检查主题配置文件和缓存重建日志后再决定是否重试。"
               />
             </div>
           )}

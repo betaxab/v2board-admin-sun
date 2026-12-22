@@ -155,7 +155,7 @@ function NodeTable() {
             </Tooltip>
             <Typography.Text
               className="server-page-node-name"
-              ellipsis={{ tooltip: row.name }}
+              ellipsis={{ tooltip: row.node_name ? row.name + ' · ' + row.node_name : row.name }}
             >
               {row.name}
             </Typography.Text>

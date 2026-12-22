@@ -25,6 +25,7 @@ import NoticeList from '@/pages/content/NoticeList'
 import KnowledgeList from '@/pages/content/KnowledgeList'
 import ServerPage from '@/pages/server/NodeList'
 import Dashboard from '@/pages/stat/Dashboard'
+import NodeTraffic from '@/pages/stat/NodeTraffic'
 import ConfigPage from '@/pages/config/ConfigPage'
 import TicketList from '@/pages/ops/TicketList'
 import PaymentList from '@/pages/ops/PaymentList'
@@ -43,6 +44,7 @@ const PAGES: Record<string, React.ComponentType> = {
   '/server': ServerPage,
   '/': Dashboard,
   '/stat': Dashboard,
+  '/node-traffic': NodeTraffic,
   '/config': ConfigPage,
   '/ticket': TicketList,
   '/payment': PaymentList,
@@ -115,10 +117,6 @@ export default function App() {
       <AntdApp message={MESSAGE_CONFIG}>
         <NotifierBridge />
         <QueryClientProvider client={queryClient}>
-          {/*
-            basename 用 /{secure_path}/v2：
-            新后台挂在旧后台旁边，两者互不影响（计划里的「新旧并存」红线）。
-          */}
           <BrowserRouter basename={uiBasePath}>
             {/* AuthProvider 必须在 QueryClientProvider 里面：退出登录时要清空 queryClient 缓存 */}
             <AuthProvider>

@@ -19,6 +19,7 @@ export interface ServerNode {
   id: number
   type: ServerProtocol
   name: string
+  node_name?: string | null
   /** 已被后端解析成数组 */
   group_id: number[]
   route_id: number[] | null

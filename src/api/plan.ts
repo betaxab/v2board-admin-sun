@@ -34,6 +34,8 @@ export interface AdminPlan {
   reset_price: number | null
   reset_traffic_method: number | null
   capacity_limit: number | null
+  limit_user_types: ('new' | 'old')[] | null
+  hide_on_mismatch: boolean
   created_at: number
   updated_at: number
   /**
@@ -90,6 +92,8 @@ export interface PlanSavePayload {
   reset_price?: number | null
   reset_traffic_method?: number | null
   capacity_limit?: number | null
+  limit_user_types: ('new' | 'old')[]
+  hide_on_mismatch: 0 | 1
   /** 仅编辑时有效：同步覆盖该套餐下所有用户的配额 */
   force_update?: 0 | 1
 }

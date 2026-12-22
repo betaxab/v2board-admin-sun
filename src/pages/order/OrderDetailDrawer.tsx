@@ -16,6 +16,7 @@ import {
   ORDER_PERIODS,
   ORDER_STATUS,
   ORDER_TYPE,
+  isTrafficRecord,
 } from '@/api/order'
 import FormSection from '@/components/FormSection'
 import { formatMoney, formatTime } from '@/lib/format'
@@ -201,7 +202,7 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                   items={[
                     { key: 'id', label: '订单 ID', children: <span className="tabular-nums">{data.id}</span> },
                     // 充值单的 period 是 deposit，没有对应的周期名（列表里同样不显示）
-                    ...(data.type === 9
+                    ...(data.type === 9 || isTrafficRecord(data.type)
                       ? []
                       : [
                           {
@@ -220,7 +221,7 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                     {
                       key: 'paid_at',
                       label: '支付时间',
-                      children: data.paid_at ? (
+                      children: isTrafficRecord(data.type) ? '无需支付' : data.paid_at ? (
                         <span className="tabular-nums">{formatTime(data.paid_at)}</span>
                       ) : (
                         <Typography.Text type="secondary">未支付</Typography.Text>

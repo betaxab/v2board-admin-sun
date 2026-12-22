@@ -7,7 +7,7 @@ const injected = window.settings
 
 /**
  * secure_path 同时用于两处，任一处硬编码都会在换 secure_path 后静默失效：
- *   - 界面路由：/{secure_path}/v2
+ *   - 界面路由：/{secure_path}
  *   - 管理 API 前缀：/api/v1/{secure_path}/...
  * 所以只能从这里取。
  */
@@ -47,4 +47,4 @@ export const adminApiBase = `/api/v1/${securePath}`
 export const passportApiBase = '/api/v1/passport'
 
 /** 界面路由基址，供 react-router 的 basename 使用 */
-export const uiBasePath = `/${securePath}/v2`
+export const uiBasePath = `/${securePath}`

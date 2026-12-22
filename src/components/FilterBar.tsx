@@ -20,6 +20,7 @@ export interface FilterFieldConfig<K extends string> {
   key: K
   label: string
   input: FilterInputType
+  multiple?: boolean
   /** input === 'select' 时的选项 */
   options?: { value: string | number; label: string }[]
   /** 值的单位后缀，仅用于已添加条件的标签展示（例如 GB） */
@@ -31,7 +32,7 @@ export interface FilterFieldConfig<K extends string> {
 export interface FilterItem<K extends string> {
   key: K
   condition: string
-  value: string | number
+  value: string | number | string[]
 }
 
 interface Props<K extends string> {
@@ -57,12 +58,14 @@ export default function FilterBar<K extends string>({
   const [draftCondition, setDraftCondition] = useState<string>(
     first!.input === 'text' ? '模糊' : '=',
   )
-  const [draftValue, setDraftValue] = useState<string>('')
+  const [draftValue, setDraftValue] = useState<string | string[]>('')
 
   const field = fields.find((f) => f.key === draftKey) ?? first!
 
+  const empty = draftValue.length === 0
+
   function addFilter() {
-    if (draftValue === '') return
+    if (empty) return
     onChange([
       ...value,
       { key: draftKey, condition: draftCondition, value: draftValue },
@@ -75,7 +78,11 @@ export default function FilterBar<K extends string>({
       return (
         <Select
           className="filter-bar-value"
-          value={draftValue === '' ? undefined : draftValue}
+          mode={field.multiple ? 'multiple' : undefined}
+          showSearch
+          optionFilterProp="label"
+          maxTagCount="responsive"
+          value={empty ? undefined : draftValue}
           onChange={setDraftValue}
           placeholder={field.placeholder ?? '选择'}
           options={(field.options ?? []).map((o) => ({
@@ -99,7 +106,7 @@ export default function FilterBar<K extends string>({
     return (
       <Input
         className="filter-bar-value"
-        value={draftValue}
+        value={String(draftValue)}
         onChange={(e) => setDraftValue(e.target.value)}
         placeholder={field.placeholder ?? '输入值后回车添加'}
         onPressEnter={addFilter}
@@ -128,11 +135,11 @@ export default function FilterBar<K extends string>({
             className="filter-bar-cond"
             value={draftCondition}
             onChange={setDraftCondition}
-            options={conditions.map((c) => ({ value: c, label: c }))}
+            options={(field.multiple ? ["=", "!="] : conditions).map((c) => ({ value: c, label: c }))}
             popupMatchSelectWidth={false}
           />
           {renderValueInput()}
-          <Button icon={<PlusOutlined />} onClick={addFilter} disabled={draftValue === ''}>
+          <Button icon={<PlusOutlined />} onClick={addFilter} disabled={empty}>
             添加
           </Button>
         </Space.Compact>
@@ -161,11 +168,9 @@ export default function FilterBar<K extends string>({
           <span className="filter-bar-tags-label">筛选条件</span>
           {value.map((f, i) => {
             const meta = fields.find((x) => x.key === f.key)
-            const shown =
-              meta?.input === 'select'
-                ? (meta.options?.find((o) => String(o.value) === String(f.value))
-                    ?.label ?? String(f.value))
-                : String(f.value)
+            const shown = (Array.isArray(f.value) ? f.value : [f.value])
+              .map((v) => meta?.options?.find((o) => String(o.value) === String(v))?.label ?? v)
+              .join('、')
             return (
               <Tag
                 key={`${f.key}-${f.condition}-${f.value}-${i}`}

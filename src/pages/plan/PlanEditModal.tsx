@@ -45,6 +45,8 @@ type FormValues = {
   capacity_limit: number | null
   reset_traffic_method: number | null
   content: string | null
+  limit_user_types: ('new' | 'old')[]
+  hide_on_mismatch: boolean
   force_update: boolean
 } & Record<PriceKey, number | null>
 
@@ -69,7 +71,7 @@ const RESET_OPTIONS = Object.entries(RESET_TRAFFIC_METHODS).map(([v, l]) => ({
  * 注意新增模式也是靠这次重新挂载清空上一次的输入：去掉 destroyOnHidden 前要先改回显式 resetFields。
  */
 function toFormValues(plan: AdminPlan | null): Partial<FormValues> {
-  if (!plan) return { group_id: 1, transfer_enable: 100, force_update: false }
+  if (!plan) return { limit_user_types: [], hide_on_mismatch: false, group_id: 1, transfer_enable: 100, force_update: false }
   const prices = Object.fromEntries(
     PRICE_FIELDS.map((f) => [
       f.key,
@@ -85,6 +87,8 @@ function toFormValues(plan: AdminPlan | null): Partial<FormValues> {
     device_limit: plan.device_limit,
     speed_limit: plan.speed_limit,
     capacity_limit: plan.capacity_limit,
+    limit_user_types: plan.limit_user_types ?? [],
+    hide_on_mismatch: plan.hide_on_mismatch,
     reset_traffic_method: plan.reset_traffic_method,
     content: plan.content,
     force_update: false,
@@ -212,6 +216,8 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
         device_limit: values.device_limit ?? null,
         speed_limit: values.speed_limit ?? null,
         capacity_limit: values.capacity_limit ?? null,
+        limit_user_types: values.limit_user_types ?? [],
+        hide_on_mismatch: values.hide_on_mismatch ? 1 : 0,
         reset_traffic_method: values.reset_traffic_method ?? null,
         ...(isEdit && values.force_update ? { force_update: 1 as const } : {}),
         ...prices,
@@ -350,6 +356,19 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
               </Form.Item>
             </Col>
           </Row>
+        </FormSection>
+
+        <FormSection title="购买限制">
+          <Form.Item name="limit_user_types" label="允许购买的用户">
+            <Select
+              mode="multiple"
+              allowClear
+              placeholder="不限用户类型"
+              options={[{ value: 'new', label: '新用户' }, { value: 'old', label: '老用户' }]}
+            />
+          </Form.Item>
+          <SettingSwitch name="hide_on_mismatch" title="对不符合条件的用户隐藏"
+            description="已持有此套餐的用户仍可查看" />
         </FormSection>
 
         <FormSection title="其他">
