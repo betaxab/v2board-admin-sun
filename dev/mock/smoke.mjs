@@ -113,7 +113,7 @@ for (const p of ['/plan/fetch', '/notice/fetch', '/knowledge/fetch', '/knowledge
 {
   const r = await get('/config/fetch')
   line('/config/fetch', r, `groups=${Object.keys(r.j.data).join(',')} fields=${Object.values(r.j.data).reduce((s, g) => s + Object.keys(g).length, 0)}`)
-  ok(Object.keys(r.j.data).length === 11, 'config 11 groups')
+  ok(Object.keys(r.j.data).length === 12, 'config 12 groups')
   const k = await get('/config/fetch?key=ticket')
   line('/config/fetch?key=ticket', k, JSON.stringify(k.j))
   const noauth = await fetch(B + '/config/fetch?key=ticket')
@@ -197,7 +197,9 @@ for (const p of ['/stat/getOverride', '/system/getSystemStatus', '/system/getQue
   ok(info.j.data.invite_user, 'invite_user attached')
   r = await post('/user/update', { ...u, email: u.email, remarks: '改过', plan_id: 4, invite_user_email: info.j.data.invite_user.email }); line('user/update', r)
   const after = (await get(`/user/getUserInfoById?id=${u.id}`)).j.data
-  ok(after.remarks === '改过' && after.group_id === 3 && after.invite_user_id === u.invite_user_id, 'user update applied')
+  ok(after.remarks === '改过' && after.group_id === u.group_id && after.invite_user_id === u.invite_user_id, 'user update applied')
+  await post('/user/update', { ...u, group_id: undefined, plan_id: 4, invite_user_email: info.j.data.invite_user.email })
+  ok((await get(`/user/getUserInfoById?id=${u.id}`)).j.data.group_id === 3, 'omitted group follows plan')
   r = await post('/user/resetSecret', { id: u.id }); line('user/resetSecret', r)
   r = await post('/user/generate', { email_prefix: 'newbie', email_suffix: 'qq.com', plan_id: 2 }); line('user/generate single', r)
   r = await post('/user/generate', { email_suffix: 'test.com', generate_count: 3 }); line('user/generate batch', r, `lines=${r.t.trim().split('\n').length}`)

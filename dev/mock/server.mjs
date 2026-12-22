@@ -10,7 +10,7 @@
  * 配合 SPA（在 v2board-admin 目录，不用改仓库里的任何文件，环境变量优先级高于 .env.development）：
  *     bash:        VITE_API_TARGET=http://127.0.0.1:18080 npx vite
  *     PowerShell:  $env:VITE_API_TARGET='http://127.0.0.1:18080'; npx vite
- * 然后打开 http://localhost:5173/admin/v2/login ，任意邮箱 + 任意密码登录。
+ * 然后打开 http://localhost:5173/admin/login ，任意邮箱 + 任意密码登录。
  *
  * 约定（全部对照 v2board-1kst 后端源码）：
  *   - 管理接口前缀 /api/v1/admin（secure_path = "admin"）；无 Authorization 头（也无 auth_data 参数）→ 403
@@ -506,7 +506,14 @@ function buildState() {
   const S = {}
 
   /* ------------------------------ 系统配置 ------------------------------ */
+  const riskStatus = { enabled: false, outcome: 'not_run', completed_at: null, source_count: 0,
+    refreshed_count: 0, failed_count: 0, retained_count: 0, rule_count: 0, invalid_line_count: 0, failed_sources: [] }
   S.config = {
+    risk: {
+      ip_risk_blacklist_enable: 0, ip_risk_blacklist_urls: '', ip_risk_exception_rules: '',
+      email_risk_blacklist_enable: 0, email_risk_blacklist_urls: '',
+      ip_risk_refresh_status: { ...riskStatus }, email_risk_refresh_status: { ...riskStatus },
+    },
     ticket: { ticket_status: 0 },
     deposit: { deposit_bounus: ['50:5', '100:15', '200:40', '500:120'] },
     invite: {
@@ -658,6 +665,7 @@ function buildState() {
     three_year_price: null,
     onetime_price: null,
     reset_price: null,
+    limit_user_types: [], hide_on_mismatch: false,
     reset_traffic_method: null,
     capacity_limit: null,
     ...o,
@@ -791,6 +799,7 @@ function buildState() {
       last_login_ip: lastLogin ? randomIp() : null,
       uuid: guid(true),
       group_id: plan ? plan.group_id : null,
+      verification_status: id % 5,
       plan_id: plan ? plan.id : null,
       speed_limit: plan ? plan.speed_limit : null,
       auto_renewal: chance(0.2) ? 1 : 0,
@@ -1556,6 +1565,11 @@ function filterUsers(input) {
       const key = String(f.key)
       const cond = String(f.condition ?? '=')
       let value = f.value
+      if (Array.isArray(value) && ['verification_status', 'group_id'].includes(key)) {
+        const ids = value.map(Number)
+        rows = rows.filter((u) => u[key] != null && ids.includes(u[key]) === (cond === '='))
+        continue
+      }
       if (key === 'invite_by_email') {
         const inviter = S.users.find((u) => compare(u.email, cond, value))
         const id = inviter ? inviter.id : 0
@@ -1668,7 +1682,7 @@ route('/plan/fetch', () => {
   const counts = planCounts()
   return { data: sortBy(S.plans, 'sort').map((p) => ({ ...p, count: counts[p.id] || 0 })) }
 })
-const PLAN_FIELDS = ['name', 'group_id', 'transfer_enable', 'content', 'device_limit', 'speed_limit', ...PERIOD_KEYS, 'reset_traffic_method', 'capacity_limit']
+const PLAN_FIELDS = ['limit_user_types', 'hide_on_mismatch', 'name', 'group_id', 'transfer_enable', 'content', 'device_limit', 'speed_limit', ...PERIOD_KEYS, 'reset_traffic_method', 'capacity_limit']
 const PLAN_NUMERIC = new Set(['group_id', 'transfer_enable', 'device_limit', 'speed_limit', ...PERIOD_KEYS, 'reset_traffic_method', 'capacity_limit'])
 function pickPlanFields(input) {
   const out = {}
@@ -2007,7 +2021,8 @@ route('/user/update', (input) => {
     const v = input[k]
     user[k] = kind === 'int' ? int(v, 0) : kind === 'intn' ? int(v) : kind === 'strn' ? (v === '' || v == null ? null : String(v)) : String(v)
   }
-  user.group_id = groupId
+  user.group_id = has(input, 'group_id') ? int(input.group_id) : groupId
+  if (has(input, 'verification_status')) user.verification_status = int(input.verification_status)
   // invite_user_email：填了且查得到 → 改；填了查不到 → 不动；没填 → 置 null
   if (input.invite_user_email) {
     const inviter = S.users.find((u) => u.email === input.invite_user_email)
@@ -2207,6 +2222,69 @@ route('/stat/getServerTodayRank', () => ({ data: serverRank(true) }))
 route('/stat/getServerLastRank', () => ({ data: serverRank(false) }))
 route('/stat/getUserTodayRank', () => ({ data: userRank(true) }))
 route('/stat/getUserLastRank', () => ({ data: userRank(false) }))
+// 每日流量示例覆盖同号节点、历史汇总和已删除节点。只在本地生成数据。
+route('/stat/getNodeTraffic', (input) => {
+  const user = input.email ? S.users.find((u) => u.email === input.email) : S.users.find((u) => u.id === int(input.user_id))
+  if (input.email && !user) validation('email', '未找到用户')
+  const uid = user?.id || int(input.user_id)
+  const range = input.range || '30d'
+  const end = range === 'custom' ? Number(input.end_at) : TODAY + DAY
+  const start = range === 'custom' ? Number(input.start_at) : end - (range === '7d' ? 7 : 30) * DAY
+  if (!(end > start && end - start <= 30 * DAY && end <= TODAY + DAY && start >= TODAY - 59 * DAY)) {
+    validation('range', '日期范围无效')
+  }
+  const view = input.view || (uid ? 'detail' : input.server_id ? 'user_rank' : 'overview')
+  const overview = view === 'overview'
+  const nodes = [
+    { name: 'HK-BGP', node_name: '香港', server_type: 'v2node', server_id: 17 },
+    { name: 'JP-IEPL', node_name: null, server_type: 'vmess', server_id: 17 },
+    { name: null, node_name: null, server_type: 'v2node', server_id: 28 },
+  ]
+  const empty = () => ({ u: 0, d: 0, actual_total: 0, billed_total: 0 })
+  const add = (a, b) => {
+    for (const key of Object.keys(empty())) a[key] += b[key]
+    return a
+  }
+  const totals = (r) => ({ ...r, u: String(r.u), d: String(r.d), actual_total: String(r.actual_total),
+    billed_total: overview ? null : r.billed_total.toFixed(2) })
+  const groups = new Map()
+  const users = uid ? (user ? [user] : []) : S.users.slice(0, 30)
+  for (const u of users) {
+    for (let day = start; day < end; day += DAY) {
+      const index = Math.floor((TODAY - day) / DAY)
+      const node = index > 20 ? null : nodes[(index + u.id) % nodes.length]
+      if (!node && view !== 'detail') continue
+      if (input.server_type && input.server_type !== node?.server_type) continue
+      if (input.server_id && Number(input.server_id) !== node?.server_id) continue
+      const rate = [0, 1, 1.5, 2][index % 4]
+      if (has(input, 'server_rate') && rate !== Number(input.server_rate)) continue
+      const id = String(9007199254740993n + BigInt(u.id * 100 + index))
+      const key = view === 'detail' ? id : view === 'user_rank' ? u.id : node
+      const row = groups.get(key) || { ...empty(), ...(view !== 'user_rank' && node),
+        ...((view === 'detail' || view === 'user_rank') && { user_id: u.id, email: u.email }),
+        ...(view === 'detail' && { id, server_rate: rate.toFixed(2), record_at: day }) }
+      const actual = (1 + (u.id + index) % 12) * GiB
+      groups.set(key, add(row, { u: actual / 8, d: actual * 7 / 8, actual_total: actual, billed_total: actual * rate }))
+    }
+  }
+  const rows = [...groups.values()].filter((row) => ['actual', 'billed'].every((key) =>
+    row[key + '_total'] >= Number(input[key + '_min_gib'] ?? 0) * GiB &&
+    row[key + '_total'] <= Number(input[key + '_max_gib'] ?? Infinity) * GiB))
+  const summary = rows.reduce(add, empty())
+  const sort = input.sort || (view === 'detail' ? 'record_at' : 'actual_total')
+  const direction = input.direction || 'desc'
+  const current = int(input.current, 1)
+  const pageSize = int(input.pageSize, 20)
+  const offset = (current - 1) * pageSize
+  const data = sortBy(rows, sort, direction).slice(offset, offset + pageSize).map((row, i) => ({
+    ...totals(row), ...(view !== 'detail' && { rank: offset + i + 1 }),
+    ...(overview && { share_percent: (100 * row.actual_total / summary.actual_total).toFixed(2) }),
+  }))
+  return { view, data, total: rows.length, summary: totals(summary), nodes: users.length ? nodes : [],
+    meta: { user: uid ? { user_id: uid, email: user?.email ?? null } : null,
+      range, timezone: 'Asia/Shanghai', start_at: start, end_at: end, today_at: TODAY,
+      min_at: TODAY - 59 * DAY, current, pageSize, sort, direction } }
+})
 route('/stat/getStatUser', (input) => {
   const userId = int(input.user_id)
   if (userId === null) validation('user_id', 'The user id field is required.')
@@ -2735,5 +2813,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`[mock] V2Board admin mock backend: http://${HOST}:${PORT}`)
   console.log(`[mock] admin prefix ${ADMIN_PREFIX} · ${R.size} routes · strict=${STRICT ? 'on' : 'off'}`)
-  console.log(`[mock] SPA: VITE_API_TARGET=http://${HOST}:${PORT} npx vite  →  http://localhost:5173/${SECURE_PATH}/v2/login`)
+  console.log(`[mock] SPA: VITE_API_TARGET=http://${HOST}:${PORT} npx vite  →  http://localhost:5173/${SECURE_PATH}/login`)
 })
