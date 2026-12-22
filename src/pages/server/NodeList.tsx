@@ -131,9 +131,9 @@ function NodeTable() {
 
   const columns: ProColumns<ServerNode>[] = [
     {
+      // 节点和连接地址平分固定列之外的空间。
       title: '节点',
       dataIndex: 'name',
-      width: 172,
       render: (_, row) => {
         const st = nodeStatus(row)
         return (
@@ -209,7 +209,7 @@ function NodeTable() {
       ),
     },
     {
-      // 不给宽度：表格变宽时多出来的空间都给这一列。主机名过长只截主机名，端口永远可见
+      // 主机名过长时仅截断主机名，保留端口和复制按钮。
       title: '连接地址',
       dataIndex: 'host',
       render: (_, row) => (
@@ -359,8 +359,9 @@ function NodeTable() {
         columns={columns}
         search={false}
         pagination={false}
-        // 除「连接地址」外各列宽度之和 838 + 地址至少 180
-        scroll={{ x: 1020 }}
+        tableLayout="fixed"
+        // 固定列共 666px，节点和连接地址各至少 220px。
+        scroll={{ x: 1106 }}
         rowClassName={(row) => (row.show === 1 ? '' : 'server-page-row-hidden')}
         options={{ density: false, fullScreen: true, setting: true, reload: false }}
         headerTitle={

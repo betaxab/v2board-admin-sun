@@ -108,7 +108,7 @@
   gap: 8px;
 }
 
-/* 连接地址：主机名可截断，端口永远完整显示；复制按钮贴在单元格右边，整列对齐 */
+/* 复制按钮紧跟端口，避免宽屏下与地址相隔过远。 */
 .server-page-addr {
   display: flex;
   align-items: center;
@@ -125,7 +125,7 @@
 }
 .server-page-addr-copy.ant-typography {
   flex-shrink: 0;
-  margin: 0 0 0 auto;
+  margin: 0;
   padding-inline-start: 8px;
 }
 .server-page-addr-copy.ant-typography .ant-typography-copy {
