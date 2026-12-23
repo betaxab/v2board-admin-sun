@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Alert,
   Button,
@@ -82,7 +82,7 @@ type UserDetail = Awaited<ReturnType<typeof getUserInfoById>>
 type DetailState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready' }
+  | { status: 'ready'; detail: UserDetail }
 
 /** 后端字段名 → 表单字段名。换算过单位的字段两边名字不同，422 要靠这张表落到输入框上 */
 const FIELD_ERROR_TARGET: Record<string, keyof FormValues> = {
@@ -188,9 +188,11 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
     status: 'loading',
   })
   const [reloadSeq, setReloadSeq] = useState(0)
-  /** 本次打开拉到的最新详情：既是回填来源，也是判断「改没改」的基准 */
-  const baselineRef = useRef<UserDetail | null>(null)
   const userId = user?.id
+  const base = detailState.status === 'ready' && detailState.detail.id === userId
+    ? detailState.detail
+    : null
+  const lastLoginIp = base?.last_login_ip
 
   const { data: groups } = useQuery({
     queryKey: ['server-groups'],
@@ -225,7 +227,6 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
           setDetailState({ status: 'error', message: '后端没有返回该用户的数据' })
           return
         }
-        baselineRef.current = detail
         // 用 setFields + touched:false 而不是 setFieldsValue：rc-field-form 2.x 的
         // setFieldsValue 会把值有变化的字段标成 touched，回填完就全是「改过」了。
         form.setFields(
@@ -235,7 +236,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
             touched: false,
           })),
         )
-        setDetailState({ status: 'ready' })
+        setDetailState({ status: 'ready', detail })
       },
       (error: unknown) => {
         if (cancelled) return
@@ -248,15 +249,13 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
     )
     return () => {
       cancelled = true
-      baselineRef.current = null
       // 关闭时复位，保证下次打开的第一帧就是「加载中」，确定按钮不会先闪成可点
       setDetailState({ status: 'loading' })
     }
   }, [open, userId, reloadSeq, form])
 
   async function handleSubmit() {
-    const base = baselineRef.current
-    if (!user || !base || detailState.status !== 'ready') return
+    if (!user || !base) return
     let values: FormValues
     try {
       values = await form.validateFields()
@@ -390,7 +389,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
       cancelText="取消"
       confirmLoading={submitting}
       // 详情没成功加载前不许保存（见 DetailState 注释）
-      okButtonProps={{ disabled: detailState.status !== 'ready' }}
+      okButtonProps={{ disabled: !base }}
       width={760}
       destroyOnHidden
       maskClosable={false}
@@ -473,9 +472,27 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                   </Form.Item>
                 </Col>
               </Row>
-              <Form.Item name="verification_status" label="验证状态">
-                <Select options={verificationOptions} />
-              </Form.Item>
+              <Row gutter={16}>
+                <Col xs={24} sm={12}>
+                  <Form.Item name="verification_status" label="验证状态">
+                    <Select options={verificationOptions} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item label="上次登录 IP" htmlFor="last_login_ip">
+                    <Input
+                      id="last_login_ip"
+                      readOnly
+                      value={lastLoginIp ?? ''}
+                      placeholder="—"
+                      title={lastLoginIp || undefined}
+                      suffix={lastLoginIp && (
+                        <Typography.Text copyable={{ text: lastLoginIp, tooltips: ['复制 IP', '已复制'] }} />
+                      )}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
               <Form.Item name="remarks" label="备注">
                 <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder="仅管理员可见" />
               </Form.Item>
@@ -494,8 +511,8 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                       placeholder="无订阅"
                       onChange={(id) => {
                         const selected = plans?.find((plan) => plan.id === id)
-                        form.setFieldValue('group_id', (id ?? null) === baselineRef.current?.plan_id
-                          ? baselineRef.current?.group_id : selected?.group_id ?? null)
+                        form.setFieldValue('group_id', (id ?? null) === base?.plan_id
+                          ? base?.group_id : selected?.group_id ?? null)
                       }}
                       style={{ width: '100%' }}
                       options={(plans ?? []).map((p) => ({
