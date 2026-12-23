@@ -1,10 +1,12 @@
 import { useCallback, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import ProTable, {
   type ActionType,
   type ColumnsState,
   type ProColumns,
 } from '@ant-design/pro-table'
 import {
+  Alert,
   Button,
   Checkbox,
   Dropdown,
@@ -124,7 +126,12 @@ function ConfirmTradeNo({ tradeNo }: { tradeNo: string }) {
 
 export default function OrderList() {
   const tableRef = useRef<ActionType>(null)
-  const [filters, setFilters] = useState<OrderFilter[]>([])
+  const [params, setParams] = useSearchParams()
+  const userId = params.get('user_id')
+  const [manualFilters, setManualFilters] = useState<OrderFilter[]>([])
+  // 从用户管理跳转时，首次查询就按用户筛选，刷新页面也能保留。
+  const userFilter: OrderFilter | null = userId ? { key: 'user_id', condition: '=', value: userId } : null
+  const filters = userFilter ? [userFilter, ...manualFilters] : manualFilters
   const [commissionOnly, setCommissionOnly] = useState(false)
   const [detailId, setDetailId] = useState<number | null>(null)
   /** order/detail 不带 plan_name，打开详情时把列表行里现成的套餐名一起带过去，不再多查一次套餐 */
@@ -578,14 +585,25 @@ export default function OrderList() {
     },
   ]
 
+  if (userId !== null && (!/^[1-9]\d*$/.test(userId) || params.getAll('user_id').length !== 1)) {
+    return <Alert type="error" showIcon message="请检查地址中的用户 ID" />
+  }
+
   return (
     <>
       <FilterBar<OrderFilterKey>
         fields={FILTER_FIELDS}
         conditions={ORDER_FILTER_CONDITIONS}
         value={filters}
-        onChange={(f) => setFilters(f as OrderFilter[])}
-        onSearch={reload}
+        onChange={(next) => {
+          setManualFilters(next.filter((item) => item !== userFilter) as OrderFilter[])
+          if (userFilter && !next.includes(userFilter)) {
+            const query = new URLSearchParams(params)
+            query.delete('user_id')
+            setParams(query, { replace: true })
+          }
+        }}
+        onSearch={() => tableRef.current?.reload(true)}
         extra={
           <Checkbox
             checked={commissionOnly}
@@ -602,6 +620,7 @@ export default function OrderList() {
 
       <ProTable<AdminOrder>
         actionRef={tableRef}
+        params={{ userId }}
         rowKey="id"
         columns={columns}
         columnsState={{

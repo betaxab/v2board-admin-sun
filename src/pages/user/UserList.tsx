@@ -14,6 +14,7 @@ import {
   message,
 } from 'antd'
 import {
+  BarChartOutlined,
   DeleteOutlined,
   DownOutlined,
   DownloadOutlined,
@@ -22,6 +23,7 @@ import {
   MailOutlined,
   PlusOutlined,
   ReloadOutlined,
+  ShoppingOutlined,
   StopOutlined,
   SyncOutlined,
 } from '@ant-design/icons'
@@ -163,8 +165,15 @@ export default function UserList() {
                       onClick: () => setEditing(row),
                     },
                     {
+                      key: 'orders',
+                      label: '查看订单',
+                      icon: <ShoppingOutlined />,
+                      onClick: () => navigate('/order?user_id=' + row.id),
+                    },
+                    {
                       key: 'traffic',
                       label: '流量记录',
+                      icon: <BarChartOutlined />,
                       onClick: () => navigate('/node-traffic?user_id=' + row.id),
                     },
                     {
