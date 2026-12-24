@@ -1,23 +1,3 @@
-<div align="center">
-<table>
-  <tr>
-    <td align="center">
-      <br>
-      <sub>广告</sub>
-      <h3>☁️ AWS 租机 · 出租 c6in 高配机型</h3>
-      <img src="https://img.shields.io/badge/-%E6%9C%BA%E5%9C%BA%E5%85%A5%E5%8F%A3%20%2F%20%E5%87%BA%E5%8F%A3%E9%80%9A%E7%94%A8-FF9900?style=flat-square" alt="机场入口 / 出口通用">
-      <img src="https://img.shields.io/badge/-%E8%87%AA%E5%8A%A8%E8%A1%A5%20%C2%B7%20%E8%87%AA%E5%8A%A8%E6%8D%A2%20IP-FF9900?style=flat-square" alt="自动补 · 自动换 IP">
-      <img src="https://img.shields.io/badge/-%E6%88%90%E7%86%9F%E7%A8%B3%E5%AE%9A%E6%96%B9%E6%A1%88-FF9900?style=flat-square" alt="成熟稳定方案">
-      <br><br>
-      <a href="https://t.me/aws2B"><img src="https://img.shields.io/badge/%E8%81%94%E7%B3%BB-%40aws2B-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram @aws2B"></a>
-      <br>
-      <sub><a href="https://t.me/aws2B">https://t.me/aws2B</a></sub>
-      <br><br>
-    </td>
-  </tr>
-</table>
-</div>
-
 # V2Board Admin
 
 一个用现代技术栈重写的 **V2Board 管理后台前端**，对接 V2Board 现有的
