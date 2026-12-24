@@ -12,13 +12,14 @@
 - `src/styles/global.css`：卡片阴影、ProTable 外观、Modal 头/尾分隔线、表头、工具类 `.mono` `.muted` `.code-block`。
 - `src/layout/AdminLayout.tsx`：顶栏面包屑 + 内容区顶部已经渲染 **页面大标题 + 描述**（来自 navigation.ts）。页面本身**不要再渲染一级标题**。
 - `src/components/FilterBar.tsx`：已重做的过滤条（紧凑组合输入）。
-- `src/components/FormSection.tsx`：表单分组小节 `<FormSection title="订阅" description="..." first>...</FormSection>`，替代 `<Divider orientation="left" plain>` 当小标题。
-- `src/components/SettingSwitch.tsx`：开关行 `<SettingSwitch name="banned" title="封禁" description="封禁会踢掉全部会话" />`（它本身就是一个 Form.Item，valuePropName=checked 已处理；可额外传 rules/dependencies 等 Form.Item 属性，`onChange` 回调可选）。用它替代「Form.Item label + Switch」放进栅格列的写法。
+- `src/components/FormSection.tsx`：表单分组小节 `<FormSection title={tr('users.account')} first>...</FormSection>`，替代 `<Divider orientation="left" plain>` 当小标题。
+- `src/components/SettingSwitch.tsx`：开关行 `<SettingSwitch name="banned" title={tr('bulk.ban')} description={tr('users.alsoSignOutAllSessions')} />`（它本身就是一个 Form.Item，valuePropName=checked 已处理；可额外传 rules/dependencies 等 Form.Item 属性，`onChange` 回调可选）。用它替代「Form.Item label + Switch」放进栅格列的写法。
 - `src/components/RowActions.tsx`：表格操作列 `<RowActions actions={[{key,label,icon,onClick,danger?,iconOnly?,divider?}]} inline={2} />`，超出的动作自动收进「更多」菜单。
 
 ## 界面语言
 
-- 用 `tr('orders.amountDue')` 这样的业务域和语义键。标题、按钮、占位符、校验信息、通知、图表和无障碍名称都要覆盖。在 `src/i18n/locales/zh-CN.ts` 定义语言键，`zh-TW.ts` 和 `en.ts` 用 `satisfies Record<MessageKey, string>` 检查缺少或多余的键。
+- **所有用户可见文案不得硬编码。** 标题、按钮、占位符、校验信息、通知、图表、空状态和无障碍名称等都通过 `tr()` 读取。用业务域和语义命名语言键，如 `tr('orders.amountDue')`。
+- 新增或修改文案时，必须在同一次变更中同步补齐 `src/i18n/locales/` 下的简体中文（`zh-CN.ts`）、繁体中文（`zh-TW.ts`）和英文（`en.ts`）。以 `zh-CN.ts` 定义的语言键为准，其他词典用 `satisfies Record<MessageKey, string>` 检查缺键和多余键。
 - 整句翻译。将动态值写成 `{{name}}`，三个语言文件的参数保持一致。让 React 负责转义，不把译文当作 HTML 渲染。
 - 在渲染时读取译文。模块级的选项、表单和列配置用 `localized(() => ...)` 按语言生成。依赖语言的副作用或记忆化计算用 `useLanguage()` 获取依赖项。切换时保留表单输入和筛选条件。
 - 接口参数、枚举值和用户数据保持原值。只翻译对应的显示标签。旧接口的固定系统提示在 `src/i18n/server.ts` 映射，未知消息保留原文。
