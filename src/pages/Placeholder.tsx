@@ -19,7 +19,6 @@ export default function Placeholder({ item }: { item: NavItem }) {
         showIcon
         style={{ marginBottom: 16 }}
         message={`本页计划在 Phase ${item.phase} 实现`}
-        description="当前是新后台的骨架（Phase 0）。旧后台不受影响，可随时切回去使用。"
       />
       <Descriptions
         column={1}

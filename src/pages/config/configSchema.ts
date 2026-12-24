@@ -488,7 +488,7 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
           { value: 1, label: '严格' },
         ],
       },
-      // 单位照原版后台（public/assets/admin/umi.js）的 addonAfter "Kb"；后端只是 (int) 原样下发给节点
+      // 后端将数值转为整数后原样下发给节点。
       {
         name: 'server_node_report_min_traffic',
         label: '节点上报最小流量',
