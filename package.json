@@ -3,6 +3,13 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.26.0",
+      "onFail": "error"
+    }
+  },
   "description": "v2board 管理后台重写版（对接现有 /api/v1/{secure_path} 接口，后端零改动）",
   "scripts": {
     "dev": "vite",

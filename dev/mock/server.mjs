@@ -8,8 +8,8 @@
  *     MOCK_STRICT=1 node server.mjs        # 与真实后端逐字一致（见下文「与页面期望不一致之处」）
  *
  * 配合 SPA（在 v2board-admin 目录，不用改仓库里的任何文件，环境变量优先级高于 .env.development）：
- *     bash:        VITE_API_TARGET=http://127.0.0.1:18080 npx vite
- *     PowerShell:  $env:VITE_API_TARGET='http://127.0.0.1:18080'; npx vite
+ *     bash:        VITE_API_TARGET=http://127.0.0.1:18080 pnpm run dev
+ *     PowerShell:  $env:VITE_API_TARGET='http://127.0.0.1:18080'; pnpm run dev
  * 然后打开 http://localhost:5173/admin/login ，任意邮箱 + 任意密码登录。
  *
  * 约定（全部对照 v2board-1kst 后端源码）：
@@ -2826,5 +2826,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`[mock] V2Board admin mock backend: http://${HOST}:${PORT}`)
   console.log(`[mock] admin prefix ${ADMIN_PREFIX} · ${R.size} routes · strict=${STRICT ? 'on' : 'off'}`)
-  console.log(`[mock] SPA: VITE_API_TARGET=http://${HOST}:${PORT} npx vite  →  http://localhost:5173/${SECURE_PATH}/login`)
+  console.log(`[mock] SPA: VITE_API_TARGET=http://${HOST}:${PORT} pnpm run dev  →  http://localhost:5173/${SECURE_PATH}/login`)
 })

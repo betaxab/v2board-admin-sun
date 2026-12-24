@@ -1,7 +1,7 @@
 // 生成 README 用的页面截图（docs/screenshots/*.webp）。
 //
-// 前提：mock 后端（npm run mock）+ 一个能访问后台的地址。推荐用生产构建：
-//   npm run build，再把 dist/ 按 README「部署」一节挂起来；或者直接用 dev server。
+// 前提：mock 后端（pnpm run mock）+ 一个能访问后台的地址。推荐用生产构建：
+//   pnpm run build，再把 dist/ 按 README「部署」一节挂起来；或者直接用 dev server。
 // 用法：
 //   node gallery.mjs [outDir]            # 默认输出到仓库的 docs/screenshots
 //   BASE=http://127.0.0.1:5173/admin node gallery.mjs

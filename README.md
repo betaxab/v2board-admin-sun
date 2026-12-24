@@ -187,22 +187,23 @@ sourcemap，没有公开的前端源码），无法二次开发。本项目照�
 ## 环境要求
 
 - Node.js 22.12 及以上。Vite 8 和 TypeScript 7 依赖平台对应的原生包，安装时请保留可选依赖。
+- pnpm `^12.26.0`（12.26.0 及以上的 12.x 版本）。项目通过 `devEngines.packageManager` 声明范围，实际使用的版本记录在 `pnpm-lock.yaml` 中。
 - 一个可访问的 V2Board 后端（生产对接用；本地开发可以用自带的 mock 后端代替）
 
 ## 快速开始
 
 ```bash
-npm install
+pnpm install --frozen-lockfile
 
 # 开发：连接一个真实后端
 cp .env.development .env.development.local
 # 编辑 .env.development.local，填入你的 secure_path 和后端地址
-npm run dev
+pnpm run dev
 ```
 
 打开 `http://localhost:5173/{secure_path}/login`。
 
-`.env.development.local` 需要两个变量（这个文件只在 `vite dev` 时加载，`npm run build` 不读）：
+`.env.development.local` 需要两个变量（这个文件只在 `vite dev` 时加载，`pnpm run build` 不读）：
 
 ```
 # 后台的秘密路径（V2Board 后台配置里的 secure_path）
@@ -211,15 +212,15 @@ VITE_SECURE_PATH=你的_secure_path
 VITE_API_TARGET=https://你的面板域名
 ```
 
-> ⚠️ 不要把真实 `secure_path` 写进 `.env` 或 `.env.local`——这两个文件在 `npm run build`
+> ⚠️ 不要把真实 `secure_path` 写进 `.env` 或 `.env.local`——这两个文件在 `pnpm run build`
 > 时也会加载。代码里已经只在 dev 模式读取它，但仍建议只用 `.env.development.local`。
 
 **没有后端也能跑**：自带一个假数据 mock 后端（覆盖全部管理接口），任意邮箱密码都能登录：
 
 ```bash
-npm run mock       # 另开一个终端，监听 127.0.0.1:18080
+pnpm run mock       # 另开一个终端，监听 127.0.0.1:18080
 # .env.development.local 写 VITE_SECURE_PATH=admin 和 VITE_API_TARGET=http://127.0.0.1:18080
-npm run dev        # 打开 http://localhost:5173/admin
+pnpm run dev        # 打开 http://localhost:5173/admin
 ```
 
 截图验收工具、README 截图的重新生成方法详见 [dev/README.md](dev/README.md)。
@@ -227,7 +228,7 @@ npm run dev        # 打开 http://localhost:5173/admin
 ## 构建
 
 ```bash
-npm run build      # 类型检查 + 构建，产物输出到 dist/
+pnpm run build      # 类型检查 + 构建，产物输出到 dist/
 ```
 
 产物：`app.js`（入口）、`app.css`（样式与字体引用）、`chunk-*.js`（按库分包）、`static/`（字体等资源）。

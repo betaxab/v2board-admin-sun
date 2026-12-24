@@ -105,7 +105,7 @@
 
 - [ ] 所有路由 + 主要弹窗 / 抽屉：浅色、深色、手机 390px 截图逐张检查
 - [ ] 控制台无报错；手机宽度无横向滚动（表格自身滚动除外）
-- [ ] `npm run build` 通过，产物里不含 secure_path
+- [ ] `pnpm run build` 通过，产物里不含 secure_path
 - [ ] 抽查安全修复没有被 UI 改动回退（优惠券限制回填、配置保存门槛、用户编辑回填、批量操作确认）
 - [ ] 可选：页面按路由懒加载（目前 antd chunk 约 1.3 MB）
 
@@ -113,9 +113,9 @@
 
 ## 3. 本地开发与验证
 
-不连真实后端：`npm run mock` 起 mock 后端（114 个接口的假数据），`.env.development.local` 指向它，然后 `npm run dev`。截图工具在 `dev/shot/`。详见 [dev/README.md](../dev/README.md)。
+不连真实后端：`pnpm run mock` 起 mock 后端（114 个接口的假数据），`.env.development.local` 指向它，然后 `pnpm run dev`。截图工具在 `dev/shot/`。详见 [dev/README.md](../dev/README.md)。
 
-注意：开发环境变量放 `.env.development.local`，**不要**放 `.env` / `.env.local`，后两者在 `npm run build` 时也会加载。
+注意：开发环境变量放 `.env.development.local`，**不要**放 `.env` / `.env.local`，后两者在 `pnpm run build` 时也会加载。
 
 ---
 

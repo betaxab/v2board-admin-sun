@@ -55,7 +55,7 @@
 - 不要用 `!important`，除非是覆盖 antd 内联样式且无其他办法。页面级 CSS 放同目录 `XxxPage.css` 并用页面前缀类名（如 `.user-page-...`），避免全局污染。
 
 ## 验证（必须做）
-- `npm run typecheck` 必须干净。
+- `pnpm run typecheck` 必须干净。
 - 起 mock 后端和 dev server（见 [dev/README.md](../dev/README.md)），用截图工具看效果：
   `cd dev/shot && node shoot.mjs out/<名字> /user "/user|编辑"`
   （`路由|按钮文字` 表示打开页面后点击第一个包含该文字的按钮再截图；`THEME=dark` 截暗色；`W=390 H=844` 截手机；`FULL=1` 整页）。

@@ -20,7 +20,7 @@ const FULL = process.env.FULL === '1'
 fs.mkdirSync(outDir, { recursive: true })
 
 const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   headless: true,
   args: ['--no-sandbox', '--disable-gpu', '--lang=zh-CN'],
 })
