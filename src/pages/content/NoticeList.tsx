@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useRef, useState } from 'react'
 import {
   Button,
@@ -145,7 +146,7 @@ export default function NoticeList() {
     try {
       // 后端是取反
       await toggleNoticeShow(row.id)
-      message.success('已更新')
+      message.success(tr('common.updated'))
       reload()
     } catch {
       // 拦截器已提示
@@ -177,7 +178,7 @@ export default function NoticeList() {
         img_url: values.img_url?.trim() ? values.img_url.trim() : null,
         tags: values.tags && values.tags.length > 0 ? values.tags : null,
       })
-      message.success(editing ? '公告已保存' : '公告已发布')
+      message.success(editing ? tr('content.announcementSaved') : tr('content.announcementPublished'))
       reload()
       setOpen(false)
     } catch {
@@ -192,23 +193,23 @@ export default function NoticeList() {
       <Card
         title={
           <span className="content-card-title">
-            <span>全部公告</span>
+            <span>{tr('content.allAnnouncements')}</span>
             <Typography.Text type="secondary" className="content-card-desc">
-              {notices ? `共 ${notices.length} 条 · ` : ''}不分页，按 ID 倒序返回全部
+              {notices ? tr('content.noticeCount', { total: notices.length }) : ''}{tr('content.allResultsNewestIdFirst')}
             </Typography.Text>
           </span>
         }
         extra={
           <Space size={8}>
             <Button icon={<ReloadOutlined />} onClick={reload}>
-              刷新
+              {tr('common.refresh')}
             </Button>
             <Button
               type="primary"
               icon={<PlusOutlined />}
               onClick={() => openEditor(null)}
             >
-              新增公告
+              {tr('content.newAnnouncement')}
             </Button>
           </Space>
         }
@@ -224,14 +225,14 @@ export default function NoticeList() {
           scroll={{ x: compact ? 760 : 920 }}
           columns={[
             {
-              title: 'ID',
+              title: tr('terms.id'),
               dataIndex: 'id',
               width: 72,
               responsive: ['sm'],
               render: (v: number) => <span className="tabular-nums content-muted">{v}</span>,
             },
             {
-              title: '标题',
+              title: tr('common.title'),
               dataIndex: 'title',
               width: compact ? COMPACT_TITLE_WIDTH : undefined,
               ellipsis: true,
@@ -248,7 +249,7 @@ export default function NoticeList() {
               },
             },
             {
-              title: '标签',
+              title: tr('content.tags'),
               dataIndex: 'tags',
               width: 184,
               render: (raw) => {
@@ -267,7 +268,7 @@ export default function NoticeList() {
               },
             },
             {
-              title: '配图',
+              title: tr('content.image'),
               dataIndex: 'img_url',
               width: 96,
               render: (v: string | null) =>
@@ -282,14 +283,14 @@ export default function NoticeList() {
                     title={v}
                   >
                     <LinkOutlined />
-                    查看
+                    {tr('common.view')}
                   </a>
                 ) : (
                   <Muted />
                 ),
             },
             {
-              title: '更新时间',
+              title: tr('common.updatedLabel'),
               dataIndex: 'updated_at',
               width: 160,
               className: 'content-nowrap',
@@ -298,7 +299,7 @@ export default function NoticeList() {
               ),
             },
             {
-              title: '显示',
+              title: tr('common.visible'),
               dataIndex: 'show',
               width: 80,
               align: 'center',
@@ -312,7 +313,7 @@ export default function NoticeList() {
               ),
             },
             {
-              title: '操作',
+              title: tr('common.actions'),
               key: 'actions',
               width: compact ? 80 : 112,
               fixed: 'right',
@@ -321,26 +322,26 @@ export default function NoticeList() {
                   actions={[
                     {
                       key: 'edit',
-                      label: '编辑',
+                      label: tr('common.edit'),
                       icon: <EditOutlined />,
                       iconOnly: compact,
                       onClick: () => openEditor(row),
                     },
                     {
                       key: 'delete',
-                      label: '删除',
+                      label: tr('common.delete'),
                       icon: <DeleteOutlined />,
                       danger: true,
                       iconOnly: true,
                       onClick: () =>
                         Modal.confirm({
-                          title: '删除这条公告？',
-                          content: `「${row.title}」删除后用户端立即不可见，且无法恢复。`,
-                          okText: '确认删除',
+                          title: tr('content.deleteThisAnnouncement'),
+                          content: tr('content.deleteWarning', { title: row.title }),
+                          okText: tr('common.confirmDeletion'),
                           okButtonProps: { danger: true },
                           onOk: async () => {
                             await dropNotice(row.id)
-                            message.success('已删除')
+                            message.success(tr('common.deleted'))
                             reload()
                           },
                         }),
@@ -358,20 +359,20 @@ export default function NoticeList() {
         title={
           editing ? (
             <>
-              编辑公告
+              {tr('content.editAnnouncement')}
               <Typography.Text type="secondary" className="content-modal-id">
                 #{editing.id}
               </Typography.Text>
             </>
           ) : (
-            '新增公告'
+            tr('content.newAnnouncement')
           )
         }
         onCancel={() => setOpen(false)}
         afterClose={() => setEditing(undefined)}
         onOk={handleOk}
-        okText={editing ? '保存' : '创建'}
-        cancelText="取消"
+        okText={editing ? tr('common.save') : tr('common.create')}
+        cancelText={tr('common.cancel')}
         confirmLoading={submitting}
         width={760}
         mask={{ closable: false }}
@@ -392,44 +393,44 @@ export default function NoticeList() {
         >
           <Form.Item
             name="title"
-            label="标题"
-            rules={[{ required: true, message: '请输入标题' }]}
+            label={tr('common.title')}
+            rules={[{ required: true, message: tr('content.enterATitle') }]}
           >
-            <Input placeholder="公告标题" />
+            <Input placeholder={tr('content.announcementTitle')} />
           </Form.Item>
           <Form.Item
             name="content"
-            label="内容"
-            rules={[{ required: true, message: '请输入内容' }]}
+            label={tr('navigation.content')}
+            rules={[{ required: true, message: tr('content.enterTheContent') }]}
           >
             <Input.TextArea
               className="content-editor"
               autoSize={{ minRows: 10, maxRows: 20 }}
-              placeholder="公告正文，支持 HTML"
+              placeholder={tr('common.announcementBodyHtmlSupported')}
             />
           </Form.Item>
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="img_url"
-                label="配图 URL"
+                label={tr('content.imageUrl')}
                 // 后端校验是 nullable|url，随便填非 URL 会 422
-                rules={[{ type: 'url', message: '必须是合法 URL' }]}
-                tooltip="留空表示无配图；需填写以 http(s):// 开头的完整链接"
+                rules={[{ type: 'url', message: tr('settings.enterAValidUrl') }]}
+                tooltip={tr('content.imageHint')}
               >
                 <Input
                   prefix={<PictureOutlined className="muted" />}
-                  placeholder="https://..."
+                  placeholder={tr('terms.urlExample')}
                   allowClear
                 />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="tags" label="标签" tooltip="回车、英文逗号或空格分隔">
+              <Form.Item name="tags" label={tr('content.tags')} tooltip={tr('content.separateWithEnterCommasOrSpaces')}>
                 <Select
                   mode="tags"
                   style={{ width: '100%' }}
-                  placeholder="回车添加标签"
+                  placeholder={tr('content.pressEnterToAddATag')}
                   tokenSeparators={[',', ' ']}
                 />
               </Form.Item>

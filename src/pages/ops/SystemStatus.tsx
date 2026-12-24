@@ -1,3 +1,4 @@
+import { currentLanguage, tr } from '@/i18n'
 import { useRef, type ReactNode } from 'react'
 import { ProTable, type ActionType } from '@ant-design/pro-components/table'
 import {
@@ -50,24 +51,24 @@ const LEVEL_COLOR: Record<string, string> = {
   debug: 'default',
 }
 
-const fmtInt = (n: number) => n.toLocaleString('en-US')
+const fmtInt = (n: number) => n.toLocaleString(currentLanguage())
 
 /** Horizon 的 periods 单位是分钟（horizon.trim.*），换成「近 N 小时 / 天」 */
 function periodText(minutes: number | undefined): string | null {
   if (!minutes) return null
-  if (minutes < 60) return `近 ${minutes} 分钟`
-  if (minutes < 1440) return `近 ${Math.round(minutes / 60)} 小时`
-  return `近 ${Math.round(minutes / 1440)} 天`
+  if (minutes < 60) return tr('system.recentMinutes', { total: minutes })
+  if (minutes < 1440) return tr('system.recentHours', { total: Math.round(minutes / 60) })
+  return tr('system.recentDays', { total: Math.round(minutes / 1440) })
 }
 
 /** unix 秒 → 「23 秒前」这种相对时间（计划任务判定口径是 120 秒内，秒级更直观） */
 function ago(seconds: number | null | undefined): string | null {
   if (!seconds) return null
   const diff = Math.max(0, Math.floor(Date.now() / 1000) - seconds)
-  if (diff < 60) return `${diff} 秒前`
-  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`
-  if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`
-  return `${Math.floor(diff / 86400)} 天前`
+  if (diff < 60) return tr('system.secondsAgo', { total: diff })
+  if (diff < 3600) return tr('system.minutesAgo', { total: Math.floor(diff / 60) })
+  if (diff < 86400) return tr('system.hoursAgo', { total: Math.floor(diff / 3600) })
+  return tr('system.daysAgo', { total: Math.floor(diff / 86400) })
 }
 
 /**
@@ -165,7 +166,7 @@ function HealthTile({
           <span className="sys-page-health-title">{title}</span>
           {loading ? (
             <Tag variant="filled" icon={<LoadingOutlined />}>
-              检测中
+              {tr('system.checking')}
             </Tag>
           ) : (
             <Tag
@@ -223,7 +224,7 @@ function StatCard({
         )}
       </div>
       <div className="sys-page-stat-foot" title={blank ? undefined : footTitle}>
-        {loading ? <span className="muted">-</span> : unavailable ? '加载失败' : foot}
+        {loading ? <span className="muted">-</span> : unavailable ? tr('common.loadFailed') : foot}
       </div>
     </Card>
   )
@@ -275,10 +276,10 @@ export default function SystemStatus() {
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Card
-        title="运行状态"
+        title={tr('system.serviceStatus')}
         extra={
           <Button icon={<ReloadOutlined />} loading={refreshing} onClick={reloadAll}>
-            刷新
+            {tr('common.refresh')}
           </Button>
         }
       >
@@ -286,15 +287,15 @@ export default function SystemStatus() {
           <Col xs={24} md={12}>
             <HealthTile
               icon={<ScheduleOutlined />}
-              title="计划任务"
+              title={tr('system.scheduler')}
               loading={statusQuery.isLoading}
               ok={!!status?.schedule}
-              okText="正常"
-              badText="未运行"
+              okText={tr('common.normal')}
+              badText={tr('system.stopped')}
               detail={
                 <>
                   <span className="sys-page-nowrap">
-                    最后执行 <span className="tabular-nums">{formatTime(lastRun, '从未执行')}</span>
+                    {tr('system.lastRun')} <span className="tabular-nums">{formatTime(lastRun, tr('system.neverRun'))}</span>
                   </span>
                   {lastRunAgo && (
                     <>
@@ -309,15 +310,15 @@ export default function SystemStatus() {
           <Col xs={24} md={12}>
             <HealthTile
               icon={<ClusterOutlined />}
-              title="队列 (Horizon)"
+              title={tr('system.queuesHorizon')}
               loading={statusQuery.isLoading}
               ok={!!status?.horizon}
-              okText="正常"
-              badText="未运行或已暂停"
+              okText={tr('common.normal')}
+              badText={tr('system.stoppedOrPaused')}
               detail={
                 stats ? (
                   <>
-                    <span className="tabular-nums">{stats.processes}</span> 个进程
+                    <span className="tabular-nums">{stats.processes}</span> {tr('system.processes')}
                   </>
                 ) : (
                   '-'
@@ -332,14 +333,14 @@ export default function SystemStatus() {
             type="error"
             showIcon
             className="sys-page-alert"
-            title="计划任务没在跑"
+            title={tr('system.schedulerIsNotRunning')}
             description={
               <>
-                流量重置、订单超时取消、佣金确认、统计数据都依赖它。请确认 crontab 里有：
+                {tr('system.schedulerDescription')}
                 <Typography.Text code className="sys-page-cron">
-                  * * * * * php /path/to/v2board/artisan schedule:run &gt;&gt; /dev/null 2&gt;&amp;1
+                  {tr('terms.cronCommand')}
                 </Typography.Text>
-                。判定口径是「最后执行时间在 120 秒内」。
+                {tr('system.theLastRunMustBeWithin')}
               </>
             }
           />
@@ -349,8 +350,8 @@ export default function SystemStatus() {
             type="error"
             showIcon
             className="sys-page-alert"
-            title="队列没在跑"
-            description="订单支付后不会开通订阅（会停在「开通中」）、邮件不会发出。启动命令：php artisan horizon"
+            title={tr('system.queueWorkersAreNotRunning')}
+            description={tr('system.paidOrdersWillStayInActivating')}
           />
         )}
       </Card>
@@ -358,41 +359,41 @@ export default function SystemStatus() {
       <Row gutter={[16, 16]}>
         <Col xs={12} lg={6}>
           <StatCard
-            title="近期任务数"
+            title={tr('system.recentJobs')}
             value={stats?.recentJobs ?? 0}
             loading={statsLoading}
             unavailable={statsUnavailable}
             icon={<ThunderboltOutlined />}
-            foot={periodText(stats?.periods?.recentJobs) ?? 'Horizon 近期窗口'}
+            foot={periodText(stats?.periods?.recentJobs) ?? tr('system.horizonRecentWindow')}
           />
         </Col>
         <Col xs={12} lg={6}>
           <StatCard
-            title="失败任务数"
+            title={tr('system.failedJobs')}
             value={failed}
             loading={statsLoading}
             unavailable={statsUnavailable}
             icon={<ExclamationCircleOutlined />}
             tone={failed > 0 ? 'error' : undefined}
-            foot={periodText(stats?.periods?.failedJobs) ?? 'Horizon 失败窗口'}
+            foot={periodText(stats?.periods?.failedJobs) ?? tr('system.horizonFailureWindow')}
           />
         </Col>
         <Col xs={12} lg={6}>
           <StatCard
-            title="每分钟处理"
+            title={tr('system.jobsPerMinute')}
             value={stats?.jobsPerMinute ?? 0}
             loading={statsLoading}
             unavailable={statsUnavailable}
             icon={<DashboardOutlined />}
             footTitle={
               stats?.queueWithMaxThroughput
-                ? `吞吐最高 ${stats.queueWithMaxThroughput}`
+                ? tr('system.busiestQueue', { queue: stats.queueWithMaxThroughput })
                 : undefined
             }
             foot={
               stats?.queueWithMaxThroughput ? (
                 <>
-                  吞吐最高 <span className="mono">{stats.queueWithMaxThroughput}</span>
+                  {tr('system.busiestQueueLabel')} <span className="mono">{stats.queueWithMaxThroughput}</span>
                 </>
               ) : (
                 '-'
@@ -402,13 +403,13 @@ export default function SystemStatus() {
         </Col>
         <Col xs={12} lg={6}>
           <StatCard
-            title="暂停的主管进程"
+            title={tr('system.pausedSupervisors')}
             value={paused}
             loading={statsLoading}
             unavailable={statsUnavailable}
             icon={<PauseCircleOutlined />}
             tone={paused > 0 ? 'warning' : undefined}
-            foot={paused > 0 ? '有主管进程被暂停' : '全部运行中'}
+            foot={paused > 0 ? tr('system.someSupervisorsArePaused') : tr('system.allRunning')}
           />
         </Col>
       </Row>
@@ -417,9 +418,9 @@ export default function SystemStatus() {
         className="sys-page-queue"
         title={
           <Space size={8} wrap>
-            <span>队列负载</span>
+            <span>{tr('system.queueLoad')}</span>
             <Typography.Text type="secondary" className="sys-page-card-sub">
-              指标全部来自 Horizon 的仓库接口，Horizon 没跑时会是 0
+              {tr('system.metricsComeFromHorizonAndRead')}
             </Typography.Text>
           </Space>
         }
@@ -434,33 +435,33 @@ export default function SystemStatus() {
           scroll={{ x: 'max-content' }}
           columns={[
             {
-              title: '队列',
+              title: tr('system.queue'),
               dataIndex: 'name',
               render: (v: string) => <span className="mono">{v}</span>,
             },
             {
-              title: '积压任务',
+              title: tr('system.pendingJobs'),
               dataIndex: 'length',
               width: screens.md ? 120 : 70,
               align: 'right',
               render: (v: number) => <Num v={v} />,
             },
             {
-              title: '预计等待',
+              title: tr('system.estimatedWait'),
               dataIndex: 'wait',
               width: screens.md ? 120 : 70,
               align: 'right',
-              render: (v: number) => <Num v={v} suffix=" 秒" />,
+              render: (v: number) => <Num v={v} suffix={tr('system.secondUnit')} />,
             },
             {
-              title: '进程数',
+              title: tr('system.processesLabel'),
               dataIndex: 'processes',
               width: screens.md ? 100 : 58,
               align: 'right',
               render: (v: number) => <Num v={v} />,
             },
           ]}
-          locale={{ emptyText: '队列空闲或 Horizon 未运行' }}
+          locale={{ emptyText: tr('system.queueIdleOrHorizonStopped') }}
         />
       </Card>
 
@@ -470,9 +471,9 @@ export default function SystemStatus() {
         className="sys-page-log"
         headerTitle={
           <Space size={8} wrap>
-            <span>系统日志</span>
+            <span>{tr('system.systemLogs')}</span>
             <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 400 }}>
-              v2_log 表，由 RequestLog 中间件写入（只挂在部分路由上）
+              {tr('system.logSourceHint')}
             </Typography.Text>
           </Space>
         }
@@ -486,13 +487,13 @@ export default function SystemStatus() {
         }
         columns={[
           {
-            title: 'ID',
+            title: tr('terms.id'),
             dataIndex: 'id',
             width: 76,
             render: (_, row) => <span className="tabular-nums">{row.id}</span>,
           },
           {
-            title: '级别',
+            title: tr('common.level'),
             dataIndex: 'level',
             width: 100,
             // ProTable 的 render 首参是 dom，取值要用 row
@@ -507,7 +508,7 @@ export default function SystemStatus() {
             ),
           },
           {
-            title: '标题',
+            title: tr('common.title'),
             dataIndex: 'title',
             width: 280,
             ellipsis: true,
@@ -519,7 +520,7 @@ export default function SystemStatus() {
               ),
           },
           {
-            title: '方法',
+            title: tr('system.method'),
             dataIndex: 'method',
             width: 80,
             render: (_, row) =>
@@ -530,7 +531,7 @@ export default function SystemStatus() {
               ),
           },
           {
-            title: 'URI',
+            title: tr('terms.uri'),
             dataIndex: 'uri',
             ellipsis: true,
             render: (_, row) =>
@@ -541,7 +542,7 @@ export default function SystemStatus() {
               ),
           },
           {
-            title: 'IP',
+            title: tr('terms.ip'),
             dataIndex: 'ip',
             width: 140,
             render: (_, row) =>
@@ -552,7 +553,7 @@ export default function SystemStatus() {
               ),
           },
           {
-            title: '时间',
+            title: tr('common.time'),
             dataIndex: 'created_at',
             width: 160,
             render: (_, row) => (
@@ -567,24 +568,24 @@ export default function SystemStatus() {
             return (
               <div className="sys-page-log-detail">
                 <dl className="sys-page-log-meta">
-                  <dt>标题</dt>
+                  <dt>{tr('common.title')}</dt>
                   <dd className="mono">{row.title || '-'}</dd>
-                  <dt>请求</dt>
+                  <dt>{tr('system.request')}</dt>
                   <dd className="mono">
                     {[row.method, row.host, row.uri].filter(Boolean).join(' ') || '-'}
                   </dd>
-                  <dt>来源</dt>
+                  <dt>{tr('system.source')}</dt>
                   <dd className="mono">
                     <span className="sys-page-nowrap">{row.ip || '-'}</span>
                     <span className="muted"> · </span>
                     <span className="muted sys-page-nowrap">{formatTime(row.created_at)}</span>
                   </dd>
                 </dl>
-                <div className="sys-page-log-label">附加数据</div>
+                <div className="sys-page-log-label">{tr('system.additionalData')}</div>
                 {data ? (
                   <pre className="code-block sys-page-log-data">{data}</pre>
                 ) : (
-                  <Typography.Text type="secondary">（无附加数据）</Typography.Text>
+                  <Typography.Text type="secondary">{tr('system.noAdditionalData')}</Typography.Text>
                 )}
               </div>
             )
@@ -594,7 +595,7 @@ export default function SystemStatus() {
           defaultPageSize: 20,
           pageSizeOptions: [10, 20, 50],
           showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 条`,
+          showTotal: (t) => tr('common.recordCount', { total: t }),
         }}
         search={false}
         options={{ density: false, fullScreen: true, setting: true, reload: false }}

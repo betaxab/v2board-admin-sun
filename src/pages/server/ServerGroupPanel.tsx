@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useState } from 'react'
 import { Button, Form, Input, Modal, Typography, message } from 'antd'
 import { ProTable, type ProColumns } from '@ant-design/pro-components/table'
@@ -54,7 +55,7 @@ export default function ServerGroupPanel() {
         ...(editing ? { id: editing.id } : {}),
         name: values.name,
       })
-      message.success(editing ? '已保存' : '已创建')
+      message.success(editing ? tr('common.saved') : tr('common.created'))
       reload()
       setEditing(undefined)
       form.resetFields()
@@ -67,33 +68,33 @@ export default function ServerGroupPanel() {
 
   const columns: ProColumns<ServerGroup>[] = [
     {
-      title: 'ID',
+      title: tr('terms.id'),
       dataIndex: 'id',
       width: 72,
       render: (_, row) => <span className="tabular-nums">{row.id}</span>,
     },
     {
-      title: '名称',
+      title: tr('common.name'),
       dataIndex: 'name',
       ellipsis: true,
       render: (_, row) => <span className="server-page-strong">{row.name}</span>,
     },
     {
-      title: '用户数',
+      title: tr('servers.users'),
       dataIndex: 'user_count',
       width: 110,
       align: 'right',
       render: (_, row) => <CountCell value={row.user_count} />,
     },
     {
-      title: '节点数',
+      title: tr('servers.nodeCount'),
       dataIndex: 'server_count',
       width: 110,
       align: 'right',
       render: (_, row) => <CountCell value={row.server_count} />,
     },
     {
-      title: '操作',
+      title: tr('common.actions'),
       key: 'option',
       valueType: 'option',
       width: 146,
@@ -105,7 +106,7 @@ export default function ServerGroupPanel() {
           actions={[
             {
               key: 'rename',
-              label: '重命名',
+              label: tr('servers.rename'),
               icon: <EditOutlined />,
               onClick: () => {
                 setInitial({ name: row.name })
@@ -114,20 +115,20 @@ export default function ServerGroupPanel() {
             },
             {
               key: 'delete',
-              label: '删除',
+              label: tr('common.delete'),
               icon: <DeleteOutlined />,
               danger: true,
               iconOnly: true,
               onClick: () =>
                 Modal.confirm({
-                  title: `删除权限组「${row.name}」？`,
+                  title: tr('servers.deleteAccessGroup', { name: row.name }),
                   content:
-                    '若有任何节点仍绑定这个组，后端会拒绝删除。注意：绑定了该组的用户不会被自动迁移。',
-                  okText: '确认删除',
+                    tr('servers.removeThisGroupFromAllNodes'),
+                  okText: tr('common.confirmDeletion'),
                   okButtonProps: { danger: true },
                   onOk: async () => {
                     await dropServerGroup(row.id)
-                    message.success('已删除')
+                    message.success(tr('common.deleted'))
                     reload()
                   },
                 }),
@@ -151,15 +152,15 @@ export default function ServerGroupPanel() {
         options={{ density: false, fullScreen: true, setting: true, reload: false }}
         headerTitle={
           <span className="server-page-title">
-            <span>全部权限组</span>
+            <span>{tr('servers.allAccessGroups')}</span>
             <Typography.Text type="secondary" className="server-page-title-sub">
-              套餐通过权限组决定能用哪些节点
+              {tr('servers.accessGroupsDescription')}
             </Typography.Text>
           </span>
         }
         toolBarRender={() => [
           <Button key="reload" icon={<ReloadOutlined />} onClick={reload}>
-            刷新
+            {tr('common.refresh')}
           </Button>,
           <Button
             key="add"
@@ -170,18 +171,18 @@ export default function ServerGroupPanel() {
               setEditing(null)
             }}
           >
-            新增权限组
+            {tr('servers.addAccessGroup')}
           </Button>,
         ]}
       />
 
       <Modal
         open={editing !== undefined}
-        title={editing ? `重命名权限组 #${editing.id}` : '新增权限组'}
+        title={editing ? tr('servers.renameAccessGroup', { id: editing.id }) : tr('servers.addAccessGroup')}
         onCancel={() => setEditing(undefined)}
         onOk={handleOk}
-        okText={editing ? '保存' : '创建'}
-        cancelText="取消"
+        okText={editing ? tr('common.save') : tr('common.create')}
+        cancelText={tr('common.cancel')}
         confirmLoading={submitting}
         width={520}
         destroyOnHidden
@@ -191,15 +192,15 @@ export default function ServerGroupPanel() {
         <Form form={form} layout="vertical" preserve={false} initialValues={initial}>
           <Form.Item
             name="name"
-            label="组名"
-            rules={[{ required: true, message: '组名不能为空' }]}
+            label={tr('servers.groupName')}
+            rules={[{ required: true, message: tr('servers.enterAGroupName') }]}
             extra={
               editing
-                ? '只改名字，已绑定这个组的套餐和节点不受影响'
-                : '创建后在套餐和节点的「权限组」里选择它'
+                ? tr('servers.renamingDoesNotAffectLinkedPlans')
+                : tr('servers.assignGroupHint')
             }
           >
-            <Input placeholder="例如：标准组" />
+            <Input placeholder={tr('servers.forExampleStandard')} />
           </Form.Item>
         </Form>
       </Modal>

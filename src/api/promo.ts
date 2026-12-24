@@ -1,3 +1,4 @@
+import { currentLanguage, localized, tr } from '@/i18n'
 import { adminApiBase } from '@/settings'
 import { http, LONG_TIMEOUT } from './client'
 import { ADMIN_ENDPOINTS } from './endpoints'
@@ -14,10 +15,10 @@ import type { DataResponse, PageQuery } from './types'
  * type=2 故意不叫「百分比折扣」：中文里「折扣 90%」很容易被读成九折，
  * 而后端实际是按 value 减免（见 describeCouponRate），填 90 等于一折。
  */
-export const COUPON_TYPES = {
-  1: '固定金额',
-  2: '按比例减免',
-} as const
+export const getCouponTypes = localized((): Record<number, string> => ({
+  1: tr('promo.fixedAmount'),
+  2: tr('promo.percentageDiscount'),
+}))
 
 /**
  * type=2 优惠券 value 的中文含义（「减 x%」换算成「几折」）。
@@ -30,10 +31,11 @@ export function describeCouponRate(rate: number): string {
   if (!Number.isFinite(rate)) return ''
   // 后端同样把比例夹到 [0,100] 并取整
   const r = Math.max(0, Math.min(100, Math.round(rate)))
-  if (r >= 100) return '免费'
-  if (r <= 0) return '不打折'
-  const pay = (100 - r) / 10
-  return `${Number.isInteger(pay) ? pay : pay.toFixed(1)} 折`
+  if (r >= 100) return tr('promo.free')
+  if (r <= 0) return tr('promo.noDiscount')
+  // 中文以「折」表示实际支付比例，英文直接显示百分比。
+  const pay = 100 - r
+  return tr('promo.priceRatio', { rate: currentLanguage() === 'en' ? pay : pay / 10 })
 }
 
 /**
@@ -177,23 +179,23 @@ export function dropCoupon(id: number) {
  * 各类型 value 的含义取自 GiftcardController::multiGenerate 的 CSV 格式化逻辑：
  *   ['', round(value/100,2), value.'天', value.'GB', '-', value.'天'][type]
  */
-export const GIFTCARD_TYPES = {
-  1: '余额',
-  2: '时长',
-  3: '流量',
-  4: '流量重置',
-  5: '套餐时长',
-} as const
+export const getGiftcardTypes = localized((): Record<number, string> => ({
+  1: tr('promo.balance'),
+  2: tr('promo.duration'),
+  3: tr('promo.traffic'),
+  4: tr('orders.trafficReset'),
+  5: tr('promo.planDuration'),
+}))
 
 /** 各类型 value 的单位说明，用于表单提示 */
-export const GIFTCARD_VALUE_UNIT: Record<number, string> = {
-  1: '分（显示时除以 100）',
-  2: '天',
-  3: 'GB',
-  4: '不需要填',
+export const getGiftcardValueUnit = localized((): Record<number, string> => ({
+  1: tr('promo.centsDividedBy100ForDisplay'),
+  2: tr('common.days'),
+  3: tr('units.GB'),
+  4: tr('promo.notRequired'),
   // UserController::redeemgiftcard：type=5 且 value == 0 时把 expired_at 置空，即永久套餐
-  5: '天（0 = 永久）',
-}
+  5: tr('promo.days0Unlimited'),
+}))
 
 export interface AdminGiftcard {
   id: number

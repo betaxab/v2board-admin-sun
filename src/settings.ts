@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 /**
  * 运行期配置。生产环境来自 blade 注入的 window.settings；
  * 开发环境（vite dev）没有 blade，回落到 .env.development.local 里的 VITE_* 变量。
@@ -21,10 +22,7 @@ export const securePath: string =
 
 if (!securePath) {
   // 没有 secure_path 意味着所有管理接口都会 404，早失败比让用户对着空白页猜好。
-  console.error(
-    '[admin-v2] secure_path 缺失：生产环境请检查 blade 是否注入 window.settings，' +
-      '开发环境请在 .env.development.local 里设置 VITE_SECURE_PATH。',
-  )
+  console.error(tr('errors.missingPath'))
 }
 
 export const settings = {

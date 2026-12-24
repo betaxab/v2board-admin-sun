@@ -8,7 +8,10 @@ import {
   type ReactNode,
 } from 'react'
 import { App as AntdApp, ConfigProvider, message, theme as antdTheme, type ThemeConfig } from 'antd'
+import enUS from 'antd/locale/en_US'
 import zhCN from 'antd/locale/zh_CN'
+import zhTW from 'antd/locale/zh_TW'
+import type { Language } from '@/i18n'
 import { settings } from '@/settings'
 
 /**
@@ -264,7 +267,8 @@ export function useColorMode(): ColorModeValue {
  * 它们默认渲染在 ConfigProvider 之外、拿不到自定义 token。
  * ConfigProvider.config({ holderRender }) 把它们也包进同一套主题里。
  */
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({ children, language }: { children: ReactNode; language: Language }) {
+  const locale = { en: enUS, 'zh-CN': zhCN, 'zh-TW': zhTW }[language]
   const [mode, setMode] = useState<ColorMode>(initialMode)
   const themeConfig = useMemo(() => buildTheme(mode), [mode])
 
@@ -286,20 +290,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.colorScheme = mode
     ConfigProvider.config({
       holderRender: (node) => (
-        <ConfigProvider locale={zhCN} theme={themeConfig} button={BUTTON_CONFIG}>
+        <ConfigProvider locale={locale} theme={themeConfig} button={BUTTON_CONFIG}>
           <AntdApp message={MESSAGE_CONFIG}>{node}</AntdApp>
         </ConfigProvider>
       ),
     })
     // 页面里直接 import { message } from 'antd' 的静态调用也用同一个位置
     message.config(MESSAGE_CONFIG)
-  }, [mode, themeConfig])
+  }, [locale, mode, themeConfig])
 
   const value = useMemo(() => ({ mode, toggle }), [mode, toggle])
 
   return (
     <ColorModeContext.Provider value={value}>
-      <ConfigProvider locale={zhCN} theme={themeConfig} button={BUTTON_CONFIG}>
+      <ConfigProvider locale={locale} theme={themeConfig} button={BUTTON_CONFIG}>
         {children}
       </ConfigProvider>
     </ColorModeContext.Provider>

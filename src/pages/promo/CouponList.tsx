@@ -1,3 +1,4 @@
+import { currentLanguage, tr } from '@/i18n'
 import { useRef, useState } from 'react'
 import { ProTable, type ActionType } from '@ant-design/pro-components/table'
 import { Badge, Button, Modal, Switch, Tag, Tooltip, Typography, message } from 'antd'
@@ -14,9 +15,9 @@ import dayjs from 'dayjs'
 import { ADMIN_ENDPOINTS } from '@/api/endpoints'
 import { proTableRequest } from '@/api/request'
 import { fetchPlans } from '@/api/plan'
-import { ORDER_PERIODS } from '@/api/order'
+import { getOrderPeriods } from '@/api/order'
 import {
-  COUPON_TYPES,
+  getCouponTypes,
   describeCouponRate,
   dropCoupon,
   parseJsonArray,
@@ -34,19 +35,19 @@ type SortOrder = Record<string, 'ascend' | 'descend' | null>
 function ValidityCell({ start, end }: { start: number; end: number }) {
   const now = Date.now() / 1000
   let status: 'success' | 'processing' | 'warning' | 'default' = 'success'
-  let text = '生效中'
+  let text = tr('coupons.active')
   if (now < start) {
     status = 'processing'
-    text = '未开始'
+    text = tr('coupons.notStarted')
   } else if (now > end) {
     status = 'default'
-    text = '已过期'
+    text = tr('common.expired')
   } else if (end - now < 7 * 86400) {
     status = 'warning'
-    text = `${Math.max(1, Math.ceil((end - now) / 86400))} 天后到期`
+    text = tr('coupons.expiresInDays', { total: Math.max(1, Math.ceil((end - now) / 86400)) })
   }
   return (
-    <Tooltip title={`${formatTime(start)} 至 ${formatTime(end)}`}>
+    <Tooltip title={tr('coupons.to', { start: formatTime(start), end: formatTime(end) })}>
       <div className="promo-cell">
         <span className="promo-range">
           {dayjs(start * 1000).format('YYYY-MM-DD')}
@@ -70,7 +71,7 @@ function ScopeLine({ label, items }: { label: string; items: string[] }) {
     <div className="promo-scope">
       <span className="promo-scope-label">{label}</span>
       {/* 只有一个时不弹提示（内容就是标签本身），名字太长被省略时靠原生 title 看全名 */}
-      <Tooltip title={rest.length > 0 ? items.join('、') : undefined}>
+      <Tooltip title={rest.length > 0 ? items.join(tr('common.listSeparator')) : undefined}>
         <span className="promo-scope-tags">
           {shown.map((item, i) => (
             <Tag key={`${item}-${i}`} variant="filled" title={rest.length > 0 ? undefined : item}>
@@ -138,17 +139,17 @@ export default function CouponList() {
       if (!fresh.success) return // 拦截器已提示
       const current = fresh.data.find((c) => c.id === row.id)
       if (!current) {
-        message.warning('列表已变化（可能有券被新增或删除），已刷新，请重新操作')
+        message.warning(tr('coupons.listChangedWarning'))
         await reload()
         return
       }
       if (current.show !== row.show) {
-        message.warning('这张券的启用状态已在别处被修改，已刷新为最新状态，请确认后再操作')
+        message.warning(tr('coupons.theCouponStatusChangedElsewhereCheck'))
         await reload()
         return
       }
       await toggleCouponShow(row.id)
-      message.success(row.show === 1 ? '已停用' : '已启用')
+      message.success(row.show === 1 ? tr('common.disabled') : tr('common.enabled'))
       // 等列表刷新完再解锁，否则刷新期间开关仍显示旧状态，还能再被点一次
       await reload()
     } catch {
@@ -174,7 +175,7 @@ export default function CouponList() {
         }}
         columns={[
           {
-            title: 'ID',
+            title: tr('terms.id'),
             dataIndex: 'id',
             width: 60,
             sorter: true,
@@ -182,7 +183,7 @@ export default function CouponList() {
           },
           {
             // 券码并进名称下面一行：各列本来就是两行，行高不变，省下一整列给名称，宽屏下不再被截断
-            title: '名称 / 券码',
+            title: tr('coupons.nameCode'),
             dataIndex: 'name',
             className: 'promo-name-col',
             render: (_, row) => (
@@ -193,7 +194,7 @@ export default function CouponList() {
                 </Typography.Text>
                 <Typography.Text
                   className="promo-code"
-                  copyable={{ text: row.code, tooltips: ['复制券码', '已复制'] }}
+                  copyable={{ text: row.code, tooltips: [tr('coupons.copyCouponCode'), tr('common.copied')] }}
                 >
                   <span className="promo-code-text">{row.code}</span>
                 </Typography.Text>
@@ -201,9 +202,9 @@ export default function CouponList() {
             ),
           },
           {
-            title: '优惠',
+            title: tr('orders.discount'),
             dataIndex: 'type',
-            width: 146,
+            width: currentLanguage() === 'en' ? 210 : 146,
             render: (_, row) => (
               <div className="promo-cell">
                 {/* type=1 存的是分；type=2 存的是减免百分比（填 10 = 九折），不是「几折」 */}
@@ -214,48 +215,48 @@ export default function CouponList() {
                 >
                   {row.type === 1
                     ? formatMoney(row.value)
-                    : `减 ${row.value}%（${describeCouponRate(row.value)}）`}
+                    : tr('coupons.off', { discount: row.value, price: describeCouponRate(row.value) })}
                 </Tag>
                 <span className="promo-sub">
-                  {COUPON_TYPES[row.type as keyof typeof COUPON_TYPES] ?? row.type}
+                  {getCouponTypes()[row.type] ?? row.type}
                 </span>
               </div>
             ),
           },
           {
-            title: '使用限制',
-            width: 92,
+            title: tr('coupons.usageLimits'),
+            width: currentLanguage() === 'en' ? 165 : 92,
             render: (_, row) => (
               <div className="promo-kv">
                 {/* limit_use 每用一次后端减 1，是剩余次数 */}
-                <span className="promo-kv-label">剩余</span>
+                <span className="promo-kv-label">{tr('coupons.remaining')}</span>
                 <span className={`promo-kv-value${row.limit_use === 0 ? ' is-empty' : ''}`}>
-                  {row.limit_use ?? '不限'}
+                  {row.limit_use ?? tr('common.unlimited')}
                 </span>
-                <span className="promo-kv-label">每人</span>
-                <span className="promo-kv-value">{row.limit_use_with_user ?? '不限'}</span>
+                <span className="promo-kv-label">{tr('coupons.perUser')}</span>
+                <span className="promo-kv-value">{row.limit_use_with_user ?? tr('common.unlimited')}</span>
               </div>
             ),
           },
           {
-            title: '限定范围',
-            width: 150,
+            title: tr('coupons.scope'),
+            width: currentLanguage() === 'en' ? 218 : 150,
             render: (_, row) => {
               const planIds = parseJsonArray(row.limit_plan_ids)
               const periods = parseJsonArray(row.limit_period)
               if (planIds.length === 0 && periods.length === 0) {
-                return <Typography.Text type="secondary">不限</Typography.Text>
+                return <Typography.Text type="secondary">{tr('common.unlimited')}</Typography.Text>
               }
               return (
                 <div className="promo-cell">
                   {planIds.length > 0 && (
-                    <ScopeLine label="套餐" items={planIds.map((id) => planName(id))} />
+                    <ScopeLine label={tr('common.plan')} items={planIds.map((id) => planName(id))} />
                   )}
                   {periods.length > 0 && (
                     <ScopeLine
-                      label="周期"
+                      label={tr('common.billingCycle')}
                       items={periods.map(
-                        (p) => ORDER_PERIODS[p as keyof typeof ORDER_PERIODS] ?? String(p),
+                        (p) => getOrderPeriods()[p as keyof ReturnType<typeof getOrderPeriods>] ?? String(p),
                       )}
                     />
                   )}
@@ -264,12 +265,12 @@ export default function CouponList() {
             },
           },
           {
-            title: '有效期',
+            title: tr('common.validityPeriod'),
             width: 216,
             render: (_, row) => <ValidityCell start={row.started_at} end={row.ended_at} />,
           },
           {
-            title: '启用',
+            title: tr('common.enable'),
             dataIndex: 'show',
             width: 60,
             render: (_, row) => (
@@ -284,7 +285,7 @@ export default function CouponList() {
             ),
           },
           {
-            title: '操作',
+            title: tr('common.actions'),
             key: 'actions',
             width: 112,
             render: (_, row) => (
@@ -292,25 +293,25 @@ export default function CouponList() {
                 actions={[
                   {
                     key: 'edit',
-                    label: '编辑',
+                    label: tr('common.edit'),
                     icon: <EditOutlined />,
                     onClick: () => setEditing(row),
                   },
                   {
                     key: 'del',
-                    label: '删除',
+                    label: tr('common.delete'),
                     icon: <DeleteOutlined />,
                     danger: true,
                     iconOnly: true,
                     onClick: () =>
                       Modal.confirm({
-                        title: `删除优惠券「${row.name}」？`,
-                        content: '已使用过的记录不会回滚，只是这张券今后不能再用。',
-                        okText: '确认删除',
+                        title: tr('coupons.deleteCoupon', { name: row.name }),
+                        content: tr('coupons.pastUsesWillRemainThisCoupon'),
+                        okText: tr('common.confirmDeletion'),
                         okButtonProps: { danger: true },
                         onOk: async () => {
                           await dropCoupon(row.id)
-                          message.success('已删除')
+                          message.success(tr('common.deleted'))
                           reload()
                         },
                       }),
@@ -324,25 +325,25 @@ export default function CouponList() {
           defaultPageSize: 20,
           pageSizeOptions: [10, 20, 50, 100],
           showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 张券`,
+          showTotal: (t) => tr('coupons.couponCount', { total: t }),
         }}
         columnsState={columnsState}
         search={false}
         options={{ density: false, fullScreen: true, setting: true, reload: false }}
-        scroll={{ x: 1040 }}
+        scroll={{ x: currentLanguage() === 'en' ? 1280 : 1040 }}
         // 手机上操作列不固定时 antd 会退回 auto 布局、按内容撑列宽，名称的省略号就失效了
         tableLayout="fixed"
         headerTitle={
           <span className="promo-card-title">
-            <span>全部优惠券</span>
+            <span>{tr('coupons.allCoupons')}</span>
             <Typography.Text type="secondary" className="promo-card-desc">
-              比例券按原价减免：减 10% = 9 折
+              {tr('coupons.percentageDiscountsApplyToTheFull')}
             </Typography.Text>
           </span>
         }
         toolBarRender={() => [
           <Button key="reload" icon={<ReloadOutlined />} onClick={reload}>
-            刷新
+            {tr('common.refresh')}
           </Button>,
           <Button
             key="add"
@@ -350,7 +351,7 @@ export default function CouponList() {
             icon={<PlusOutlined />}
             onClick={() => setEditing(null)}
           >
-            新增 / 批量生成
+            {tr('coupons.newGenerateInBulk')}
           </Button>,
         ]}
       />

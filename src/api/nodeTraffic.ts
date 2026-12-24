@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { http } from './client'
 import { ADMIN_ENDPOINTS } from './endpoints'
 import { adminUrl } from './request'
@@ -64,7 +65,7 @@ export async function getNodeTraffic(filters: URLSearchParams, signal?: AbortSig
     signal,
   })
   if (!data.meta || !data.summary || !Array.isArray(data.data) || !Array.isArray(data.nodes)) {
-    throw new Error('节点流量接口返回格式异常')
+    throw new Error(tr('errors.invalidTrafficResponse'))
   }
   return data
 }

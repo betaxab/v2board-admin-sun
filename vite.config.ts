@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
           // Rolldown 按顺序分配共享依赖，先提取 React 和 antd，再处理依赖它们的组件。
           codeSplitting: {
             groups: [
+              { name: 'i18n', test: /(?:src[\\/]i18n[\\/]locales[\\/]|node_modules[\\/]i18next[\\/])/ },
               { name: 'react', test: /node_modules[\\/](react|react-dom|react-router-dom)[\\/]/ },
               { name: 'antd', test: /node_modules[\\/](antd|@ant-design[\\/]icons)[\\/]/ },
               {

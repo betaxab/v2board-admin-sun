@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useState } from 'react'
 import {
   Button,
@@ -18,7 +19,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   dropServerRoute,
   fetchServerRoutes,
-  ROUTE_ACTIONS,
+  getRouteActions,
   saveServerRoute,
   type RouteAction,
   type ServerRoute,
@@ -103,7 +104,7 @@ export default function ServerRoutePanel() {
           : { match: values.match ?? [] }),
         action_value: values.action_value?.trim() || null,
       })
-      message.success(editing ? '已保存' : '已创建')
+      message.success(editing ? tr('common.saved') : tr('common.created'))
       reload()
       setEditing(undefined)
       form.resetFields()
@@ -116,29 +117,29 @@ export default function ServerRoutePanel() {
 
   const columns: ProColumns<ServerRoute>[] = [
     {
-      title: 'ID',
+      title: tr('terms.id'),
       dataIndex: 'id',
       width: 64,
       render: (_, row) => <span className="tabular-nums">{row.id}</span>,
     },
     {
-      title: '备注',
+      title: tr('common.notes'),
       dataIndex: 'remarks',
       width: 220,
       ellipsis: true,
     },
     {
-      title: '动作',
+      title: tr('servers.action'),
       dataIndex: 'action',
       width: 110,
       render: (_, row) => (
         <Tag variant="filled" color={ACTION_COLORS[row.action] ?? 'default'}>
-          {ROUTE_ACTIONS[row.action as RouteAction] ?? row.action}
+          {getRouteActions()[row.action as RouteAction] ?? row.action}
         </Tag>
       ),
     },
     {
-      title: '动作参数',
+      title: tr('servers.actionParameters'),
       dataIndex: 'action_value',
       width: 160,
       ellipsis: true,
@@ -150,12 +151,12 @@ export default function ServerRoutePanel() {
         ),
     },
     {
-      title: '匹配规则',
+      title: tr('servers.matchingRules'),
       dataIndex: 'match',
       render: (_, row) => {
         const list = matchToArray(row.match)
         if (list.length === 0) {
-          return <Typography.Text type="secondary">无（默认出口）</Typography.Text>
+          return <Typography.Text type="secondary">{tr('servers.noneDefaultOutbound')}</Typography.Text>
         }
         const rest = list.slice(MATCH_SHOWN)
         // 永远单行：列窄时标签自己缩成省略号，完整列表看悬停提示
@@ -184,7 +185,7 @@ export default function ServerRoutePanel() {
       },
     },
     {
-      title: '操作',
+      title: tr('common.actions'),
       key: 'option',
       valueType: 'option',
       width: 116,
@@ -194,7 +195,7 @@ export default function ServerRoutePanel() {
           actions={[
             {
               key: 'edit',
-              label: '编辑',
+              label: tr('common.edit'),
               icon: <EditOutlined />,
               onClick: () => {
                 setInitial({
@@ -208,19 +209,19 @@ export default function ServerRoutePanel() {
             },
             {
               key: 'delete',
-              label: '删除',
+              label: tr('common.delete'),
               icon: <DeleteOutlined />,
               danger: true,
               iconOnly: true,
               onClick: () =>
                 Modal.confirm({
-                  title: `删除规则「${row.remarks}」？`,
-                  content: '仍在引用这条规则的节点会自动失去该规则。',
-                  okText: '确认删除',
+                  title: tr('servers.deleteRule', { name: row.remarks }),
+                  content: tr('servers.nodesUsingThisRuleWillAutomatically'),
+                  okText: tr('common.confirmDeletion'),
                   okButtonProps: { danger: true },
                   onOk: async () => {
                     await dropServerRoute(row.id)
-                    message.success('已删除')
+                    message.success(tr('common.deleted'))
                     reload()
                   },
                 }),
@@ -244,15 +245,15 @@ export default function ServerRoutePanel() {
         options={{ density: false, fullScreen: true, setting: true, reload: false }}
         headerTitle={
           <span className="server-page-title">
-            <span>全部规则</span>
+            <span>{tr('servers.allRules')}</span>
             <Typography.Text type="secondary" className="server-page-title-sub">
-              节点可套用这些规则做分流 / 阻断
+              {tr('servers.routingRulesDescription')}
             </Typography.Text>
           </span>
         }
         toolBarRender={() => [
           <Button key="reload" icon={<ReloadOutlined />} onClick={reload}>
-            刷新
+            {tr('common.refresh')}
           </Button>,
           <Button
             key="add"
@@ -263,18 +264,18 @@ export default function ServerRoutePanel() {
               setEditing(null)
             }}
           >
-            新增规则
+            {tr('servers.addRule')}
           </Button>,
         ]}
       />
 
       <Modal
         open={editing !== undefined}
-        title={editing ? `编辑规则 #${editing.id}` : '新增路由规则'}
+        title={editing ? tr('servers.editRule', { id: editing.id }) : tr('servers.addRoutingRule')}
         onCancel={() => setEditing(undefined)}
         onOk={handleOk}
-        okText={editing ? '保存' : '创建'}
-        cancelText="取消"
+        okText={editing ? tr('common.save') : tr('common.create')}
+        cancelText={tr('common.cancel')}
         confirmLoading={submitting}
         width={640}
         destroyOnHidden
@@ -288,22 +289,22 @@ export default function ServerRoutePanel() {
         >
           <Form.Item
             name="remarks"
-            label="备注"
-            rules={[{ required: true, message: '备注不能为空' }]}
+            label={tr('common.notes')}
+            rules={[{ required: true, message: tr('servers.notesAreRequired') }]}
           >
-            <Input placeholder="例如：屏蔽 BT" />
+            <Input placeholder={tr('servers.forExampleBlockBittorrent')} />
           </Form.Item>
           {/* 动作和动作参数强相关（dns 填服务器、route 填出口标签），放同一行；顺序和列表列一致 */}
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="action"
-                label="动作"
-                rules={[{ required: true, message: '请选择动作' }]}
+                label={tr('servers.action')}
+                rules={[{ required: true, message: tr('servers.selectAnAction') }]}
               >
                 <Select
                   style={{ width: '100%' }}
-                  options={Object.entries(ROUTE_ACTIONS).map(([v, l]) => ({
+                  options={Object.entries(getRouteActions()).map(([v, l]) => ({
                     value: v,
                     label: `${l} (${v})`,
                   }))}
@@ -313,25 +314,25 @@ export default function ServerRoutePanel() {
             <Col xs={24} md={12}>
               <Form.Item
                 name="action_value"
-                label="动作参数"
-                tooltip="部分动作需要，例如 dns 的服务器地址、route 的出口标签"
+                label={tr('servers.actionParameters')}
+                tooltip={tr('servers.someActionsRequireAParameterSuch')}
               >
-                <Input placeholder="留空表示无参数" />
+                <Input placeholder={tr('servers.leaveBlankForNoParameters')} />
               </Form.Item>
             </Col>
           </Row>
           <Form.Item
             name="match"
-            label="匹配规则"
+            label={tr('servers.matchingRules')}
             rules={
               matchRequired
-                ? [{ required: true, message: '匹配规则不能为空' }]
+                ? [{ required: true, message: tr('servers.enterAtLeastOneMatchingRule') }]
                 : undefined
             }
             extra={
               matchRequired
-                ? '每条一个，回车添加。例如 geosite:category-ads、domain:example.com'
-                : '动作为「默认出口」时不需要匹配规则，后端会自动置空'
+                ? tr('servers.pressEnterAfterEachRuleExamples')
+                : tr('servers.defaultOutboundHint')
             }
           >
             <Select
@@ -339,7 +340,7 @@ export default function ServerRoutePanel() {
               className="server-page-mono-select"
               style={{ width: '100%' }}
               disabled={!matchRequired}
-              placeholder={matchRequired ? '回车添加' : '默认出口无需匹配'}
+              placeholder={matchRequired ? tr('servers.pressEnterToAdd') : tr('servers.noMatchingNeededForDefaultOutbound')}
               tokenSeparators={[',', '\n', ' ']}
             />
           </Form.Item>

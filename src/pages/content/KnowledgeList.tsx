@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
@@ -46,10 +47,11 @@ import RowActions, { type RowAction } from '@/components/RowActions'
 import './ContentPages.css'
 
 /** language 列是 char(5)，常见取值与 resources/lang 下的文件名一致 */
-const LANGUAGES = [
-  { value: 'zh-CN', label: '简体中文 (zh-CN)' },
-  { value: 'en-US', label: 'English (en-US)' },
-]
+const getLanguages = localized(() => [
+  { value: 'zh-CN', label: tr('content.simplifiedChineseZhCn') },
+  { value: 'zh-TW', label: tr('common.traditionalChinese') },
+  { value: 'en-US', label: tr('terms.english') },
+])
 
 /**
  * 手机上标题列的宽度：表格可视宽度（100vw − 页面左右留白 2×16 − 卡片内边距 2×16 − 边框 2）
@@ -127,7 +129,7 @@ export default function KnowledgeList() {
   const sortMutation = useMutation({
     mutationFn: sortKnowledge,
     onSuccess: () => {
-      message.success('顺序已保存')
+      message.success(tr('common.orderSaved'))
       reload()
     },
   })
@@ -184,7 +186,7 @@ export default function KnowledgeList() {
     try {
       // 后端是取反
       await toggleKnowledgeShow(row.id)
-      message.success('已更新')
+      message.success(tr('common.updated'))
       reload()
     } catch {
       // 拦截器已提示
@@ -215,7 +217,7 @@ export default function KnowledgeList() {
         title: values.title,
         body: values.body,
       })
-      message.success(typeof editingId === 'number' ? '已保存' : '已创建')
+      message.success(typeof editingId === 'number' ? tr('common.saved') : tr('common.created'))
       reload()
       setOpen(false)
     } catch {
@@ -230,27 +232,27 @@ export default function KnowledgeList() {
   function rowActions(row: AdminKnowledgeListItem, index: number): RowAction[] {
     const edit: RowAction = {
       key: 'edit',
-      label: '编辑',
+      label: tr('common.edit'),
       icon: <EditOutlined />,
       iconOnly: compact,
       onClick: () => openEditor(row.id),
     }
     const remove: RowAction = {
       key: 'delete',
-      label: '删除',
+      label: tr('common.delete'),
       icon: <DeleteOutlined />,
       danger: true,
       iconOnly: true,
       divider: true,
       onClick: () =>
         Modal.confirm({
-          title: '删除这篇文章？',
-          content: `「${row.title}」删除后用户端立即不可见，且无法恢复。`,
-          okText: '确认删除',
+          title: tr('content.deleteThisArticle'),
+          content: tr('content.deleteWarning', { title: row.title }),
+          okText: tr('common.confirmDeletion'),
           okButtonProps: { danger: true },
           onOk: async () => {
             await dropKnowledge(row.id)
-            message.success('已删除')
+            message.success(tr('common.deleted'))
             reload()
           },
         }),
@@ -261,14 +263,14 @@ export default function KnowledgeList() {
       edit,
       {
         key: 'up',
-        label: '上移',
+        label: tr('common.moveUp'),
         icon: <ArrowUpOutlined />,
         disabled: index === 0 || sorting,
         onClick: () => move(index, -1),
       },
       {
         key: 'down',
-        label: '下移',
+        label: tr('common.moveDown'),
         icon: <ArrowDownOutlined />,
         disabled: index === lastIndex || sorting,
         onClick: () => move(index, 1),
@@ -282,19 +284,19 @@ export default function KnowledgeList() {
       <Card
         title={
           <span className="content-card-title">
-            <span>全部文章</span>
+            <span>{tr('content.allArticles')}</span>
             <Typography.Text type="secondary" className="content-card-desc">
-              {list ? `共 ${list.length} 篇 · ` : ''}不分页，按排序值升序
+              {list ? tr('content.articleCount', { total: list.length }) : ''}{tr('content.allResultsSortedInAscendingOrder')}
             </Typography.Text>
           </span>
         }
         extra={
           <Space size={8}>
             <Button icon={<ReloadOutlined />} onClick={reload}>
-              刷新
+              {tr('common.refresh')}
             </Button>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openEditor(null)}>
-              新增文章
+              {tr('content.newArticle')}
             </Button>
           </Space>
         }
@@ -310,29 +312,29 @@ export default function KnowledgeList() {
           scroll={{ x: compact ? 640 : 860 }}
           columns={[
             {
-              title: '排序',
+              title: tr('common.sortOrder'),
               key: 'sort',
               width: 88,
               responsive: ['sm'],
               render: (_, _row, index) => (
                 <span className="content-sort">
-                  <Tooltip title="上移">
+                  <Tooltip title={tr('common.moveUp')}>
                     <Button
                       type="text"
                       size="small"
                       icon={<ArrowUpOutlined />}
-                      aria-label="上移"
+                      aria-label={tr('common.moveUp')}
                       disabled={index === 0 || sorting}
                       onClick={() => move(index, -1)}
                     />
                   </Tooltip>
                   <span className="content-sort-sep" />
-                  <Tooltip title="下移">
+                  <Tooltip title={tr('common.moveDown')}>
                     <Button
                       type="text"
                       size="small"
                       icon={<ArrowDownOutlined />}
-                      aria-label="下移"
+                      aria-label={tr('common.moveDown')}
                       disabled={index === lastIndex || sorting}
                       onClick={() => move(index, 1)}
                     />
@@ -341,14 +343,14 @@ export default function KnowledgeList() {
               ),
             },
             {
-              title: 'ID',
+              title: tr('terms.id'),
               dataIndex: 'id',
               width: 72,
               responsive: ['sm'],
               render: (v: number) => <span className="tabular-nums content-muted">{v}</span>,
             },
             {
-              title: '标题',
+              title: tr('common.title'),
               dataIndex: 'title',
               width: compact ? COMPACT_TITLE_WIDTH : undefined,
               ellipsis: true,
@@ -359,7 +361,7 @@ export default function KnowledgeList() {
               ),
             },
             {
-              title: '分类',
+              title: tr('common.category'),
               dataIndex: 'category',
               width: 160,
               render: (v: string) =>
@@ -373,7 +375,7 @@ export default function KnowledgeList() {
                 ),
             },
             {
-              title: '更新时间',
+              title: tr('common.updatedLabel'),
               dataIndex: 'updated_at',
               width: 160,
               className: 'content-nowrap',
@@ -382,7 +384,7 @@ export default function KnowledgeList() {
               ),
             },
             {
-              title: '显示',
+              title: tr('common.visible'),
               dataIndex: 'show',
               width: 80,
               align: 'center',
@@ -396,7 +398,7 @@ export default function KnowledgeList() {
               ),
             },
             {
-              title: '操作',
+              title: tr('common.actions'),
               key: 'actions',
               width: compact ? 80 : 112,
               fixed: 'right',
@@ -413,20 +415,20 @@ export default function KnowledgeList() {
         title={
           isEdit ? (
             <>
-              编辑文章
+              {tr('content.editArticle')}
               <Typography.Text type="secondary" className="content-modal-id">
                 #{editingId}
               </Typography.Text>
             </>
           ) : (
-            '新增文章'
+            tr('content.newArticle')
           )
         }
         onCancel={() => setOpen(false)}
         afterClose={() => setEditingId(undefined)}
         onOk={handleOk}
-        okText={isEdit ? '保存' : '创建'}
-        cancelText="取消"
+        okText={isEdit ? tr('common.save') : tr('common.create')}
+        cancelText={tr('common.cancel')}
         confirmLoading={submitting}
         okButtonProps={{ disabled: !formReady }}
         width={960}
@@ -440,11 +442,11 @@ export default function KnowledgeList() {
             type="warning"
             showIcon
             style={{ marginBottom: 16 }}
-            title="文章详情加载失败，暂不能保存"
-            description="可能是网络问题，或文章已被删除。可以重试，或关闭后刷新列表再编辑。"
+            title={tr('content.couldNotLoadArticleDetailsSaving')}
+            description={tr('content.thereMayBeANetworkIssue')}
             action={
               <Button size="small" icon={<ReloadOutlined />} onClick={() => void refetchDetail()}>
-                重试
+                {tr('common.retry')}
               </Button>
             }
           />
@@ -461,18 +463,18 @@ export default function KnowledgeList() {
               <Col xs={24} md={12}>
                 <Form.Item
                   name="title"
-                  label="标题"
-                  rules={[{ required: true, message: '请输入标题' }]}
+                  label={tr('common.title')}
+                  rules={[{ required: true, message: tr('content.enterATitle') }]}
                 >
-                  <Input placeholder="文章标题" />
+                  <Input placeholder={tr('content.articleTitle')} />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={14} md={7}>
                 <Form.Item
                   name="category"
-                  label="分类"
-                  tooltip="可从已有分类中选择，也可以直接输入新分类"
-                  rules={[{ required: true, message: '请输入或选择分类' }]}
+                  label={tr('common.category')}
+                  tooltip={tr('content.selectAnExistingCategoryOrType')}
+                  rules={[{ required: true, message: tr('content.enterOrSelectACategory') }]}
                 >
                   {/*
                     用 AutoComplete 而不是 Select：分类是自由文本（后端只校验 required），
@@ -481,7 +483,7 @@ export default function KnowledgeList() {
                   */}
                   <AutoComplete
                     style={{ width: '100%' }}
-                    placeholder="选择或输入分类"
+                    placeholder={tr('content.selectOrTypeACategory')}
                     options={(categories ?? []).map((c) => ({ value: c }))}
                     showSearch={{
                       filterOption: (input, option) =>
@@ -493,24 +495,24 @@ export default function KnowledgeList() {
               <Col xs={24} sm={10} md={5}>
                 <Form.Item
                   name="language"
-                  label="语言"
-                  rules={[{ required: true, message: '请选择语言' }]}
+                  label={tr('content.language')}
+                  rules={[{ required: true, message: tr('content.selectALanguage') }]}
                 >
-                  <Select style={{ width: '100%' }} options={LANGUAGES} />
+                  <Select style={{ width: '100%' }} options={getLanguages()} />
                 </Form.Item>
               </Col>
             </Row>
 
             <Form.Item
               name="body"
-              label="正文"
-              rules={[{ required: true, message: '请输入正文' }]}
-              extra="支持 Markdown / HTML，具体渲染取决于前台主题"
+              label={tr('content.body')}
+              rules={[{ required: true, message: tr('content.enterTheArticleBody') }]}
+              extra={tr('content.supportsMarkdownAndHtmlRenderingDepends')}
             >
               <Input.TextArea
                 className="content-editor"
                 autoSize={{ minRows: 14, maxRows: 24 }}
-                placeholder="文章内容"
+                placeholder={tr('content.articleContent')}
               />
             </Form.Item>
           </Form>

@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import { ADMIN_ENDPOINTS, serverProtocolEndpoint, type ServerProtocol } from './endpoints'
 import { call } from './request'
 
@@ -151,18 +152,18 @@ export function dropServerGroup(id: number) {
  * ================================================================== */
 
 /** 动作白名单来自 RouteController::save 的 in:... */
-export const ROUTE_ACTIONS = {
-  block: '阻断',
-  block_ip: '阻断 IP',
-  block_port: '阻断端口',
-  protocol: '协议',
-  dns: 'DNS',
-  route: '分流',
-  route_ip: '分流 IP',
-  default_out: '默认出口',
-} as const
+export const getRouteActions = localized(() => ({
+  block: tr('servers.block'),
+  block_ip: tr('servers.blockIp'),
+  block_port: tr('servers.blockPort'),
+  protocol: tr('servers.protocol'),
+  dns: tr('terms.dns'),
+  route: tr('servers.route'),
+  route_ip: tr('servers.routeByIp'),
+  default_out: tr('servers.defaultOutbound'),
+} as const))
 
-export type RouteAction = keyof typeof ROUTE_ACTIONS
+export type RouteAction = keyof ReturnType<typeof getRouteActions>
 
 export interface ServerRoute {
   id: number

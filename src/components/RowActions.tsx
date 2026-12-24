@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { ReactNode } from 'react'
 import { Button, Dropdown, Tooltip, type MenuProps } from 'antd'
 import { MoreOutlined } from '@ant-design/icons'
@@ -88,7 +89,7 @@ export default function RowActions({
       )}
       {rest.length > 0 && (
         <Dropdown trigger={['click']} menu={{ items: menuItems }} placement="bottomRight">
-          <Button type="text" size="small" icon={<MoreOutlined />} aria-label="更多操作" />
+          <Button type="text" size="small" icon={<MoreOutlined />} aria-label={tr('common.moreActions')} />
         </Dropdown>
       )}
     </span>

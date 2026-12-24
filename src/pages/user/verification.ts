@@ -1,7 +1,8 @@
-export const verificationOptions = [
-  { value: 0, label: '灰色', color: 'default' },
-  { value: 1, label: '橙色', color: 'orange' },
-  { value: 2, label: '绿色', color: 'green' },
-  { value: 3, label: '红色', color: 'red' },
-  { value: 4, label: '深色', color: '#262626' },
-]
+import { localized, tr } from '@/i18n'
+export const getVerificationOptions = localized(() => [
+  { value: 0, label: tr('users.gray'), color: 'default' },
+  { value: 1, label: tr('users.orange'), color: 'orange' },
+  { value: 2, label: tr('settings.green'), color: 'green' },
+  { value: 3, label: tr('users.red'), color: 'red' },
+  { value: 4, label: tr('settings.dark'), color: '#262626' },
+])

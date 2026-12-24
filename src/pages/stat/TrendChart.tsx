@@ -1,3 +1,4 @@
+import { currentLanguage, localized, tr } from '@/i18n'
 import { useId, useMemo, useState } from 'react'
 import { Table, Typography, theme } from 'antd'
 import {
@@ -41,26 +42,31 @@ const SERIES_COLORS = {
  * 两张图之间切换时同一个颜色始终代表同一件事。
  */
 const SERIES_SLOT: Record<string, number> = {
-  收款金额: 0,
-  收款笔数: 0,
-  注册人数: 1,
-  '佣金金额(已发放)': 2,
-  '佣金笔数(已发放)': 2,
+  revenue: 0,
+  payments: 0,
+  registrations: 1,
+  commission: 2,
+  payouts: 2,
 }
 
-/** 金额类系列（单位：元） */
-const MONEY_SERIES = ['收款金额', '佣金金额(已发放)'] as const
-/** 计数类系列（单位：个） */
-const COUNT_SERIES = ['注册人数', '收款笔数', '佣金笔数(已发放)'] as const
+const MONEY_SERIES = ['revenue', 'commission'] as const
+const COUNT_SERIES = ['registrations', 'payments', 'payouts'] as const
+const getSeriesLabels = localized((): Record<string, string> => ({
+  revenue: tr('trends.paymentsReceived'),
+  payments: tr('trends.paymentsCollected'),
+  registrations: tr('trends.signUps'),
+  commission: tr('trends.commissionPaid'),
+  payouts: tr('trends.commissionPayouts'),
+}))
 
 export type TrendView = 'money' | 'count' | 'table'
 
 /** 卡片右上角分段开关的选项（Dashboard 用） */
-export const TREND_VIEW_OPTIONS: { label: string; value: TrendView }[] = [
-  { label: '收款与佣金', value: 'money' },
-  { label: '注册与笔数', value: 'count' },
-  { label: '数据表', value: 'table' },
-]
+export const getTrendViewOptions = localized((): { label: string; value: TrendView }[] => [
+  { label: tr('trends.paymentsCommissions'), value: 'money' },
+  { label: tr('trends.signUpsTransactions'), value: 'count' },
+  { label: tr('trends.dataTable'), value: 'table' },
+])
 
 type WideRow = { date: string } & Record<string, number | string>
 
@@ -79,25 +85,25 @@ function toWide(data: StatOrderPoint[], series: readonly string[]): WideRow[] {
   return [...byDate.values()]
 }
 
-const yuanFmt = new Intl.NumberFormat('zh-CN', {
+const yuanFmt = localized(() => new Intl.NumberFormat(currentLanguage(), {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-})
-const countFmt = new Intl.NumberFormat('zh-CN')
-const compactFmt = new Intl.NumberFormat('zh-CN', {
+}))
+const countFmt = localized(() => new Intl.NumberFormat(currentLanguage()))
+const compactFmt = localized(() => new Intl.NumberFormat(currentLanguage(), {
   notation: 'compact',
   maximumFractionDigits: 1,
-})
+}))
 
 type Kind = 'money' | 'count'
 
 function formatValue(v: number, kind: Kind): string {
-  return kind === 'money' ? `¥${yuanFmt.format(v)}` : countFmt.format(v)
+  return kind === 'money' ? `¥${yuanFmt().format(v)}` : countFmt().format(v)
 }
 
 /** Y 轴刻度：上万以后用「1.2万」，避免刻度文字把绘图区挤窄 */
 function formatTick(v: number): string {
-  return Math.abs(v) >= 10000 ? compactFmt.format(v) : countFmt.format(v)
+  return Math.abs(v) >= 10000 ? compactFmt().format(v) : countFmt().format(v)
 }
 
 /**
@@ -190,12 +196,12 @@ function ChartBlock({ kind, series, rows, colors, hidden, onHiddenChange }: Char
               type="button"
               className={`dash-trend-key${off ? ' is-off' : ''}`}
               aria-pressed={!off}
-              title={off ? '点击显示该系列' : '点击隐藏该系列'}
+              title={off ? tr('trends.showSeries') : tr('trends.hideSeries')}
               onClick={() => toggle(name)}
             >
               <span className="dash-trend-key-name">
                 <span className="dash-trend-key-line" style={{ background: colorOf(name) }} />
-                {name}
+                {getSeriesLabels()[name]}
               </span>
               <span className="dash-trend-key-value tabular-nums">
                 {formatValue(totals[name] ?? 0, kind)}
@@ -204,7 +210,7 @@ function ChartBlock({ kind, series, rows, colors, hidden, onHiddenChange }: Char
           )
         })}
         <span className="dash-trend-legend-note">
-          近 31 天合计 · 单位：{kind === 'money' ? '元' : '个'}
+          {tr('trends.legendUnit')}{kind === 'money' ? tr('common.cny') : tr('trends.count')}
         </span>
       </div>
 
@@ -250,7 +256,7 @@ function ChartBlock({ kind, series, rows, colors, hidden, onHiddenChange }: Char
                 key={name}
                 type="monotone"
                 dataKey={name}
-                name={name}
+                name={getSeriesLabels()[name]}
                 hide={hidden.has(name)}
                 stroke={colorOf(name)}
                 fill={`url(#${gid}-${SERIES_SLOT[name] ?? 0})`}
@@ -315,7 +321,7 @@ export default function TrendChart({
       <div className="dash-trend-table">
         {/* 单位放表格上方一行说明，不写进列名：「佣金金额(已发放) (元)」两对括号在手机上会折成两行 */}
         <Typography.Text type="secondary" className="dash-trend-table-note">
-          按日期倒序 · 金额单位：元
+          {tr('trends.newestDatesFirstAmountsInCny')}
         </Typography.Text>
         <Table<WideRow>
           rowKey="date"
@@ -325,27 +331,27 @@ export default function TrendChart({
           pagination={{ pageSize: 10, showSizeChanger: false, size: 'small' }}
           columns={[
             // 手机上横向滑动时日期列固定在左边，否则滑过去就对不上是哪一天
-            { title: '日期', dataIndex: 'date', width: 90, fixed: 'left' as const, className: 'tabular-nums' },
+            { title: tr('common.date'), dataIndex: 'date', width: 90, fixed: 'left' as const, className: 'tabular-nums' },
             ...MONEY_SERIES.map((s) => ({
-              title: s,
+              title: getSeriesLabels()[s],
               dataIndex: s,
               align: 'right' as const,
               render: (v: number | undefined) =>
                 v === undefined ? (
                   <Typography.Text type="secondary">-</Typography.Text>
                 ) : (
-                  yuanFmt.format(v)
+                  yuanFmt().format(v)
                 ),
             })),
             ...COUNT_SERIES.map((s) => ({
-              title: s,
+              title: getSeriesLabels()[s],
               dataIndex: s,
               align: 'right' as const,
               render: (v: number | undefined) =>
                 v === undefined ? (
                   <Typography.Text type="secondary">-</Typography.Text>
                 ) : (
-                  countFmt.format(v)
+                  countFmt().format(v)
                 ),
             })),
           ]}
@@ -379,8 +385,7 @@ export default function TrendChart({
       )}
       {/* 中文断行处不能直接换行：JSX 会把换行折成一个空格 */}
       <Typography.Text type="secondary" className="dash-trend-foot">
-        {'金额与计数分两张图：两者量纲差几个数量级，放同一个坐标轴会把计数压成贴地直线；' +
-          '用两个 Y 轴则会让交点产生虚假含义。点击上方图例可隐藏/显示单个系列。'}
+        {tr('trends.chartHelp')}
       </Typography.Text>
     </div>
   )

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
@@ -6,7 +7,7 @@ import App from './App'
 
 const container = document.getElementById('root')
 if (!container) {
-  throw new Error('#root 不存在：检查 admin-v2.blade.php 是否包含 <div id="root">')
+  throw new Error(tr('auth.missingRoot'))
 }
 
 createRoot(container).render(

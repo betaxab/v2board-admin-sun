@@ -1,3 +1,4 @@
+import { currentLanguage, localized, tr } from '@/i18n'
 /**
  * 单位换算与展示格式化。
  *
@@ -28,11 +29,14 @@ export function giBToBytes(gib: number | null | undefined): number {
 
 /** 字节 → 人类可读（表格展示用） */
 export function formatBytes(bytes: number | null | undefined): string {
-  if (!bytes || bytes <= 0) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+  if (!bytes || bytes <= 0) return tr('units.withUnit', { amount: 0, unit: tr('units.B') })
+  const units = ['units.B', 'units.KB', 'units.MB', 'units.GB', 'units.TB', 'units.PB'] as const
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
   const value = bytes / Math.pow(1024, i)
-  return `${value >= 100 ? value.toFixed(0) : value.toFixed(2)} ${units[i]}`
+  return tr('units.withUnit', {
+    amount: value.toFixed(value >= 100 ? 0 : 2),
+    unit: tr(units[i]!),
+  })
 }
 
 /** 分 → 元（数值，用于表单回填） */
@@ -47,16 +51,16 @@ export function yuanToCents(yuan: number | null | undefined): number {
   return Math.round(yuan * 100)
 }
 
-const MONEY_FORMAT = new Intl.NumberFormat('en-US', {
+const MONEY_FORMAT = localized(() => new Intl.NumberFormat(currentLanguage(), {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-})
+}))
 
 /** 分 → 「¥1,234.56」（只用于展示；表单回填用 centsToYuan） */
 export function formatMoney(cents: number | null | undefined): string {
   const yuan = centsToYuan(cents)
   // 负数（退款、扣减）把符号放在 ¥ 前面：-¥12.00
-  return `${yuan < 0 ? '-' : ''}¥${MONEY_FORMAT.format(Math.abs(yuan))}`
+  return `${yuan < 0 ? '-' : ''}¥${MONEY_FORMAT().format(Math.abs(yuan))}`
 }
 
 function pad(n: number): string {
@@ -85,8 +89,8 @@ export function formatTime(
  * 两者不能混为一谈，所以分开显示。
  */
 export function formatExpire(seconds: number | null | undefined): string {
-  if (seconds === null || seconds === undefined) return '长期有效'
-  if (seconds === 0) return '未订阅'
+  if (seconds === null || seconds === undefined) return tr('common.noExpiry')
+  if (seconds === 0) return tr('common.noSubscription')
   return formatTime(seconds)
 }
 

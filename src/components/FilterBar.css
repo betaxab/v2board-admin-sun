@@ -72,11 +72,17 @@
   font-size: 12px;
   margin-inline-start: auto;
 }
+:lang(en) .filter-bar-key.ant-select {
+  width: 196px;
+}
+:lang(en) .filter-bar-cond.ant-select {
+  width: 112px;
+}
 @media (max-width: 640px) {
   /* 手机上拆成两行网格：字段+比较符 / 值+添加。Compact 的拼接圆角在换行后会错乱，这里统一还原 */
   .filter-bar-builder.ant-space-compact {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 96px;
+    grid-template-columns: minmax(0, 1fr) 108px;
     gap: 8px;
     flex-basis: 100%;
     max-width: none;

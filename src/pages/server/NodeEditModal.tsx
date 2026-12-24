@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { tr } from '@/i18n'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Col,
   Form,
@@ -22,12 +23,12 @@ import {
 import FormSection from '@/components/FormSection'
 import SettingSwitch from '@/components/SettingSwitch'
 import {
-  COMMON_FIELDS,
+  getCommonFields,
   jsonFieldNames,
   PROTOCOL_COLORS,
-  PROTOCOL_FIELDS,
-  PROTOCOL_GROUPS,
-  PROTOCOL_SHORT_LABELS,
+  getProtocolFields,
+  getProtocolGroups,
+  getProtocolShortLabels,
   switchFieldNames,
   type ProtocolField,
 } from './protocolSchema'
@@ -80,7 +81,7 @@ interface Section {
  *   「XX 配置」（普通字段）→ schema 里声明的额外分组 → 「高级配置」（JSON / 多行文本）
  */
 function buildSections(protocol: ServerProtocol, fields: ProtocolField[]): Section[] {
-  const extra = PROTOCOL_GROUPS[protocol] ?? []
+  const extra = getProtocolGroups()[protocol] ?? []
   const known = new Set(extra.map((g) => g.key))
   const buckets = new Map<string, ProtocolField[]>()
   for (const f of fields) {
@@ -92,18 +93,18 @@ function buildSections(protocol: ServerProtocol, fields: ProtocolField[]): Secti
   const sections: Section[] = [
     {
       key: GROUP_MAIN,
-      title: `${PROTOCOL_SHORT_LABELS[protocol]} 配置`,
+      title: tr('servers.settings', { protocol: getProtocolShortLabels()[protocol] }),
       description:
         protocol === 'v2node'
-          ? '统一节点类型：字段是各协议的超集，实际生效哪些取决于「协议」选项。填了不相关的字段不会报错，但也不会生效。'
+          ? tr('servers.combinedNodeHint')
           : undefined,
       fields: buckets.get(GROUP_MAIN) ?? [],
     },
     ...extra.map((g) => ({ ...g, fields: buckets.get(g.key) ?? [] })),
     {
       key: GROUP_ADVANCED,
-      title: '高级配置',
-      description: hasJson ? 'JSON 格式，留空表示不设置；保存前会先在本地校验语法' : undefined,
+      title: tr('servers.advancedSettings'),
+      description: hasJson ? tr('servers.enterValidJsonOrLeaveBlank') : undefined,
       fields: buckets.get(GROUP_ADVANCED) ?? [],
     },
   ]
@@ -136,13 +137,10 @@ export default function NodeEditModal({
     enabled: open,
   })
 
-  const specificFields = PROTOCOL_FIELDS[protocol]
+  const specificFields = getProtocolFields()[protocol]
   const jsonFields = jsonFieldNames(protocol)
   const switchFields = switchFieldNames(protocol)
-  const sections = useMemo(
-    () => buildSections(protocol, specificFields),
-    [protocol, specificFields],
-  )
+  const sections = buildSections(protocol, specificFields)
 
   useEffect(() => {
     if (!open) return
@@ -222,7 +220,7 @@ export default function NodeEditModal({
         try {
           payload[name] = JSON.parse(raw)
         } catch {
-          form.setFields([{ name, errors: ['不是合法的 JSON'] }])
+          form.setFields([{ name, errors: [tr('common.invalidJson')] }])
           return
         }
       } else {
@@ -238,7 +236,7 @@ export default function NodeEditModal({
       payload.node_name = values.node_name?.trim() || null
       if (payload.tls === 3) {
         if (!supportsShadow || values.network === 'http' || values.obfs || values.obfs_password) {
-          message.error('ShadowTLS 仅适用于 Shadowsocks，请关闭 HTTP 传输并清空混淆设置')
+          message.error(tr('servers.shadowTlsRequirements'))
           return
         }
         payload.tls_settings = {
@@ -256,7 +254,7 @@ export default function NodeEditModal({
         ...payload,
         ...(node ? { id: node.id } : {}),
       } as Parameters<typeof saveNode>[1])
-      message.success(isEdit ? '节点已保存' : '节点已创建')
+      message.success(isEdit ? tr('servers.nodeSaved') : tr('servers.nodeCreated'))
       onSaved()
       onClose()
     } catch {
@@ -269,20 +267,20 @@ export default function NodeEditModal({
   function rulesFor(field: ProtocolField) {
     if (field.name === 'rate') {
       return [{ required: true, type: 'number' as const, min: 0, max: 99999999.99,
-        message: '倍率范围为 0 至 99999999.99' },
+        message: tr('servers.multiplierRange') },
         { validator: async (_: unknown, value: number) => {
-          if (value != null && Number(value.toFixed(2)) !== value) throw new Error('倍率最多保留两位小数')
+          if (value != null && Number(value.toFixed(2)) !== value) throw new Error(tr('servers.useUpToTwoDecimalPlaces'))
         } }]
     }
     if (field.name === 'node_name') {
       return [{ max: 255 }, { validator: async (_: unknown, value?: string) => {
         if (!node?.show && value?.trim() && value.trim() === form.getFieldValue('name')?.trim()) {
-          throw new Error('隐藏节点的流量显示名称不能与节点名称相同')
+          throw new Error(tr('servers.aHiddenNodeSTrafficDisplay'))
         }
       } }]
     }
     return field.required
-      ? [{ required: true, message: `请填写${field.label}` }]
+      ? [{ required: true, message: tr('servers.enter', { label: field.label }) }]
       : undefined
   }
 
@@ -301,9 +299,9 @@ export default function NodeEditModal({
           <Select
             style={{ width: '100%' }}
             allowClear={!field.required}
-            placeholder={field.placeholder ?? '请选择'}
+            placeholder={field.placeholder ?? tr('common.pleaseSelect')}
             options={field.name === 'tls' && supportsShadow
-              ? [...(field.options ?? []), { value: 3, label: 'ShadowTLS' }] : field.options}
+              ? [...(field.options ?? []), { value: 3, label: tr('terms.shadowTls') }] : field.options}
           />
         )
       case 'json':
@@ -394,9 +392,9 @@ export default function NodeEditModal({
       open={open}
       title={
         <span className="server-page-modal-title">
-          <span>{isEdit ? '编辑节点' : '新增节点'}</span>
+          <span>{isEdit ? tr('servers.editNode') : tr('servers.addNode')}</span>
           <Tag variant="filled" color={PROTOCOL_COLORS[protocol]}>
-            {PROTOCOL_SHORT_LABELS[protocol]}
+            {getProtocolShortLabels()[protocol]}
           </Tag>
           {isEdit && (
             <Typography.Text type="secondary" className="server-page-modal-title-id">
@@ -407,8 +405,8 @@ export default function NodeEditModal({
       }
       onCancel={onClose}
       onOk={handleOk}
-      okText={isEdit ? '保存' : '创建'}
-      cancelText="取消"
+      okText={isEdit ? tr('common.save') : tr('common.create')}
+      cancelText={tr('common.cancel')}
       confirmLoading={submitting}
       width={760}
       destroyOnHidden
@@ -421,26 +419,26 @@ export default function NodeEditModal({
             form.setFieldValue('tls', 0)
           }
         }}>
-        <FormSection title="基础信息" first>
-          <Row gutter={16}>{COMMON_FIELDS.map(renderField)}</Row>
+        <FormSection title={tr('servers.basicDetails')} first>
+          <Row gutter={16}>{getCommonFields().map(renderField)}</Row>
         </FormSection>
 
         <FormSection
-          title="权限与路由"
-          description="权限组决定哪些套餐的用户能用这个节点"
+          title={tr('servers.accessAndRouting')}
+          description={tr('servers.accessGroupsDetermineWhichPlansCan')}
         >
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="group_id"
-                label="权限组"
-                rules={[{ required: true, message: '至少选择一个权限组' }]}
+                label={tr('common.accessGroup')}
+                rules={[{ required: true, message: tr('servers.selectAtLeastOneAccessGroup') }]}
               >
                 <Select
                   mode="multiple"
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
-                  placeholder="选择权限组"
+                  placeholder={tr('servers.selectAccessGroups')}
                   showSearch={{ optionFilterProp: 'label' }}
                   loading={!groups}
                   // 选项还没回来时显示「#2」而不是裸数字「2」
@@ -453,13 +451,13 @@ export default function NodeEditModal({
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="route_id" label="路由规则">
+              <Form.Item name="route_id" label={tr('servers.routingRules')}>
                 <Select
                   mode="multiple"
                   allowClear
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
-                  placeholder="不套用规则"
+                  placeholder={tr('servers.noRoutingRules')}
                   showSearch={{ optionFilterProp: 'label' }}
                   loading={!routes}
                   labelRender={(p) => p.label ?? `#${p.value}`}
@@ -471,12 +469,12 @@ export default function NodeEditModal({
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="tags" label="标签" tooltip="展示给用户的节点标签，回车或逗号分隔">
+              <Form.Item name="tags" label={tr('content.tags')} tooltip={tr('servers.tagsHint')}>
                 <Select
                   mode="tags"
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
-                  placeholder="回车添加"
+                  placeholder={tr('servers.pressEnterToAdd')}
                   tokenSeparators={[',']}
                 />
               </Form.Item>
@@ -484,10 +482,10 @@ export default function NodeEditModal({
             <Col xs={24} md={12}>
               <Form.Item
                 name="parent_id"
-                label="父节点 ID"
-                tooltip="填了则作为子节点，共享父节点的流量统计"
+                label={tr('servers.parentNodeId')}
+                tooltip={tr('servers.setsThisNodeAsAChild')}
               >
-                <InputNumber style={{ width: '100%' }} placeholder="无（独立节点）" />
+                <InputNumber style={{ width: '100%' }} placeholder={tr('servers.noneIndependentNode')} />
               </Form.Item>
             </Col>
           </Row>
@@ -499,29 +497,33 @@ export default function NodeEditModal({
             {protocol === 'v2node' && s.fields.some((field) => field.name === 'tls') && (
               <Row gutter={16} style={shadow ? undefined : { display: 'none' }}>
                 <Col span={24}>
-                  <Form.Item name={['shadow', 'shadow_tls']} label="ShadowTLS 映射"
-                    rules={shadow ? [{ required: true, whitespace: true, message: '请填写握手目标' }] : []}>
-                    <Input placeholder="example.com:127.0.0.1:8443" />
+                  <Form.Item name={['shadow', 'shadow_tls']} label={tr('servers.shadowtlsMapping')}
+                    rules={shadow ? [{ required: true, whitespace: true, message: tr('servers.enterAHandshakeTarget') }] : []}>
+                    <Input placeholder={tr('terms.mappingExample')} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name={['shadow', 'shadow_tls_version']} label="ShadowTLS 版本">
+                  <Form.Item name={['shadow', 'shadow_tls_version']} label={tr('servers.shadowtlsVersion')}>
                     <Select options={[2, 3].map((value) => ({ value, label: String(value) }))} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name={['shadow', 'shadow_tls_password']} label="ShadowTLS 密码">
-                    <Input.Password placeholder="留空自动生成" autoComplete="new-password" />
+                  <Form.Item name={['shadow', 'shadow_tls_password']} label={tr('servers.shadowtlsPassword')}>
+                    <Input.Password placeholder={tr('coupons.leaveBlankToGenerate')} autoComplete="new-password" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name={['shadow', 'wildcard_sni']} label="Wildcard SNI">
-                    <Select options={['off', 'authed', 'all'].map((value) => ({ value, label: value }))} />
+                  <Form.Item name={['shadow', 'wildcard_sni']} label={tr('terms.wildcardSni')}>
+                    <Select options={[
+                      { value: 'off', label: tr('servers.wildcardOff') },
+                      { value: 'authed', label: tr('servers.wildcardAuthed') },
+                      { value: 'all', label: tr('servers.wildcardAll') },
+                    ]} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name={['shadow', 'fingerprint']} label="TLS 指纹">
-                    <Input placeholder="chrome" />
+                  <Form.Item name={['shadow', 'fingerprint']} label={tr('servers.tlsFingerprint')}>
+                    <Input placeholder={tr('terms.chrome')} />
                   </Form.Item>
                 </Col>
               </Row>

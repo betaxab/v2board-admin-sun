@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import { LONG_TIMEOUT } from './client'
 import { ADMIN_ENDPOINTS } from './endpoints'
 import { call } from './request'
@@ -47,13 +48,13 @@ export interface AdminPlan {
 }
 
 /** 流量重置方式。取值白名单来自 PlanSave.php 的 in:0,1,2,3,4 */
-export const RESET_TRAFFIC_METHODS = {
-  0: '每月 1 号',
-  1: '按购买日期',
-  2: '不重置',
-  3: '每年 1 月 1 号',
-  4: '按年重置',
-} as const
+export const getResetTrafficMethods = localized((): Record<number, string> => ({
+  0: tr('plans.firstOfEachMonth'),
+  1: tr('plans.onThePurchaseDate'),
+  2: tr('plans.neverReset'),
+  3: tr('plans.january1EachYear'),
+  4: tr('plans.yearlyReset'),
+}))
 
 /** plan/fetch 返回 {data: Plan[]}，不分页、无 total */
 export function fetchPlans() {

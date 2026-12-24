@@ -1,3 +1,4 @@
+import { useLanguage } from '@/i18n'
 import { useEffect } from 'react'
 import {
   BrowserRouter,
@@ -13,7 +14,7 @@ import { setErrorNotifier } from '@/lib/notify'
 import { uiBasePath } from '@/settings'
 import { MESSAGE_CONFIG, ThemeProvider } from '@/theme'
 import AdminLayout from '@/layout/AdminLayout'
-import { NAV_ITEMS } from '@/layout/navigation'
+import { getNavItems } from '@/layout/navigation'
 import Login from '@/pages/Login'
 import Placeholder from '@/pages/Placeholder'
 import UserList from '@/pages/user/UserList'
@@ -91,7 +92,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
-      {NAV_ITEMS.map((item) => {
+      {getNavItems().map((item) => {
         const Page = PAGES[item.key]
         return (
           <Route
@@ -114,8 +115,9 @@ function AppRoutes() {
 }
 
 export default function App() {
+  const language = useLanguage()
   return (
-    <ThemeProvider>
+    <ThemeProvider language={language}>
       <AntdApp message={MESSAGE_CONFIG}>
         <NotifierBridge />
         <QueryClientProvider client={queryClient}>

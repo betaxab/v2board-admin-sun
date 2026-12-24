@@ -1,6 +1,7 @@
+import { localized, tr } from '@/i18n'
 import { Tooltip, Typography } from 'antd'
 import { ExclamationCircleOutlined } from '@ant-design/icons'
-import { verificationOptions } from './verification'
+import { getVerificationOptions } from './verification'
 import type { ServerGroup } from '@/api/server'
 import FilterBar, { type FilterFieldConfig } from '@/components/FilterBar'
 import {
@@ -23,43 +24,42 @@ import {
  * 落进 nginx access log、CDN/WAF 请求日志。token / uuid 本身就是订阅凭证，
  * 所以在输入框和已生效条件旁都提示一句，引导优先用邮箱或 ID 定位用户。
  */
-const CREDENTIAL_PLACEHOLDER = '会写进访问日志，建议改用邮箱/ID'
 
 /** 值属于订阅凭证、写进 URL 会进访问日志的筛选键 */
 const CREDENTIAL_KEYS: readonly UserFilterKey[] = ['uuid', 'token']
 
-const FIELDS: readonly FilterFieldConfig<UserFilterKey>[] = [
-  { key: 'email', label: '邮箱', input: 'text' },
-  { key: 'id', label: 'ID', input: 'number' },
-  { key: 'transfer_enable', label: '总流量', input: 'number', unit: 'GB', placeholder: 'GB' },
-  { key: 'd', label: '下行流量', input: 'number', unit: 'GB', placeholder: 'GB' },
-  { key: 'device_limit', label: '设备数限制', input: 'number' },
-  { key: 'expired_at', label: '到期时间', input: 'number', placeholder: 'unix 时间戳' },
-  { key: 'plan_id', label: '套餐 ID', input: 'number' },
+const getFields = localized((): readonly FilterFieldConfig<UserFilterKey>[] => [
+  { key: 'email', label: tr('common.email'), input: 'text' },
+  { key: 'id', label: tr('terms.id'), input: 'number' },
+  { key: 'transfer_enable', label: tr('plans.trafficQuota'), input: 'number', unit: tr('units.GB'), placeholder: tr('units.GB') },
+  { key: 'd', label: tr('users.downloadTraffic'), input: 'number', unit: tr('units.GB'), placeholder: tr('units.GB') },
+  { key: 'device_limit', label: tr('plans.deviceLimit'), input: 'number' },
+  { key: 'expired_at', label: tr('users.expires'), input: 'number', placeholder: tr('users.unixTimestamp') },
+  { key: 'plan_id', label: tr('users.planId'), input: 'number' },
   {
     key: 'banned',
-    label: '是否封禁',
+    label: tr('users.banStatus'),
     input: 'select',
     options: [
-      { value: '1', label: '已封禁' },
-      { value: '0', label: '正常' },
+      { value: '1', label: tr('users.banned') },
+      { value: '0', label: tr('common.activeUser') },
     ],
   },
   {
     key: 'is_admin',
-    label: '是否管理员',
+    label: tr('users.administratorStatus'),
     input: 'select',
     options: [
-      { value: '1', label: '是' },
-      { value: '0', label: '否' },
+      { value: '1', label: tr('common.yes') },
+      { value: '0', label: tr('common.no') },
     ],
   },
-  { key: 'invite_by_email', label: '邀请人邮箱', input: 'text' },
-  { key: 'invite_user_id', label: '邀请人 ID', input: 'number' },
-  { key: 'uuid', label: 'UUID', input: 'text', placeholder: CREDENTIAL_PLACEHOLDER },
-  { key: 'token', label: '订阅 Token', input: 'text', placeholder: CREDENTIAL_PLACEHOLDER },
-  { key: 'remarks', label: '备注', input: 'text' },
-]
+  { key: 'invite_by_email', label: tr('users.inviterEmail'), input: 'text' },
+  { key: 'invite_user_id', label: tr('orders.inviterId'), input: 'number' },
+  { key: 'uuid', label: tr('terms.uuid'), input: 'text', placeholder: tr('users.recordedInAccessLogsPreferEmail') },
+  { key: 'token', label: tr('users.subscriptionToken'), input: 'text', placeholder: tr('users.recordedInAccessLogsPreferEmail') },
+  { key: 'remarks', label: tr('common.notes'), input: 'text' },
+])
 
 interface Props {
   groups: ServerGroup[]
@@ -73,9 +73,9 @@ export default function UserFilterBar({ groups, value, onChange, onSearch }: Pro
   return (
     <FilterBar<UserFilterKey>
       fields={[
-        ...FIELDS,
-        { key: 'verification_status', label: '验证状态', input: 'select', multiple: true, options: verificationOptions },
-        { key: 'group_id', label: '权限组', input: 'select', multiple: true,
+        ...getFields(),
+        { key: 'verification_status', label: tr('users.verificationStatus'), input: 'select', multiple: true, options: getVerificationOptions() },
+        { key: 'group_id', label: tr('common.accessGroup'), input: 'select', multiple: true,
           options: groups.map(({ id, name }) => ({ value: id, label: name })) },
       ]}
       conditions={USER_FILTER_CONDITIONS}
@@ -87,9 +87,9 @@ export default function UserFilterBar({ groups, value, onChange, onSearch }: Pro
       }}
       extra={
         hasCredentialFilter ? (
-          <Tooltip title="用户列表接口是 GET，筛选值会出现在请求 URL 里，被 nginx / CDN 的访问日志记录。Token / UUID 是订阅凭证，能看到日志的人可以直接拿它拉订阅。能用邮箱或 ID 定位时请优先用它们。">
+          <Tooltip title={tr('users.theUserListUsesGetFilter')}>
             <Typography.Text type="warning" style={{ fontSize: 12 }}>
-              <ExclamationCircleOutlined /> Token / UUID 会写进访问日志
+              <ExclamationCircleOutlined /> {tr('users.tokensAndUuidsAppearInAccess')}
             </Typography.Text>
           </Tooltip>
         ) : undefined

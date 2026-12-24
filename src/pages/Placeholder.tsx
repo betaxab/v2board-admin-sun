@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Alert, Card, Descriptions, Typography } from 'antd'
 import { ENDPOINT_COUNT } from '@/api/endpoints'
 import { adminApiBase, securePath, uiBasePath } from '@/settings'
@@ -18,7 +19,7 @@ export default function Placeholder({ item }: { item: NavItem }) {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        title={`本页计划在 Phase ${item.phase} 实现`}
+        title={tr('about.plannedForPhase', { phase: item.phase })}
       />
       <Descriptions
         column={1}
@@ -27,29 +28,29 @@ export default function Placeholder({ item }: { item: NavItem }) {
         items={[
           {
             key: 'securePath',
-            label: 'secure_path',
+            label: tr('terms.securePath'),
             children: securePath ? (
               <Typography.Text code>{securePath}</Typography.Text>
             ) : (
               <Typography.Text type="danger">
-                缺失 - blade 未注入 window.settings
+                {tr('about.missingSettings')}
               </Typography.Text>
             ),
           },
           {
             key: 'apiBase',
-            label: '管理 API 基址',
+            label: tr('about.adminApiBaseUrl'),
             children: <Typography.Text code>{adminApiBase}</Typography.Text>,
           },
           {
             key: 'uiBase',
-            label: '界面路由基址',
+            label: tr('about.uiBasePath'),
             children: <Typography.Text code>{uiBasePath}</Typography.Text>,
           },
           {
             key: 'endpoints',
-            label: '已登记接口数',
-            children: `${ENDPOINT_COUNT} 个`,
+            label: tr('about.registeredEndpoints'),
+            children: tr('about.endpointCount', { total: ENDPOINT_COUNT }),
           },
         ]}
       />

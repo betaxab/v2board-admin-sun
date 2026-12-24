@@ -1,3 +1,5 @@
+import { serverMessageKey, serverText } from '@/i18n/server'
+import { currentLanguage, tr, type MessageKey } from '@/i18n'
 import axios, { AxiosError, type AxiosInstance } from 'axios'
 import { uiBasePath } from '@/settings'
 import { clearSession, loadSession } from '@/auth/session'
@@ -27,6 +29,7 @@ export class ApiError extends Error {
    * 请求可能已经在后端执行完了，调用方不要当成「失败」让用户直接重试。
    */
   readonly status: number
+  readonly messageKey?: MessageKey
   /** 422 校验失败时的逐字段错误 */
   readonly fieldErrors?: Record<string, string[]>
 
@@ -34,11 +37,13 @@ export class ApiError extends Error {
     message: string,
     status: number,
     fieldErrors?: Record<string, string[]>,
+    messageKey?: MessageKey,
   ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fieldErrors = fieldErrors
+    this.messageKey = messageKey
   }
 }
 
@@ -71,6 +76,8 @@ export const http: AxiosInstance = axios.create({
 })
 
 http.interceptors.request.use((config) => {
+  // 后端仅提供简体和英文语言包。繁体使用英文响应中的消息标识查找本地译文。
+  config.headers['Content-Language'] = currentLanguage() === 'zh-CN' ? 'zh-CN' : 'en-US'
   const session = loadSession()
   if (session) {
     // 裸 JWT，无 Bearer 前缀（见文件头注释）
@@ -89,15 +96,7 @@ function isOnLoginPage(): boolean {
  * 超时 ≠ 失败：axios 超时只是前端不等了，PHP（Workerman 常驻进程 / php-fpm 在输出前）
  * 并不会因为客户端断开而停下，批量删除、群发邮件、批量生成照样执行到底并提交。
  * 如果提示「失败」，管理员会再点一次 → 重复群发 / 重复建号。
- */
-export const TIMEOUT_MESSAGE =
-  '请求超时：后端可能仍在执行，请刷新确认结果，切勿重复提交'
-const NETWORK_MESSAGE =
-  '网络请求失败，请检查连接；如果刚才是提交操作，请先刷新确认结果再重试'
-const ABORTED_MESSAGE =
-  '请求被浏览器中断：如果刚才是提交操作，请先刷新确认结果再重试'
-
-/**
+ *
  * axios xhr 适配器对「浏览器自己取消请求」（刷新 / 跳走页面时 Firefox、Safari 会中断
  * 挂着的 XHR，包括 403 硬跳转那一下）也用 ECONNABORTED，和超时同一个 code，
  * 只能靠它写死的文案区分（adapters/xhr.js 的 onabort）。不按超时报，免得跳页时闪一下
@@ -161,27 +160,28 @@ http.interceptors.response.use(
         (error.code === AxiosError.ECONNABORTED ||
           error.code === AxiosError.ETIMEDOUT)
       const text = aborted
-        ? ABORTED_MESSAGE
+        ? tr('errors.aborted')
         : timedOut
-          ? TIMEOUT_MESSAGE
-          : error.code === AxiosError.ERR_NETWORK
-            ? NETWORK_MESSAGE
-            : error.message || NETWORK_MESSAGE
+          ? tr('errors.timeout')
+          : tr('errors.network')
       notifyError(text)
       return Promise.reject(new ApiError(text, 0))
     }
 
     const { status } = error.response
     const body = parseErrorBody(error.response.data)
-    const fieldErrors =
-      body?.errors && typeof body.errors === 'object' ? body.errors : undefined
+    const fieldErrors = body?.errors && typeof body.errors === 'object'
+      ? Object.fromEntries(Object.entries(body.errors).map(([name, list]) => [
+          name, (Array.isArray(list) ? list : [list]).filter((v) => typeof v === 'string').map(serverText),
+        ]))
+      : undefined
     const backendMessage =
-      typeof body?.message === 'string' && body.message ? body.message : undefined
+      typeof body?.message === 'string' && body.message ? serverText(body.message) : undefined
 
     // 网关超时且没有后端文案（是网关自己的错误页）：同前端超时，结果未知
     if (GATEWAY_TIMEOUT_STATUSES.includes(status) && !backendMessage) {
-      notifyError(TIMEOUT_MESSAGE)
-      return Promise.reject(new ApiError(TIMEOUT_MESSAGE, 0))
+      notifyError(tr('errors.timeout'))
+      return Promise.reject(new ApiError(tr('errors.timeout'), 0))
     }
 
     const message =
@@ -189,7 +189,7 @@ http.interceptors.response.use(
       // 没有信息量；422 优先用第一条字段错误。abort(422, '文案') 不带 errors，回落到 message。
       (status === 422 && firstFieldError(fieldErrors)) ||
       backendMessage ||
-      `请求失败 (HTTP ${status})`
+      tr('errors.http', { status })
 
     // 403 = 未登录或登录已过期（Admin.php / User.php 中间件唯一的拒绝码）
     if (status === 403) {
@@ -205,6 +205,6 @@ http.interceptors.response.use(
       notifyError(message)
     }
 
-    return Promise.reject(new ApiError(message, status, fieldErrors))
+    return Promise.reject(new ApiError(message, status, fieldErrors, serverMessageKey(body?.message ?? '')))
   },
 )

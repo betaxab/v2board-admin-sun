@@ -1,3 +1,5 @@
+import { serverText } from '@/i18n/server'
+import { tr } from '@/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -64,8 +66,8 @@ function FieldTitle({ item, ellipsis }: { item: ThemeConfigItem; ellipsis?: bool
   const cls = ellipsis ? 'theme-page-field-label' : undefined
   if (item.label) {
     return (
-      <span className={cls} title={item.label}>
-        {item.label}
+      <span className={cls} title={serverText(item.label)}>
+        {serverText(item.label)}
       </span>
     )
   }
@@ -82,13 +84,13 @@ function renderControl(item: ConfigItem) {
   if (type === 'select') {
     const opts = item.select_options
     const options = Array.isArray(opts)
-      ? opts.map((o) => ({ value: o, label: o }))
-      : Object.entries(opts ?? {}).map(([v, l]) => ({ value: v, label: String(l) }))
+      ? opts.map((o) => ({ value: o, label: serverText(o) }))
+      : Object.entries(opts ?? {}).map(([v, l]) => ({ value: v, label: serverText(String(l)) }))
     return (
       <Select
         allowClear
         options={options}
-        placeholder={item.placeholder || '未设置'}
+        placeholder={item.placeholder ? serverText(item.placeholder) : tr('common.notSet')}
         style={{ width: '100%' }}
       />
     )
@@ -100,14 +102,14 @@ function renderControl(item: ConfigItem) {
       <Input.TextArea
         autoSize={{ minRows: 3, maxRows: 10 }}
         className={code ? 'mono' : undefined}
-        placeholder={item.placeholder}
+        placeholder={item.placeholder && serverText(item.placeholder)}
       />
     )
   }
   const isUrl = /url/i.test(item.field_name)
   return (
     <Input
-      placeholder={item.placeholder || (isUrl ? 'https://' : undefined)}
+      placeholder={item.placeholder ? serverText(item.placeholder) : (isUrl ? tr('terms.urlPrefix') : undefined)}
       prefix={isUrl ? <LinkOutlined className="muted" /> : undefined}
     />
   )
@@ -164,42 +166,42 @@ function ThemeCard({
           {name}
         </span>
         {version && (
-          <Tag variant="filled" className="theme-page-card-version" title={`v${version}`}>
-            v{version}
+          <Tag variant="filled" className="theme-page-card-version" title={tr('common.version', { version })}>
+            {tr('common.version', { version })}
           </Tag>
         )}
         {active && (
           <Tag variant="filled" color="success" icon={<CheckCircleFilled />} className="theme-page-card-badge">
-            启用中
+            {tr('themes.active')}
           </Tag>
         )}
       </div>
       {/* 描述是区分各主题的主要信息，用 text-secondary（颜色在 CSS 里），不用更淡的 type="secondary" */}
       <Typography.Paragraph
         className="theme-page-card-desc"
-        ellipsis={{ rows: 2, tooltip: definition.description }}
+        ellipsis={{ rows: 2, tooltip: definition.description && serverText(definition.description) }}
       >
-        {definition.description || '-'}
+        {definition.description ? serverText(definition.description) : '-'}
       </Typography.Paragraph>
       <div className="theme-page-card-foot">
         <span className="theme-page-card-foot-info">
-          <span className="theme-page-card-meta tabular-nums">{definition.configs.length} 个配置项</span>
+          <span className="theme-page-card-meta tabular-nums">{definition.configs.length} {tr('themes.settings')}</span>
           {dirty && (
-            <Tooltip title="修改还没保存，重新打开配置可以接着改">
+            <Tooltip title={tr('themes.changesHaveNotBeenSavedReopen')}>
               <Tag variant="filled" color="warning" className="theme-page-card-dirty">
-                未保存
+                {tr('themes.unsaved')}
               </Tag>
             </Tooltip>
           )}
         </span>
-        <Tooltip title={empty ? '该主题没有可配置项' : undefined}>
+        <Tooltip title={empty ? tr('themes.thisThemeHasNoSettings') : undefined}>
           <Button
             type={active && !empty ? 'primary' : 'default'}
             icon={<SettingOutlined />}
             disabled={empty}
             onClick={onConfigure}
           >
-            配置
+            {tr('themes.configure')}
           </Button>
         </Tooltip>
       </div>
@@ -304,7 +306,7 @@ function ThemeConfigDrawer({
       await saveThemeConfig(name, payload)
       setDirty(false)
       // 提示位置已在共享层（MESSAGE_CONFIG）统一下移到顶栏之下，不会压住抽屉的关闭按钮
-      message.success('主题配置已保存')
+      message.success(tr('themes.themeSettingsSaved'))
       // 和原来的 Tab 表单一样，保存后留在表单里（重新拉取后回填），由用户自己关
       qc.invalidateQueries({ queryKey: ['theme-config', name] })
     } catch {
@@ -320,13 +322,13 @@ function ThemeConfigDrawer({
   const sections = [
     {
       key: 'basic',
-      title: '常规设置',
+      title: tr('themes.general'),
       items: configs.filter((i) => !isSwitchField(i) && fieldType(i) !== 'textarea'),
     },
-    { key: 'switch', title: '功能开关', items: configs.filter(isSwitchField) },
+    { key: 'switch', title: tr('themes.features'), items: configs.filter(isSwitchField) },
     {
       key: 'long',
-      title: '自定义内容',
+      title: tr('themes.customContent'),
       items: configs.filter((i) => fieldType(i) === 'textarea'),
     },
   ].filter((s) => s.items.length > 0)
@@ -351,31 +353,30 @@ function ThemeConfigDrawer({
       title={
         <div className="theme-page-drawer-title">
           <span className="theme-page-drawer-name">
-            <span className="theme-page-drawer-name-prefix">配置主题「</span>
+            <span className="theme-page-drawer-name-prefix">{tr('themes.configureTheme')}{' '}</span>
             <span className="theme-page-drawer-name-text" title={name}>
               {name}
             </span>
-            <span className="theme-page-drawer-name-suffix">」</span>
           </span>
           {version && (
-            <Tag variant="filled" className="theme-page-card-version" title={`v${version}`}>
-              v{version}
+            <Tag variant="filled" className="theme-page-card-version" title={tr('common.version', { version })}>
+              {tr('common.version', { version })}
             </Tag>
           )}
           {active && (
             <Tag variant="filled" color="success" icon={<CheckCircleFilled />}>
-              启用中
+              {tr('themes.active')}
             </Tag>
           )}
         </div>
       }
       footer={
         <Flex justify="space-between" align="center" gap={12}>
-          <span className="theme-page-drawer-dirty">{dirty && '有未保存的修改'}</span>
+          <span className="theme-page-drawer-dirty">{dirty && tr('settings.unsavedChangesLabel')}</span>
           <Flex gap={8}>
             {/* 不自动插空格：旁边的「保存」带图标不插，两个按钮字距要一致 */}
             <Button disabled={saving} autoInsertSpace={false} onClick={requestClose}>
-              关闭
+              {tr('common.close')}
             </Button>
             {/* 回填完成前不能保存：否则发出去的是 default_value / 空串，会把已存的配置整份覆盖
                 （原来按钮在 Spin 里，加载遮罩挡住了点击；挪到 footer 后要显式禁用） */}
@@ -386,7 +387,7 @@ function ThemeConfigDrawer({
               disabled={isFetching || !definition}
               onClick={handleSave}
             >
-              保存
+              {tr('common.save')}
             </Button>
           </Flex>
         </Flex>
@@ -394,12 +395,12 @@ function ThemeConfigDrawer({
     >
       <Spin spinning={isFetching || saving}>
         <Flex vertical gap={16}>
-          {!definition && <Result status="warning" title={`主题 ${name} 没有可用的 config.json`} />}
+          {!definition && <Result status="warning" title={tr('themes.noValidConfigJsonForTheme', { name })} />}
 
           {/* 和卡片上是同一段描述，同样用 text-secondary（颜色在 CSS 里），不用更淡的 type="secondary" */}
           {definition?.description && (
             <Typography.Paragraph className="theme-page-drawer-desc">
-              {definition.description}
+              {serverText(definition.description)}
             </Typography.Paragraph>
           )}
 
@@ -408,8 +409,8 @@ function ThemeConfigDrawer({
               <Alert
                 type="warning"
                 showIcon
-                title="无法确认主题配置是否生效"
-                description="请重新读取配置，检查主题配置文件和缓存重建日志后再决定是否重试。"
+                title={tr('themes.couldNotConfirmWhetherThemeSettings')}
+                description={tr('themes.reloadSettingsCheckTheThemeConfiguration')}
               />
             </div>
           )}
@@ -482,17 +483,17 @@ export default function ThemePage() {
         type="info"
         showIcon
         className="theme-page-alert"
-        title="这里改的是前台主题的外观配置，不是本后台的主题"
+        title={tr('themes.theseSettingsAffectTheUserPortal')}
         description={
           <>
-            当前启用的前台主题是{' '}
+            {tr('themes.currentPortalTheme')}{' '}
             {isLoading ? (
               // 加载中先占位，别闪一下「未知」
               <Skeleton.Input active size="small" className="theme-page-inline-skeleton" />
             ) : (
-              <Typography.Text code>{active ?? '未知'}</Typography.Text>
+              <Typography.Text code>{active ?? tr('common.unknown')}</Typography.Text>
             )}
-            。要切换启用哪个主题，去<Link to="/config">系统配置</Link>的「前台主题」标签页。
+            {tr('themes.toChangeItOpen')}<Link to="/config">{tr('navigation.settings')}</Link>{tr('themes.andSelectPortalTheme')}
           </>
         }
       />
@@ -500,13 +501,13 @@ export default function ThemePage() {
       <div className="theme-page-head">
         <div className="theme-page-head-text">
           <div className="theme-page-head-title">
-            可配置的主题
+            {tr('themes.configurableThemes')}
             {!isLoading && <span className="theme-page-head-count tabular-nums">{names.length}</span>}
           </div>
-          <div className="theme-page-head-desc">配置项由各主题的 config.json 定义</div>
+          <div className="theme-page-head-desc">{tr('themes.themeSettingsHint')}</div>
         </div>
         <Button icon={<ReloadOutlined />} loading={isFetching && !isLoading} onClick={() => refetch()}>
-          刷新
+          {tr('common.refresh')}
         </Button>
       </div>
 
@@ -524,9 +525,9 @@ export default function ThemePage() {
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description={
               <Flex vertical gap={4}>
-                <span>没有检测到可配置的主题</span>
+                <span>{tr('themes.noConfigurableThemesFound')}</span>
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  主题需要在 public/theme/{'{名称}'}/config.json 里声明 configs 数组才会出现在这里。
+                  {tr('themes.missingConfiguration')}
                 </Typography.Text>
               </Flex>
             }

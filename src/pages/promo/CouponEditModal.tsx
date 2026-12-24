@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
@@ -21,9 +22,9 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import dayjs, { type Dayjs } from 'dayjs'
 import { fetchPlans } from '@/api/plan'
-import { ORDER_PERIODS } from '@/api/order'
+import { getOrderPeriods } from '@/api/order'
 import {
-  COUPON_TYPES,
+  getCouponTypes,
   describeCouponRate,
   generateCouponsBatch,
   parseJsonArray,
@@ -149,7 +150,7 @@ function FillOnMount({ fill }: { fill: () => void }) {
 function confirmRisky(lines: string[], okText: string): Promise<boolean> {
   return new Promise((resolve) => {
     Modal.confirm({
-      title: '请确认以下设置',
+      title: tr('coupons.reviewTheseSettings'),
       content: (
         <ul style={{ paddingLeft: 18, margin: 0 }}>
           {lines.map((line) => (
@@ -234,11 +235,9 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
       const actual = describeCouponRate(v)
       // 「误读」= 把减免比例当成打几折（填 55 以为是 5.5 折）。只有误读和实际折数不同才提示；
       // 填 50 时两者恰好都是 5 折，再说「不是 5 折」反而把正确理解否定掉了。
-      const misread = `${v / 10} 折`
+      const misread = describeCouponRate(100 - v)
       risky.push(
-        `减免比例 ${v}%：用户只付原价的 ${100 - v}%（${actual}）${
-          v < 100 && misread !== actual ? `，不是「${misread}」` : ''
-        }。`,
+        tr('coupons.discountSummary', { discount: v, percent: 100 - v, price: actual, note: v < 100 && misread !== actual ? tr('coupons.misreadDiscount', { price: misread }) : '' }),
       )
     }
     if (
@@ -246,20 +245,20 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
       limits.limit_plan_ids === null &&
       toPlanIds(coupon.limit_plan_ids).length > 0
     ) {
-      risky.push('清空了「限定套餐」：这张券今后可用于所有套餐。')
+      risky.push(tr('coupons.clearPlansWarning'))
     }
     if (
       coupon &&
       limits.limit_period === null &&
       toPeriods(coupon.limit_period).length > 0
     ) {
-      risky.push('清空了「限定周期」：这张券今后可用于所有付费周期。')
+      risky.push(tr('coupons.clearCyclesWarning'))
     }
     const confirmOkText = coupon
-      ? '确认保存'
+      ? tr('common.confirmSave')
       : values.mode === 'batch'
-        ? '确认生成'
-        : '确认创建'
+        ? tr('coupons.confirmGeneration')
+        : tr('coupons.confirmCreation')
     if (risky.length > 0 && !(await confirmRisky(risky, confirmOkText))) return
 
     setSubmitting(true)
@@ -276,19 +275,20 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
       }
 
       if (!isEdit && values.mode === 'batch') {
+        const total = values.generate_count!
         const csv = await generateCouponsBatch({
           ...base,
-          generate_count: values.generate_count!,
+          generate_count: total,
         })
-        downloadText(csv, `v2board-coupons-${values.generate_count}.csv`)
-        message.success(`已生成 ${values.generate_count} 张券，CSV 已开始下载`)
+        downloadText(csv, `v2board-coupons-${total}.csv`)
+        message.success(tr('coupons.generatedCount', { total }))
       } else {
         await saveCoupon({
           ...(coupon ? { id: coupon.id } : {}),
           ...base,
           ...(values.code ? { code: values.code } : {}),
         })
-        message.success(isEdit ? '已保存' : '已创建')
+        message.success(isEdit ? tr('common.saved') : tr('common.created'))
       }
       onSaved()
       onClose()
@@ -304,12 +304,12 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
   return (
     <Modal
       open={open}
-      title={isEdit ? `编辑优惠券「${coupon!.name}」` : '新增优惠券'}
+      title={isEdit ? tr('coupons.editCoupon', { name: coupon!.name }) : tr('coupons.newCoupon')}
       onCancel={onClose}
       onOk={handleOk}
       confirmLoading={submitting}
-      okText={isEdit ? '保存' : isBatch ? '生成并下载' : '创建'}
-      cancelText="取消"
+      okText={isEdit ? tr('common.save') : isBatch ? tr('coupons.generateAndDownload') : tr('common.create')}
+      cancelText={tr('common.cancel')}
       width={640}
       mask={{ closable: false }}
       destroyOnHidden
@@ -318,15 +318,15 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
       <Form<FormValues> form={form} layout="vertical" preserve={false} className="promo-form">
         <FillOnMount fill={fillForm} />
 
-        <FormSection title="基本信息" first>
+        <FormSection title={tr('settings.basicInformation')} first>
           {!isEdit && (
-            <Form.Item name="mode" label="创建方式">
+            <Form.Item name="mode" label={tr('coupons.creationMode')}>
               <Segmented
                 block
                 className="promo-mode"
                 options={[
-                  { value: 'single', label: '单张', icon: <TagOutlined /> },
-                  { value: 'batch', label: '批量生成', icon: <AppstoreAddOutlined /> },
+                  { value: 'single', label: tr('coupons.single'), icon: <TagOutlined /> },
+                  { value: 'batch', label: tr('coupons.bulkGeneration'), icon: <AppstoreAddOutlined /> },
                 ]}
               />
             </Form.Item>
@@ -336,8 +336,8 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
             <Alert
               type="warning"
               showIcon
-              title="批量生成会返回券码 CSV"
-              description="券码只在这次响应里回显，确认后浏览器自动下载。批量生成的券固定为启用状态。"
+              title={tr('coupons.bulkCsvHint')}
+              description={tr('coupons.saveCodesWarning')}
             />
           )}
 
@@ -345,33 +345,33 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
             <Col xs={24} md={12}>
               <Form.Item
                 name="name"
-                label="名称"
-                rules={[{ required: true, message: '请输入名称' }]}
+                label={tr('common.name')}
+                rules={[{ required: true, message: tr('common.enterAName') }]}
               >
-                <Input placeholder="例如：新春优惠" />
+                <Input placeholder={tr('coupons.forExampleNewYearOffer')} />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               {isBatch && (
                 <Form.Item
                   name="generate_count"
-                  label="生成数量"
-                  tooltip="后端上限 500"
+                  label={tr('common.quantity')}
+                  tooltip={tr('coupons.maximum500')}
                   rules={[
-                    { required: true, message: '请输入数量' },
+                    { required: true, message: tr('common.enterAQuantity') },
                     { type: 'number', min: 1, max: 500, message: '1-500' },
                   ]}
                 >
-                  <InputNumber min={1} max={500} suffix="张" style={{ width: '100%' }} />
+                  <InputNumber min={1} max={500} suffix={tr('coupons.items')} style={{ width: '100%' }} />
                 </Form.Item>
               )}
               {mode === 'single' && (
                 <Form.Item
                   name="code"
-                  label="券码"
-                  tooltip={isEdit ? undefined : '留空则后端生成 8 位随机码'}
+                  label={tr('coupons.couponCode')}
+                  tooltip={isEdit ? undefined : tr('coupons.leaveBlankForARandom8')}
                 >
-                  <Input className="mono" placeholder="留空自动生成" />
+                  <Input className="mono" placeholder={tr('coupons.leaveBlankToGenerate')} />
                 </Form.Item>
               )}
             </Col>
@@ -379,19 +379,19 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
         </FormSection>
 
         <FormSection
-          title="优惠内容"
-          description="固定金额按元直接抵扣；按比例减免按原价减掉一定比例"
+          title={tr('coupons.discountDetails')}
+          description={tr('coupons.fixedDiscountHint')}
         >
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="type"
-                label="优惠类型"
-                rules={[{ required: true, message: '请选择类型' }]}
+                label={tr('coupons.discountType')}
+                rules={[{ required: true, message: tr('common.selectAType') }]}
               >
                 <Segmented
                   block
-                  options={Object.entries(COUPON_TYPES).map(([v, l]) => ({
+                  options={Object.entries(getCouponTypes()).map(([v, l]) => ({
                     value: Number(v),
                     label: l,
                   }))}
@@ -403,12 +403,12 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
                 name="value"
                 // type=2 是「减免」比例：CouponService 把 total * value / 100 当优惠额，
                 // 叫「折扣比例」会让人把 90 当成九折，实际是一折
-                label={type === 1 ? '优惠金额' : '减免比例'}
+                label={type === 1 ? tr('orders.discountAmount') : tr('coupons.discountRate')}
                 rules={[
-                  { required: true, message: '请输入数值' },
-                  { type: 'number', min: 0, message: '不能为负' },
+                  { required: true, message: tr('coupons.enterAValue') },
+                  { type: 'number', min: 0, message: tr('coupons.cannotBeNegative') },
                   ...(type === 2
-                    ? [{ type: 'number' as const, max: 100, message: '比例最大 100' }]
+                    ? [{ type: 'number' as const, max: 100, message: tr('coupons.maximum100') }]
                     : []),
                 ]}
               >
@@ -419,7 +419,7 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
                   precision={type === 1 ? 2 : 0}
                   prefix={type === 1 ? '¥' : undefined}
                   suffix={type === 2 ? '%' : undefined}
-                  placeholder={type === 1 ? '0.00' : '例如 10 = 9 折'}
+                  placeholder={type === 1 ? '0.00' : tr('coupons.forExample1010Off')}
                   style={{ width: '100%' }}
                 />
               </Form.Item>
@@ -437,12 +437,12 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
                 <InfoCircleOutlined className="promo-hint-icon" />
               )}
               <span>
-                按原价减免的比例，不是「打几折」：填 10 = 9 折，填 100 = 免费
+                {tr('coupons.enterThePercentageToSubtract10')}
                 {typeof rate === 'number' && (
                   <>
-                    。当前：
+                    {tr('coupons.current')}
                     <strong>
-                      减 {rate}% → {describeCouponRate(rate)}
+                      {tr('coupons.off', { discount: rate, price: describeCouponRate(rate) })}
                     </strong>
                   </>
                 )}
@@ -452,54 +452,54 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
         </FormSection>
 
         <FormSection
-          title="有效期与次数"
+          title={tr('coupons.validityAndUsageLimits')}
           description={
             // 后端每用一次就把 limit_use 减 1（CouponService::use），编辑时看到的是剩余次数
             isEdit
-              ? '剩余次数每用一次减 1，不改动则保存时不覆盖；次数留空表示不限'
-              : '次数留空表示不限'
+              ? tr('coupons.eachUseReducesTheRemainingCount')
+              : tr('coupons.leaveBlankForUnlimitedUses')
           }
         >
           <Form.Item
             name="range"
-            label="有效期"
-            rules={[{ required: true, message: '请选择有效期' }]}
+            label={tr('common.validityPeriod')}
+            rules={[{ required: true, message: tr('coupons.selectAValidityPeriod') }]}
           >
             <DatePicker.RangePicker showTime style={{ width: '100%' }} />
           </Form.Item>
           <Row gutter={16}>
             <Col xs={24} md={12}>
-              <Form.Item name="limit_use" label={isEdit ? '剩余可用次数' : '总可用次数'}>
-                <InputNumber min={0} suffix="次" style={{ width: '100%' }} placeholder="不限" />
+              <Form.Item name="limit_use" label={isEdit ? tr('coupons.usesLeft') : tr('coupons.totalUses')}>
+                <InputNumber min={0} suffix={tr('settings.attempts')} style={{ width: '100%' }} placeholder={tr('common.unlimited')} />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="limit_use_with_user" label="每人可用次数">
-                <InputNumber min={0} suffix="次" style={{ width: '100%' }} placeholder="不限" />
+              <Form.Item name="limit_use_with_user" label={tr('coupons.usesPerUser')}>
+                <InputNumber min={0} suffix={tr('settings.attempts')} style={{ width: '100%' }} placeholder={tr('common.unlimited')} />
               </Form.Item>
             </Col>
           </Row>
         </FormSection>
 
-        <FormSection title="使用范围" description="留空表示不限：所有套餐、所有付费周期都能用">
-          <Form.Item name="limit_plan_ids" label="限定套餐">
+        <FormSection title={tr('coupons.eligibility')} description={tr('coupons.leaveBlankToAllowAllPlans')}>
+          <Form.Item name="limit_plan_ids" label={tr('coupons.eligiblePlans')}>
             <Select
               mode="multiple"
               allowClear
-              placeholder="不限"
+              placeholder={tr('common.unlimited')}
               showSearch={{ optionFilterProp: 'label' }}
               style={{ width: '100%' }}
               options={(plans ?? []).map((p) => ({ value: p.id, label: p.name }))}
             />
           </Form.Item>
-          <Form.Item name="limit_period" label="限定周期">
+          <Form.Item name="limit_period" label={tr('coupons.eligibleCycles')}>
             <Select
               mode="multiple"
               allowClear
-              placeholder="不限"
+              placeholder={tr('common.unlimited')}
               showSearch={{ optionFilterProp: 'label' }}
               style={{ width: '100%' }}
-              options={Object.entries(ORDER_PERIODS).map(([v, l]) => ({
+              options={Object.entries(getOrderPeriods()).map(([v, l]) => ({
                 value: v,
                 label: l,
               }))}

@@ -1,31 +1,33 @@
+import { currentLanguage, localized, tr } from '@/i18n'
 import { useRef, useState } from 'react'
 import type { ActionType, ProColumns } from '@ant-design/pro-components/table'
 import { Button, Dropdown, Modal, Tooltip, message } from 'antd'
 import { DownOutlined, EyeOutlined, LoadingOutlined } from '@ant-design/icons'
 import {
   COMMISSION_EDITABLE_ORDER_STATUS,
-  COMMISSION_STATUS,
+  getCommissionStatus,
   EDITABLE_COMMISSION_STATUS,
   getOrderDetail,
-  ORDER_STATUS,
+  getOrderStatus,
   updateOrderCommissionStatus,
   type AdminOrder,
 } from '@/api/order'
 import { formatMoney, formatTime } from '@/lib/format'
 import { CommissionStatusDot, CommissionStatusTag } from './OrderDetailDrawer'
 import CommissionDetailDrawer from './CommissionDetailDrawer'
-import OrderTable, { tradeNoColumn, UserIdentity } from './OrderTable'
+import OrderTable, { getTradeNoColumn, UserIdentity } from './OrderTable'
 
 /** 佣金状态下拉里每个选项的一句话说明（与 changeCommissionStatus 里的处理一致） */
-const COMMISSION_HINT: Record<(typeof EDITABLE_COMMISSION_STATUS)[number], string> = {
-  0: '暂缓发放',
-  1: '将真实打款',
-  3: '作废',
-}
+const getCommissionHint = localized((): Record<(typeof EDITABLE_COMMISSION_STATUS)[number], string> => ({
+  0: tr('commission.holdPayout'),
+  1: tr('commission.sendsRealFunds'),
+  3: tr('commission.void'),
+}))
 
 type EditableCommissionStatus = (typeof EDITABLE_COMMISSION_STATUS)[number]
 
 export default function CommissionList() {
+  const english = currentLanguage() === 'en'
   const tableRef = useRef<ActionType>(null)
   const [detail, setDetail] = useState<AdminOrder | null>(null)
 
@@ -50,8 +52,8 @@ export default function CommissionList() {
       ) {
         message.warning(
           Number(fresh.commission_status) === 2
-            ? '该订单佣金已被定时任务发放（已发放），本次未做修改，列表已刷新'
-            : '佣金信息已变化，本次未做修改，列表已刷新，请重新确认',
+            ? tr('commission.alreadyPaidWarning')
+            : tr('commission.concurrentChange'),
         )
         return
       }
@@ -61,14 +63,14 @@ export default function CommissionList() {
       const paidLogs = fresh.commission_log ?? []
       if (next === 1 && paidLogs.length > 0) {
         message.error(
-          `该订单已有 ${paidLogs.length} 条佣金发放记录（共 ${formatMoney(
+          tr('commission.duplicatePayout', { total: paidLogs.length, amount: formatMoney(
             paidLogs.reduce((sum, l) => sum + Number(l.get_amount), 0),
-          )}），再设为「发放中」会重复打款，本次未做修改`,
+          ) }),
         )
         return
       }
       await updateOrderCommissionStatus(row.trade_no, next)
-      message.success('佣金状态已更新')
+      message.success(tr('commission.commissionStatusUpdated'))
     } catch {
       // 拦截器已提示（重读失败时不会发写请求）。写请求超时的话后端可能已经写入了，下面照样刷新看真实状态
     } finally {
@@ -89,23 +91,21 @@ export default function CommissionList() {
       return
     }
     Modal.confirm({
-      title: '将佣金设为「发放中」？',
+      title: tr('commission.setCommissionToProcessing'),
       content: (
         <>
           <p>
-            邀请人 <strong>#{row.invite_user_id}</strong>，被邀请人 #{row.user_id}，
-            佣金 <strong>{formatMoney(row.commission_balance)}</strong>。
+            {tr('commission.inviter')} <strong>#{row.invite_user_id}</strong>{tr('commission.inviteeLabel')}{row.user_id}{tr('commission.commission')} <strong>{formatMoney(row.commission_balance)}</strong>{tr('common.endSentence')}
           </p>
           <p>
-            确认后将跳过 3 天的自动审核期。下一轮定时任务会将佣金发到佣金余额，
-            关闭提现时会发到账户余额。
+            {tr('commission.confirmationSkipsTheThreeDayReview')}
           </p>
           <p style={{ marginBottom: 0 }}>
-            若开启了三级分销，会按比例分给最多三级上线。打款后状态变为「已发放」，无法撤回。
+            {tr('commission.multiTierHint')}
           </p>
         </>
       ),
-      okText: '确认发放',
+      okText: tr('commission.confirmPayout'),
       okButtonProps: { danger: true },
       // 会真实打款：默认焦点放在取消上，误按回车不会直接发放
       focusable: { autoFocusButton: 'cancel' },
@@ -115,17 +115,20 @@ export default function CommissionList() {
   }
 
   function confirmRevokeCommission(row: AdminOrder) {
+    if (!row.invite_user_id) return
     Modal.confirm({
-      title: '撤回这笔佣金发放？',
+      title: tr('commission.withdrawThisPendingPayout'),
       content: (
         <>
           <p style={{ marginBottom: 0 }}>
-            这笔佣金尚未满足发放条件。确认将邀请人 #{row.invite_user_id} 的
-            {formatMoney(row.commission_balance)} 佣金改回「待确认」？
+            {tr('commission.returnPayout', {
+              id: row.invite_user_id,
+              amount: formatMoney(row.commission_balance),
+            })}
           </p>
         </>
       ),
-      okText: '撤回为待确认',
+      okText: tr('commission.returnToReview'),
       width: 520,
       onOk: () => applyCommissionStatus(row, 0),
     })
@@ -133,7 +136,7 @@ export default function CommissionList() {
 
   function renderCommissionStatus(row: AdminOrder) {
     if (!row.invite_user_id) {
-      return <span className="order-page-sub">无邀请人</span>
+      return <span className="order-page-sub">{tr('commission.noInviter')}</span>
     }
     const pending = commissionPending.has(row.trade_no)
     // 订单必须已完成/已折抵才允许改佣金（原因见 COMMISSION_EDITABLE_ORDER_STATUS 的注释）
@@ -146,8 +149,7 @@ export default function CommissionList() {
     ).includes(row.commission_status)
 
     if (orderSettled && statusEditable) {
-      const current =
-        COMMISSION_STATUS[row.commission_status as keyof typeof COMMISSION_STATUS]
+      const current = getCommissionStatus()[row.commission_status] ?? row.commission_status
       return (
         <Dropdown
           trigger={['click']}
@@ -160,8 +162,8 @@ export default function CommissionList() {
               label: (
                 <span className="order-page-menu-item">
                   <CommissionStatusDot status={s} />
-                  <span>{COMMISSION_STATUS[s]}</span>
-                  <span className="order-page-menu-hint">{COMMISSION_HINT[s]}</span>
+                  <span>{getCommissionStatus()[s]}</span>
+                  <span className="order-page-menu-hint">{getCommissionHint()[s]}</span>
                 </span>
               ),
             })),
@@ -178,7 +180,7 @@ export default function CommissionList() {
             className="order-page-status-trigger"
             disabled={pending}
             aria-haspopup="menu"
-            aria-label={`佣金状态：${current}，点击修改`}
+            aria-label={tr('commission.commissionStatusClickToChange', { status: current })}
           >
             <CommissionStatusTag
               status={row.commission_status}
@@ -195,7 +197,7 @@ export default function CommissionList() {
       // 给一个撤回口子 —— 改回 0 是安全的，autoCheck 只会在订单完成后再推进到 1
       return (
         <span className="order-page-commission">
-          <Tooltip title="订单尚未完成，下一轮定时任务仍会给这笔没收到的钱派佣">
+          <Tooltip title={tr('commission.unpaidOrderWarning')}>
             <span className="order-page-commission">
               <CommissionStatusTag
                 status={row.commission_status}
@@ -211,7 +213,7 @@ export default function CommissionList() {
             loading={pending}
             onClick={() => confirmRevokeCommission(row)}
           >
-            撤回
+            {tr('commission.withdraw')}
           </Button>
         </span>
       )
@@ -219,9 +221,7 @@ export default function CommissionList() {
     if (!orderSettled) {
       return (
         <Tooltip
-          title={`订单${
-            ORDER_STATUS[row.status as keyof typeof ORDER_STATUS] ?? row.status
-          }，完成后才能手动修改佣金状态`}
+          title={tr('commission.orderStatusOnlyCompletedOrdersAllow', { status: getOrderStatus()[row.status] ?? row.status })}
         >
           <span className="order-page-commission">
             <CommissionStatusTag status={row.commission_status} className="is-help" />
@@ -234,50 +234,50 @@ export default function CommissionList() {
 
   const columns: ProColumns<AdminOrder>[] = [
     {
-      title: 'ID',
+      title: tr('terms.id'),
       dataIndex: 'id',
       width: 82,
       render: (_, row) => <span className="order-page-nowrap tabular-nums">{row.id}</span>,
     },
     // 宽屏下两列用户信息各占约 16%，窄屏优先保留订单号、金额和时间的可读宽度。
     {
-      title: '邀请人',
+      title: tr('commission.inviter'),
       dataIndex: 'invite_user_id',
-      width: '16%',
+      width: '15%',
       render: (_, row) => row.invite_user_id
         ? <UserIdentity id={row.invite_user_id} email={row.invite_user_email} />
         : '-',
     },
     {
-      title: '被邀请人',
+      title: tr('commission.invitee'),
       dataIndex: 'user_id',
-      width: '16%',
+      width: '15%',
       render: (_, row) => <UserIdentity id={row.user_id} email={row.user_email} />,
     },
-    { ...tradeNoColumn, width: 224 },
+    { ...getTradeNoColumn(), width: 224 },
     {
-      title: '订单金额',
+      title: tr('commission.orderAmount'),
       dataIndex: 'total_amount',
-      width: 88,
+      width: english ? 126 : 104,
       align: 'right',
       render: (_, row) => <span className="order-page-money">{formatMoney(row.total_amount)}</span>,
     },
     {
-      title: '佣金金额',
+      title: tr('commission.commissionAmount'),
       dataIndex: 'commission_balance',
-      width: 88,
+      width: english ? 126 : 104,
       align: 'right',
       render: (_, row) => <span className="order-page-money">{formatMoney(row.commission_balance)}</span>,
     },
     {
-      title: '佣金状态',
+      title: tr('commission.commissionStatus'),
       dataIndex: 'commission_status',
-      width: 120,
+      width: english ? 152 : 120,
       align: 'center',
       render: (_, row) => renderCommissionStatus(row),
     },
     {
-      title: '创建 / 发放时间',
+      title: tr('commission.createdPaid'),
       dataIndex: 'created_at',
       width: 150,
       render: (_, row) => (
@@ -288,12 +288,12 @@ export default function CommissionList() {
       ),
     },
     {
-      title: '操作',
+      title: tr('common.actions'),
       key: 'option',
-      width: 116,
+      width: english ? 142 : 116,
       render: (_, row) => (
         <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => setDetail(row)}>
-          查看明细
+          {tr('commission.viewDetails')}
         </Button>
       ),
     },

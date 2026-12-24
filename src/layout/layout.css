@@ -144,6 +144,9 @@
   gap: 8px;
   min-width: 0;
 }
+.app-header-right {
+  flex-shrink: 0;
+}
 .app-header-icon.ant-btn {
   width: 36px;
   height: 36px;
@@ -225,5 +228,12 @@
   }
   .app-header.ant-layout-header {
     padding-inline: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-breadcrumb-group,
+  .app-breadcrumb-sep {
+    display: none;
   }
 }

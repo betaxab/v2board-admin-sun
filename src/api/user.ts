@@ -1,3 +1,4 @@
+import { filterContains } from '@/api/conditions'
 import { adminApiBase } from '@/settings'
 import { LONG_TIMEOUT, http } from './client'
 import { ADMIN_ENDPOINTS } from './endpoints'
@@ -42,7 +43,7 @@ export const USER_FILTER_CONDITIONS = [
   '<',
   '>=',
   '<=',
-  '模糊',
+  filterContains,
 ] as const
 
 export type UserFilterCondition = (typeof USER_FILTER_CONDITIONS)[number]

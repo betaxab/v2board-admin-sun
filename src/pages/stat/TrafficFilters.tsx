@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useState } from 'react'
 import './TrafficFilters.css'
 import { Button, Card, DatePicker, Form, Input, Select, Space, Tag, message } from 'antd'
@@ -5,7 +6,7 @@ import { FilterOutlined, SearchOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { SERVER_PROTOCOLS } from '@/api/endpoints'
 import type { TrafficResult } from '@/api/nodeTraffic'
-import { advanced, availableViews, dateLabel, fields, hundredths, nodeLabel, setView, type AdvancedField } from './traffic'
+import { getAdvanced, availableViews, dateLabel, fields, hundredths, nodeLabel, setView, type AdvancedField } from './traffic'
 
 type Draft = Partial<Record<AdvancedField, string>> & {
   user?: string
@@ -60,20 +61,20 @@ export default function TrafficFilters({ params, result, onApply, onInvalid, loa
     if (identity) {
       if (/^[1-9]\d*$/.test(identity)) next.set('user_id', identity)
       else if (identity.includes('@')) next.set('email', identity)
-      else return onInvalid('请输入正整数用户 ID 或完整邮箱')
+      else return onInvalid(tr('traffic.enterAPositiveIntegerUserId'))
     }
     if (values.type) next.set('server_type', values.type)
     if (values.node) {
       const [protocol, id] = values.node.split(':')
-      if (!protocol || !id || (values.type && values.type !== protocol)) return onInvalid('请重新选择节点')
+      if (!protocol || !id || (values.type && values.type !== protocol)) return onInvalid(tr('traffic.selectTheNodeAgain'))
       next.set('server_type', protocol)
       next.set('server_id', id)
     }
     next.set('range', values.range)
     if (values.range === 'custom') {
-      if (!values.dates || !meta) return onInvalid('请选择日期范围')
+      if (!values.dates || !meta) return onInvalid(tr('common.selectADateRange'))
       const [start, end] = values.dates
-      if (end.diff(start, 'day') >= 30) return onInvalid('最多查询连续 30 天')
+      if (end.diff(start, 'day') >= 30) return onInvalid(tr('traffic.selectUpTo30ConsecutiveDays'))
       const midnight = (date: Dayjs) => dayjs.tz(date.format('YYYY-MM-DD'), meta.timezone).unix()
       next.set('start_at', String(midnight(start)))
       next.set('end_at', String(midnight(end.add(1, 'day'))))
@@ -89,21 +90,21 @@ export default function TrafficFilters({ params, result, onApply, onInvalid, loa
       }
       const raw = values[key]?.trim()
       if (raw && (view !== 'overview' || key.startsWith('actual'))) {
-        if (!/^\d{1,40}(\.\d{1,2})?$/.test(raw)) return onInvalid(advanced[key] + '须为非负数，最多两位小数')
+        if (!/^\d{1,40}(\.\d{1,2})?$/.test(raw)) return onInvalid(tr('traffic.invalidNumber', { field: getAdvanced()[key] }))
         next.set(key, raw)
       }
     }
-    if (Number(next.get('server_rate')) > 99999999.99) return onInvalid('倍率不能超过 99999999.99')
+    if (Number(next.get('server_rate')) > 99999999.99) return onInvalid(tr('traffic.multiplierCannotExceed9999999999'))
     for (const prefix of ['actual', 'billed']) {
       const min = next.get(prefix + '_min_gib')
       const max = next.get(prefix + '_max_gib')
-      if (min && max && hundredths(min) > hundredths(max)) return onInvalid('流量下限不能大于上限')
+      if (min && max && hundredths(min) > hundredths(max)) return onInvalid(tr('traffic.invalidTrafficRange'))
     }
     for (const key of ['sort', 'direction', 'pageSize']) {
       if (params.has(key)) next.set(key, params.get(key)!)
     }
     if (result) next.set('view', result.view)
-    if (clearedLimits) message.info('视图已切换，已清除上一视图的流量范围')
+    if (clearedLimits) message.info(tr('traffic.viewChangedPreviousTrafficRangeCleared'))
     setView(next, view)
     onApply(next)
   }
@@ -111,37 +112,37 @@ export default function TrafficFilters({ params, result, onApply, onInvalid, loa
   return (
     <Card size="small">
       <Form form={form} layout="vertical" initialValues={initial} onFinish={submit}
-        onFinishFailed={() => onInvalid('请检查筛选条件')}
+        onFinishFailed={() => onInvalid(tr('traffic.checkTheFilters'))}
         onValuesChange={(changed) => {
           if ('type' in changed && changed.type && node && !node.startsWith(changed.type + ':')) {
             form.setFieldValue('node', undefined)
           }
         }}>
         <div className="traffic-filters">
-          <Form.Item name="range" label="日期">
+          <Form.Item name="range" label={tr('common.date')}>
             <Select options={[
-              { value: '7d', label: '近 7 天' }, { value: '30d', label: '近 30 天' },
-              { value: 'custom', label: '自定义', disabled: !meta },
+              { value: '7d', label: tr('traffic.last7Days') }, { value: '30d', label: tr('traffic.last30Days') },
+              { value: 'custom', label: tr('traffic.custom'), disabled: !meta },
             ]} />
           </Form.Item>
           {range === 'custom' && (
-            <Form.Item className="traffic-dates" name="dates" label={meta?.timezone || '日期范围'} rules={[{ required: true, message: '请选择日期' }]}>
+            <Form.Item className="traffic-dates" name="dates" label={meta?.timezone || tr('traffic.dateRange')} rules={[{ required: true, message: tr('common.selectADate') }]}>
               <DatePicker.RangePicker style={{ width: '100%' }} allowClear={false}
                 disabledDate={(date) => !!meta && (date.format('YYYY-MM-DD') < dateLabel(meta.min_at, meta.timezone)
                   || date.format('YYYY-MM-DD') > dateLabel(meta.today_at, meta.timezone))} />
             </Form.Item>
           )}
-          <Form.Item className="traffic-user" name="user" label="用户">
-            <Input allowClear placeholder="用户 ID 或完整邮箱" />
+          <Form.Item className="traffic-user" name="user" label={tr('common.user')}>
+            <Input allowClear placeholder={tr('traffic.userIdOrFullEmail')} />
           </Form.Item>
-          <Form.Item className="traffic-type" name="type" label="节点类型">
-            <Select allowClear placeholder="全部类型"
+          <Form.Item className="traffic-type" name="type" label={tr('traffic.nodeType')}>
+            <Select allowClear placeholder={tr('traffic.allTypes')}
               options={SERVER_PROTOCOLS.map((value) => ({ value, label: value }))} />
           </Form.Item>
-          <Form.Item className="traffic-node" name="node" label="节点">
+          <Form.Item className="traffic-node" name="node" label={tr('navigation.nodes')}>
             <Select
               allowClear
-              placeholder="名称、流量显示名称或 #ID"
+              placeholder={tr('traffic.nameTrafficDisplayNameOrId')}
               options={options}
               showSearch={{
                 optionFilterProp: 'label',
@@ -153,32 +154,32 @@ export default function TrafficFilters({ params, result, onApply, onInvalid, loa
             />
           </Form.Item>
           <Space wrap className="traffic-actions">
-            <Button htmlType="submit" type="primary" icon={<SearchOutlined />} loading={loading}>查询</Button>
-            <Button onClick={() => { form.resetFields(); setExpanded(false); onApply(new URLSearchParams()) }}>重置</Button>
-            <Button type="text" icon={<FilterOutlined />} onClick={() => setExpanded(!expanded)}>高级筛选</Button>
+            <Button htmlType="submit" type="primary" icon={<SearchOutlined />} loading={loading}>{tr('common.search')}</Button>
+            <Button onClick={() => { form.resetFields(); setExpanded(false); onApply(new URLSearchParams()) }}>{tr('common.reset')}</Button>
+            <Button type="text" icon={<FilterOutlined />} onClick={() => setExpanded(!expanded)}>{tr('traffic.advancedFilters')}</Button>
           </Space>
         </div>
         <div hidden={!expanded}>
           <Space wrap>
             {fields.map((key) => (
-              <Form.Item key={key} name={key} label={advanced[key]}
+              <Form.Item key={key} name={key} label={getAdvanced()[key]}
                 hidden={overview && !key.startsWith('actual')}>
                 <Input allowClear style={{ width: 146 }} inputMode="decimal"
-                  suffix={key === 'server_rate' ? '×' : 'GiB'} />
+                  suffix={key === 'server_rate' ? '×' : tr('units.GiB')} />
               </Form.Item>
             ))}
           </Space>
         </div>
         {(meta?.user || applied.length > 0) && <Space wrap style={{ marginTop: 10 }}>
           {meta?.user && <Tag closable onClose={() => { form.setFieldValue('user', ''); form.submit() }}>
-            #{meta.user.user_id} {meta.user.email ?? '已删除用户'}
+            #{meta.user.user_id} {meta.user.email ?? tr('common.deletedUser')}
           </Tag>}
           {applied.map((key) => <Tag key={key} closable onClose={() => {
             const next = new URLSearchParams(params)
             next.delete(key)
             next.delete('current')
             onApply(next)
-          }}>{advanced[key]} {params.get(key)} {key === 'server_rate' ? '×' : 'GiB'}</Tag>)}
+          }}>{getAdvanced()[key]} {params.get(key)} {key === 'server_rate' ? '×' : tr('units.GiB')}</Tag>)}
         </Space>}
       </Form>
     </Card>

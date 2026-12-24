@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ProTable, type ActionType } from '@ant-design/pro-components/table'
 import {
@@ -35,9 +36,9 @@ import {
   closeTicket,
   fetchTicketDetail,
   replyTicket,
-  TICKET_LEVELS,
-  TICKET_REPLY_STATUS,
-  TICKET_STATUS,
+  getTicketLevels,
+  getTicketReplyStatus,
+  getTicketStatus,
   type AdminTicket,
 } from '@/api/ops'
 import { formatTime } from '@/lib/format'
@@ -50,13 +51,13 @@ function levelColor(level: number): string {
 }
 
 function levelLabel(level: number): string {
-  return TICKET_LEVELS[level as keyof typeof TICKET_LEVELS] ?? String(level)
+  return getTicketLevels()[level] ?? String(level)
 }
 
 function StatusTag({ status }: { status: number }) {
   return (
     <Tag variant="filled" color={status === 0 ? 'processing' : 'default'}>
-      {TICKET_STATUS[status as keyof typeof TICKET_STATUS] ?? status}
+      {getTicketStatus()[status] ?? status}
     </Tag>
   )
 }
@@ -110,7 +111,7 @@ export default function TicketList() {
       setReplying(true)
       try {
         await replyTicket(openId, values.message)
-        message.success('已回复')
+        message.success(tr('tickets.replied'))
         replyForm.resetFields()
         qc.invalidateQueries({ queryKey: ['ticket-detail', openId] })
         reload()
@@ -134,7 +135,7 @@ export default function TicketList() {
   // 注意：工单内容由终端用户提交，只能当纯文本渲染（React 自动转义），不要改成 HTML / Markdown 渲染
   const thread = detail ? (
     detail.message.length === 0 ? (
-      <Empty className="ticket-page-empty" description="暂无消息" />
+      <Empty className="ticket-page-empty" description={tr('tickets.noMessagesYet')} />
     ) : (
       <div className="ticket-page-thread">
         {detail.message.map((m, i) => {
@@ -159,7 +160,7 @@ export default function TicketList() {
                 <div className="ticket-page-msg-body">
                   <div className="ticket-page-msg-meta">
                     <span className="ticket-page-msg-name">
-                      {fromAdmin ? '客服' : `用户 #${detail.user_id}`}
+                      {fromAdmin ? tr('tickets.support') : tr('tickets.user', { id: detail.user_id })}
                     </span>
                     <span className="tabular-nums">{time}</span>
                   </div>
@@ -173,7 +174,7 @@ export default function TicketList() {
       </div>
     )
   ) : (
-    !loadingDetail && <Empty className="ticket-page-empty" description="工单不存在" />
+    !loadingDetail && <Empty className="ticket-page-empty" description={tr('tickets.ticketNotFound')} />
   )
 
   const composer = detail ? (
@@ -181,12 +182,12 @@ export default function TicketList() {
       <Form form={replyForm} layout="vertical" className="ticket-page-composer">
         <Form.Item
           name="message"
-          rules={[{ required: true, message: '回复不能为空' }]}
+          rules={[{ required: true, message: tr('tickets.replyCannotBeEmpty') }]}
           className="ticket-page-composer-input"
         >
           <Input.TextArea
-            aria-label="回复内容"
-            placeholder="输入回复内容…"
+            aria-label={tr('tickets.replyText')}
+            placeholder={tr('tickets.typeYourReply')}
             // 手机上会话区本来就矮，弹出软键盘后更少，回复框最多涨到 4 行
             autoSize={{ minRows: screens.md ? 3 : 2, maxRows: screens.md ? 8 : 4 }}
             onKeyDown={(e) => {
@@ -201,7 +202,7 @@ export default function TicketList() {
         </Form.Item>
         <div className="ticket-page-composer-bar">
           <Typography.Text type="secondary" className="ticket-page-composer-hint">
-            Ctrl + Enter 发送 · 用户会在工单页看到回复
+            {tr('tickets.ctrlEnterToSendTheUser')}
           </Typography.Text>
           <Button
             type="primary"
@@ -209,14 +210,14 @@ export default function TicketList() {
             loading={replying}
             onClick={submitReply}
           >
-            发送回复
+            {tr('tickets.sendReply')}
           </Button>
         </div>
       </Form>
     ) : (
       <div className="ticket-page-closed">
         <LockOutlined />
-        <span>工单已关闭，不能再回复。</span>
+        <span>{tr('tickets.closedHint')}</span>
       </div>
     )
   ) : null
@@ -228,10 +229,10 @@ export default function TicketList() {
           <Select<0 | 1>
             className="ticket-page-filter-status"
             allowClear
-            placeholder="工单状态"
+            placeholder={tr('tickets.ticketStatus')}
             value={status}
             onChange={setStatus}
-            options={Object.entries(TICKET_STATUS).map(([v, l]) => ({
+            options={Object.entries(getTicketStatus()).map(([v, l]) => ({
               value: Number(v) as 0 | 1,
               label: l,
             }))}
@@ -243,10 +244,10 @@ export default function TicketList() {
             // 手机上框只有 ~160px，responsive 一个标签都放不下、只剩「+ 2 ...」，固定留一个标签
             maxTagCount={screens.md ? 'responsive' : 1}
             maxTagPlaceholder={(omitted) => `+${omitted.length}`}
-            placeholder="回复状态"
+            placeholder={tr('tickets.replyStatus')}
             value={replyStatus}
             onChange={setReplyStatus}
-            options={Object.entries(TICKET_REPLY_STATUS).map(([v, l]) => ({
+            options={Object.entries(getTicketReplyStatus()).map(([v, l]) => ({
               value: Number(v),
               label: l,
             }))}
@@ -255,7 +256,7 @@ export default function TicketList() {
             className="ticket-page-filter-email"
             allowClear
             prefix={<MailOutlined className="ticket-page-filter-icon" />}
-            placeholder="用户邮箱（需完整匹配）"
+            placeholder={tr('tickets.userEmailExactMatch')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             onPressEnter={reload}
@@ -263,10 +264,10 @@ export default function TicketList() {
         </div>
         <div className="ticket-page-filter-actions">
           <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-            重置
+            {tr('common.reset')}
           </Button>
           <Button type="primary" icon={<SearchOutlined />} onClick={reload}>
-            查询
+            {tr('common.search')}
           </Button>
         </div>
       </div>
@@ -285,13 +286,13 @@ export default function TicketList() {
         }
         columns={[
           {
-            title: 'ID',
+            title: tr('terms.id'),
             dataIndex: 'id',
             width: 64,
             render: (_, row) => <span className="tabular-nums">{row.id}</span>,
           },
           {
-            title: '主题',
+            title: tr('settings.theme'),
             dataIndex: 'subject',
             ellipsis: true,
             // 开启且待回复的工单加粗，像未读邮件一样一眼能看出要处理的
@@ -308,7 +309,7 @@ export default function TicketList() {
             ),
           },
           {
-            title: '用户',
+            title: tr('common.user'),
             dataIndex: 'user_id',
             width: 76,
             // 注意 ProTable 的 render 首参是已渲染的 dom，不是字段值（和 antd Table 不同）
@@ -319,7 +320,7 @@ export default function TicketList() {
             ),
           },
           {
-            title: '级别',
+            title: tr('common.level'),
             dataIndex: 'level',
             width: 72,
             render: (_, row) => (
@@ -329,28 +330,28 @@ export default function TicketList() {
             ),
           },
           {
-            title: '状态',
+            title: tr('common.status'),
             dataIndex: 'status',
             width: 84,
             render: (_, row) => <StatusTag status={row.status} />,
           },
           {
-            title: '回复',
+            title: tr('tickets.reply'),
             dataIndex: 'reply_status',
             width: 88,
             render: (_, row) => (
               <Badge
                 status={row.reply_status === 0 ? 'warning' : 'success'}
                 text={
-                  TICKET_REPLY_STATUS[
-                    row.reply_status as keyof typeof TICKET_REPLY_STATUS
+                  getTicketReplyStatus()[
+                    row.reply_status
                   ] ?? row.reply_status
                 }
               />
             ),
           },
           {
-            title: '最后更新',
+            title: tr('tickets.lastUpdated'),
             dataIndex: 'updated_at',
             // 「2026-09-24 21:19」实测约 135px + 左右内边距 16，再窄最后一位会被固定的操作列压住
             width: 156,
@@ -361,7 +362,7 @@ export default function TicketList() {
             ),
           },
           {
-            title: '操作',
+            title: tr('common.actions'),
             valueType: 'option',
             // 手机上两个动作都只留图标，固定列不再吃掉近一半可视宽度。
             // 注意 fixed 不能按断点切换：ProTable 首次渲染就把 fixed 记进列设置状态，之后改了也不生效
@@ -372,27 +373,27 @@ export default function TicketList() {
                 actions={[
                   {
                     key: 'open',
-                    label: row.status === 0 ? '查看/回复' : '查看',
+                    label: row.status === 0 ? tr('tickets.viewReply') : tr('common.view'),
                     icon: <MessageOutlined />,
                     iconOnly: !screens.md,
                     onClick: () => setOpenId(row.id),
                   },
                   row.status === 0 && {
                     key: 'close',
-                    label: '关闭工单',
+                    label: tr('settings.disableTickets'),
                     icon: <CloseCircleOutlined />,
                     danger: true,
                     iconOnly: true,
                     onClick: () =>
                       Modal.confirm({
-                        title: `关闭工单「${row.subject}」？`,
-                        content: '关闭后用户和客服都不能再回复。',
-                        okText: '确认关闭',
-                        cancelText: '取消',
+                        title: tr('tickets.closeTicket', { subject: row.subject }),
+                        content: tr('tickets.neitherTheUserNorSupportCan'),
+                        okText: tr('tickets.confirmClosure'),
+                        cancelText: tr('common.cancel'),
                         okButtonProps: { danger: true },
                         onOk: async () => {
                           await closeTicket(row.id)
-                          message.success('工单已关闭')
+                          message.success(tr('tickets.ticketClosed'))
                           reload()
                         },
                       }),
@@ -406,22 +407,22 @@ export default function TicketList() {
           defaultPageSize: 20,
           pageSizeOptions: [10, 20, 50],
           showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 张工单`,
+          showTotal: (t) => tr('tickets.ticketCount', { total: t }),
         }}
         search={false}
         options={{ density: false, fullScreen: true, setting: true, reload: false }}
         toolBarRender={() => [
           <Button key="refresh" icon={<ReloadOutlined />} onClick={reload}>
-            刷新
+            {tr('common.refresh')}
           </Button>,
         ]}
         // 桌面上其余列合计 684，主题列至少留 ~166；1180 宽的笔记本上刚好不用横向滚动
         scroll={{ x: 850 }}
         headerTitle={
           <Space size={8} wrap>
-            <span>全部工单</span>
+            <span>{tr('tickets.allTickets')}</span>
             <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 400 }}>
-              固定按最后更新倒序（后端不支持排序）
+              {tr('tickets.sortHint')}
             </Typography.Text>
           </Space>
         }
@@ -442,15 +443,15 @@ export default function TicketList() {
               <div className="ticket-page-drawer-meta">
                 <StatusTag status={detail.status} />
                 <Tag variant="filled" color={levelColor(detail.level)}>
-                  级别 {levelLabel(detail.level)}
+                  {tr('common.level')} {levelLabel(detail.level)}
                 </Tag>
                 <span className="tabular-nums">#{detail.id}</span>
-                <span className="tabular-nums">用户 #{detail.user_id}</span>
-                <span className="tabular-nums">创建于 {formatTime(detail.created_at)}</span>
+                <span className="tabular-nums">{tr('tickets.userLabel')}{detail.user_id}</span>
+                <span className="tabular-nums">{tr('tickets.createdOn')} {formatTime(detail.created_at)}</span>
               </div>
             </div>
           ) : (
-            '工单详情'
+            tr('tickets.ticketDetails')
           )
         }
         footer={composer}

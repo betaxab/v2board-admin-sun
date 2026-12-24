@@ -1,3 +1,4 @@
+import { currentLanguage, tr } from '@/i18n'
 import { Alert, Button, Drawer, Grid, Spin, Table, Typography } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { getOrderDetail, type AdminOrder, type CommissionLogEntry, type OrderDetail } from '@/api/order'
@@ -8,7 +9,7 @@ import { UserIdentity } from './OrderTable'
 
 function percentage(amount: number, base: number) {
   if (base <= 0) return '-'
-  return ((amount / base) * 100).toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + '%'
+  return ((amount / base) * 100).toLocaleString(currentLanguage(), { maximumFractionDigits: 2 }) + '%'
 }
 
 function Payouts({ detail, inviterEmail }: { detail: OrderDetail; inviterEmail?: string | null }) {
@@ -22,27 +23,27 @@ function Payouts({ detail, inviterEmail }: { detail: OrderDetail; inviterEmail?:
         items={[
           {
             key: 'inviter',
-            label: '邀请人',
+            label: tr('commission.inviter'),
             children: detail.invite_user_id
               ? <UserIdentity id={detail.invite_user_id} email={inviterEmail} />
               : '-',
           },
           {
             key: 'buyer',
-            label: '被邀请人',
+            label: tr('commission.invitee'),
             children: <UserIdentity id={detail.user_id} email={detail.user_email} />,
           },
           {
             key: 'actual',
-            label: '实发佣金',
+            label: tr('commission.paidCommission'),
             children: <strong className="tabular-nums">{actual == null ? '-' : formatMoney(actual)}</strong>,
           },
-          { key: 'paid', label: '发放时间', children: formatTime(lastPaidAt) },
+          { key: 'paid', label: tr('commission.paidAt'), children: formatTime(lastPaidAt) },
         ]}
       />
       {!logs.length ? (
         <div className="order-page-subtable-empty">
-          {detail.commission_status === 2 ? '佣金已标记为已发放，未找到发放日志。' : '暂无佣金发放记录'}
+          {detail.commission_status === 2 ? tr('commission.commissionMarkedAsPaidButNo') : tr('commission.noCommissionPayoutsYet')}
         </div>
       ) : !md ? (
         logs.map((log) => (
@@ -51,12 +52,12 @@ function Payouts({ detail, inviterEmail }: { detail: OrderDetail; inviterEmail?:
               items={[
                 {
                   key: 'recipient',
-                  label: '受益人',
+                  label: tr('commission.recipient'),
                   children: <UserIdentity id={log.invite_user_id} email={log.invite_user_email} />,
                 },
-                { key: 'amount', label: '实发佣金', children: formatMoney(log.get_amount) },
-                { key: 'share', label: '分佣占比', children: percentage(log.get_amount, detail.commission_balance) },
-                { key: 'time', label: '发放时间', children: formatTime(log.created_at) },
+                { key: 'amount', label: tr('commission.paidCommission'), children: formatMoney(log.get_amount) },
+                { key: 'share', label: tr('commission.share'), children: percentage(log.get_amount, detail.commission_balance) },
+                { key: 'time', label: tr('commission.paidAt'), children: formatTime(log.created_at) },
               ]}
             />
           </div>
@@ -72,25 +73,25 @@ function Payouts({ detail, inviterEmail }: { detail: OrderDetail; inviterEmail?:
             scroll={{ x: 556 }}
             columns={[
               {
-                title: '受益人',
+                title: tr('commission.recipient'),
                 dataIndex: 'invite_user_id',
                 render: (_, log) => <UserIdentity id={log.invite_user_id} email={log.invite_user_email} />,
               },
               {
-                title: '分佣占比',
+                title: tr('commission.share'),
                 width: 100,
                 align: 'right',
                 render: (_, log) => percentage(log.get_amount, detail.commission_balance),
               },
               {
-                title: '实发佣金',
+                title: tr('commission.paidCommission'),
                 dataIndex: 'get_amount',
                 width: 104,
                 align: 'right',
                 render: (amount: number) => formatMoney(amount),
               },
               {
-                title: '发放时间',
+                title: tr('commission.paidAt'),
                 dataIndex: 'created_at',
                 width: 154,
                 render: (at: number) => <span className="order-page-times tabular-nums">{formatTime(at)}</span>,
@@ -119,7 +120,7 @@ export default function CommissionDetailDrawer({ order, onClose }: Props) {
 
   return (
     <Drawer
-      title="佣金发放明细"
+      title={tr('commission.commissionPayoutDetails')}
       open={!!order}
       onClose={onClose}
       size={720}
@@ -132,48 +133,48 @@ export default function CommissionDetailDrawer({ order, onClose }: Props) {
             <Alert
               type="error"
               showIcon
-              title="佣金发放明细加载失败"
-              action={<Button size="small" onClick={() => refetch()}>重试</Button>}
+              title={tr('commission.failedToLoadCommissionPayoutDetails')}
+              action={<Button size="small" onClick={() => refetch()}>{tr('common.retry')}</Button>}
             />
           ) : data && order && (
             <>
               <div className="order-page-hero">
                 <div className="order-page-hero-main">
-                  <span className="order-page-hero-label">订单号</span>
+                  <span className="order-page-hero-label">{tr('commission.orderNumber')}</span>
                   <Typography.Text className="order-page-hero-no mono" copyable>
                     {data.trade_no}
                   </Typography.Text>
                   <div className="order-page-hero-meta">
                     <CommissionStatusTag status={data.commission_status} />
-                    <span>创建于 {formatTime(data.created_at)}</span>
+                    <span>{tr('tickets.createdOn')} {formatTime(data.created_at)}</span>
                   </div>
                 </div>
                 <div className="order-page-hero-amount">
-                  <span className="order-page-hero-label">佣金金额</span>
+                  <span className="order-page-hero-label">{tr('commission.commissionAmount')}</span>
                   <span className="order-page-hero-value">{formatMoney(data.commission_balance)}</span>
                 </div>
               </div>
-              <FormSection title="发放明细" first>
+              <FormSection title={tr('commission.payoutDetails')} first>
                 <Payouts
                   detail={data}
                   inviterEmail={data.invite_user_id === order.invite_user_id ? order.invite_user_email : null}
                 />
               </FormSection>
 
-              <FormSection title="佣金计算">
+              <FormSection title={tr('commission.commissionCalculation')}>
                 <DetailList
                   items={[
-                    { key: 'amount', label: '订单金额', children: formatMoney(data.total_amount) },
-                    { key: 'commission', label: '佣金金额', children: formatMoney(data.commission_balance) },
-                    { key: 'rate', label: '佣金比例', children: percentage(data.commission_balance, data.total_amount) },
-                    { key: 'actual', label: '实发占比', children: data.actual_commission_balance == null
+                    { key: 'amount', label: tr('commission.orderAmount'), children: formatMoney(data.total_amount) },
+                    { key: 'commission', label: tr('commission.commissionAmount'), children: formatMoney(data.commission_balance) },
+                    { key: 'rate', label: tr('commission.commissionRate'), children: percentage(data.commission_balance, data.total_amount) },
+                    { key: 'actual', label: tr('commission.payoutRatio'), children: data.actual_commission_balance == null
                       ? '-' : percentage(data.actual_commission_balance, data.commission_balance) },
-                    { key: 'status', label: '订单状态', children: <OrderStatusTag status={data.status} /> },
-                    { key: 'paid', label: '支付时间', children: formatTime(data.paid_at) },
+                    { key: 'status', label: tr('commission.orderStatus'), children: <OrderStatusTag status={data.status} /> },
+                    { key: 'paid', label: tr('commission.paidOn'), children: formatTime(data.paid_at) },
                   ]}
                 />
                 <Typography.Text type="secondary">
-                  佣金比例按佣金金额与订单金额反算，可能有取整误差。实发占比和分佣占比均以佣金金额为基数。
+                  {tr('commission.inferredRateHint')}
                 </Typography.Text>
               </FormSection>
             </>

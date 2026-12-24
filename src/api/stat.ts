@@ -52,7 +52,17 @@ export interface StatOrderPoint {
 }
 
 export function fetchStatTrend() {
-  return call<StatOrderPoint[]>(ADMIN_ENDPOINTS.stat.getOrder)
+  // 统计接口以固定的中文名称标识系列，展示层始终使用稳定的字段名。
+  const series: Record<string, string> = {
+    收款金额: 'revenue',
+    收款笔数: 'payments',
+    注册人数: 'registrations',
+    '佣金金额(已发放)': 'commission',
+    '佣金笔数(已发放)': 'payouts',
+  }
+  return call<StatOrderPoint[]>(ADMIN_ENDPOINTS.stat.getOrder).then((rows) =>
+    rows.map((row) => ({ ...row, type: series[row.type] ?? row.type })),
+  )
 }
 
 /** 节点流量排行。total 已被后端换算成 **GB**。 */

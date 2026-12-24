@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { tr, useLanguage } from '@/i18n'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { useEffect, useState } from 'react'
 import { Button, Form, Input, Typography, message } from 'antd'
 import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import { ApiError } from '@/api/client'
@@ -12,15 +14,22 @@ interface LoginForm {
 }
 
 export default function Login() {
-  const { signIn } = useAuth()
+  const language = useLanguage()
   const [form] = Form.useForm<LoginForm>()
+  useEffect(() => {
+    document.title = tr('auth.signIn') + ' · ' + settings.title
+    // 只刷新已经显示的校验错误，保留登录信息和未校验字段。
+    const invalid = form.getFieldsError().filter(({ errors }) => errors.length)
+    if (invalid.length) void form.validateFields(invalid.map(({ name }) => name)).catch(() => {})
+  }, [form, language])
+  const { signIn } = useAuth()
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(values: LoginForm) {
     setSubmitting(true)
     try {
       await signIn(values.email, values.password)
-      message.success('登录成功')
+      message.success(tr('auth.signedIn'))
     } catch (error) {
       if (error instanceof NotAdminError) {
         // 客户端判定，不经过 axios 拦截器，这里必须自己提示
@@ -58,6 +67,7 @@ export default function Login() {
       }
     >
       <div className="login-panel">
+        <LanguageSwitcher />
         <div className="login-brand">
           {settings.logo ? (
             // no-referrer：logo 常放在外部图床，别让 Referer 把后台地址（secure_path）带过去
@@ -70,7 +80,7 @@ export default function Login() {
           <Typography.Title level={3} className="login-title">
             {settings.title}
           </Typography.Title>
-          <Typography.Text type="secondary">登录管理后台</Typography.Text>
+          <Typography.Text type="secondary">{tr('auth.signInToTheAdminPanel')}</Typography.Text>
         </div>
 
         <Form<LoginForm>
@@ -82,31 +92,31 @@ export default function Login() {
         >
           <Form.Item
             name="email"
-            label="邮箱"
+            label={tr('common.email')}
             rules={[
-              { required: true, message: '请输入邮箱' },
-              { type: 'email', message: '邮箱格式不正确' },
+              { required: true, message: tr('common.enterYourEmail') },
+              { type: 'email', message: tr('common.enterAValidEmailAddress') },
             ]}
           >
             <Input
               prefix={<UserOutlined className="login-input-icon" />}
-              placeholder="admin@example.com"
+              placeholder={tr('terms.adminEmailExample')}
               autoComplete="username"
             />
           </Form.Item>
 
           <Form.Item
             name="password"
-            label="密码"
+            label={tr('common.password')}
             rules={[
-              { required: true, message: '请输入密码' },
+              { required: true, message: tr('common.enterYourPassword') },
               // 后端 AuthLogin.php 要求至少 8 位，前端先挡一道省一次往返
-              { min: 8, message: '密码至少 8 位' },
+              { min: 8, message: tr('common.useAtLeast8Characters') },
             ]}
           >
             <Input.Password
               prefix={<LockOutlined className="login-input-icon" />}
-              placeholder="请输入密码"
+              placeholder={tr('common.enterYourPassword')}
               autoComplete="current-password"
             />
           </Form.Item>
@@ -118,11 +128,11 @@ export default function Login() {
             block
             className="login-submit"
           >
-            登录
+            {tr('auth.signIn')}
           </Button>
         </Form>
 
-        <div className="login-footer">v{settings.version}</div>
+        <div className="login-footer">{tr('common.version', { version: settings.version })}</div>
       </div>
     </div>
   )

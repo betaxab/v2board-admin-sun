@@ -1,3 +1,5 @@
+import { serverText } from '@/i18n/server'
+import { currentLanguage, localized, tr } from '@/i18n'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import {
@@ -56,7 +58,7 @@ import {
 } from '@/api/config'
 import { securePath } from '@/settings'
 import {
-  CONFIG_GROUPS,
+  getConfigGroups,
   DECLARED_FIELDS,
   FIELD_GROUP,
   JSON_FIELDS,
@@ -138,7 +140,7 @@ function splitRuns(fields: ConfigField[]): { switches: boolean; fields: ConfigFi
   return runs
 }
 
-const GROUP_SECTIONS = new Map(CONFIG_GROUPS.map((g) => [g.key, splitSections(g.fields)]))
+const getGroupSections = localized(() => new Map(getConfigGroups().map((g) => [g.key, splitSections(g.fields)])))
 
 /** label 旁的小标记。都是 variant="filled" 的小号 Tag，不会把 label 撑高 */
 function FieldLabel({ field }: { field: ConfigField }) {
@@ -147,27 +149,27 @@ function FieldLabel({ field }: { field: ConfigField }) {
       <span>{field.label}</span>
       {field.dangerous && (
         <Tag variant="filled" color="error" className="config-page-flag">
-          影响面大
+          {tr('settings.highImpact')}
         </Tag>
       )}
       {field.writeOnly && (
         <Tag variant="filled" color="warning" className="config-page-flag">
-          不回显
+          {tr('settings.writeOnly')}
         </Tag>
       )}
       {field.readonly && (
         <Tag variant="filled" className="config-page-flag">
-          只读
+          {tr('settings.readOnly')}
         </Tag>
       )}
     </span>
   )
 }
 
-const riskLabels = {
-  not_run: '尚未刷新', not_configured: '未配置订阅', success: '刷新成功',
-  partial_failure: '部分刷新失败', total_failure: '全部刷新失败',
-}
+const getRiskLabels = localized(() => ({
+  not_run: tr('settings.notRefreshedYet'), not_configured: tr('settings.noSubscriptionConfigured'), success: tr('settings.refreshSuccessful'),
+  partial_failure: tr('settings.someRefreshesFailed'), total_failure: tr('settings.allRefreshesFailed'),
+}))
 
 function RefreshStatus({ title, status }: { title: string; status?: RiskStatus }) {
   if (!status) return null
@@ -177,14 +179,20 @@ function RefreshStatus({ title, status }: { title: string; status?: RiskStatus }
       className="config-page-group-alert"
       type={failed ? 'warning' : status.enabled && status.outcome === 'success' ? 'success' : 'info'}
       showIcon
-      title={title + ' · ' + (status.enabled ? riskLabels[status.outcome] : '已关闭')}
+      title={title + ' · ' + (status.enabled ? getRiskLabels()[status.outcome] : tr('tickets.closed'))}
       description={status.enabled && (
         <>
-          {status.completed_at && new Date(status.completed_at * 1000).toLocaleString() + ' · '}
-          已刷新 {status.refreshed_count}/{status.source_count} 个来源，失败 {status.failed_count}，
-          沿用快照 {status.retained_count}，有效规则 {status.rule_count}，无效行 {status.invalid_line_count}
+          {status.completed_at && new Date(status.completed_at * 1000).toLocaleString(currentLanguage()) + ' · '}
+          {tr('settings.refreshSummary', {
+            refreshed: status.refreshed_count,
+            sources: status.source_count,
+            failed: status.failed_count,
+            retained: status.retained_count,
+            valid: status.rule_count,
+            invalid: status.invalid_line_count,
+          })}
           {status.failed_sources.map(({ source, error }, i) => (
-            <div key={i} style={{ overflowWrap: 'anywhere' }}>{source} · {error}</div>
+            <div key={i} style={{ overflowWrap: 'anywhere' }}>{source} · {serverText(error)}</div>
           ))}
         </>
       )}
@@ -198,7 +206,7 @@ export default function ConfigPage() {
   const [saving, setSaving] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   /** 受控的标签页：校验失败时要切到出错字段所在的那一页 */
-  const [activeTab, setActiveTab] = useState(CONFIG_GROUPS[0]?.key ?? '')
+  const [activeTab, setActiveTab] = useState(getConfigGroups()[0]?.key ?? '')
   /**
    * 表单是否已经用 config/fetch 的结果回填过。
    * 没回填时表单里全是 undefined，以前的 buildPayload 会把所有开关写成 0、
@@ -353,12 +361,12 @@ export default function ConfigPage() {
     // 必须说清楚，否则管理员会以为同一次改的安全开关已经生效了。
     if (byField.size > 0) {
       message.error(
-        `后端校验未通过（${byField.size} 个字段），本次所有改动都没有写入，请按字段提示修改后重新保存`,
+        tr('settings.invalidFields', { total: byField.size }),
       )
-      if (orphan.length > 0) message.error(orphan.join('；'))
+      if (orphan.length > 0) message.error(orphan.join(tr('common.sentenceSeparator')))
     } else {
       message.error(
-        `后端校验未通过，本次所有改动都没有写入：${orphan.join('；') || error.message}`,
+        tr('settings.validationFailed', { message: orphan.join(tr('common.sentenceSeparator')) || error.message }),
       )
     }
   }
@@ -391,7 +399,7 @@ export default function ConfigPage() {
             style={{ width: '100%' }}
             disabled={field.readonly}
             options={optionsFor(field)}
-            placeholder={field.placeholder ?? '未设置'}
+            placeholder={field.placeholder ?? tr('common.notSet')}
           />
         )
       case 'password':
@@ -409,7 +417,7 @@ export default function ConfigPage() {
             style={{ width: '100%' }}
             disabled={field.readonly}
             tokenSeparators={[',', ' ']}
-            placeholder={field.placeholder ?? '输入后回车添加'}
+            placeholder={field.placeholder ?? tr('settings.typeAndPressEnterToAdd')}
             notFoundContent={null}
           />
         )
@@ -496,7 +504,7 @@ export default function ConfigPage() {
     if (!section.title) return <div key={index}>{rows}</div>
     return (
       <FormSection
-        key={section.title}
+        key={index}
         title={section.title}
         description={section.description}
         extra={sectionAction(section)}
@@ -511,7 +519,7 @@ export default function ConfigPage() {
   function sectionAction(section: Section): ReactNode {
     if (section.fields.some((f) => f.name === 'telegram_bot_token')) {
       return (
-        <Tooltip title="用下方填写的 Bot Token（不必先保存）向 Telegram 注册 Webhook">
+        <Tooltip title={tr('settings.registerTheWebhookWithTelegramUsing')}>
           <Button
             size="small"
             icon={<ApiOutlined />}
@@ -519,19 +527,19 @@ export default function ConfigPage() {
             onClick={async () => {
               const token = form.getFieldValue('telegram_bot_token')
               if (!token) {
-                message.warning('请先填写 Bot Token')
+                message.warning(tr('settings.enterTheBotTokenFirst'))
                 return
               }
               setSettingWebhook(true)
               try {
                 await setTelegramWebhook(token)
-                message.success('Webhook 已设置')
+                message.success(tr('settings.webhookConfigured'))
               } finally {
                 setSettingWebhook(false)
               }
             }}
           >
-            设置 Webhook
+            {tr('settings.setWebhook')}
           </Button>
         </Tooltip>
       )
@@ -543,7 +551,7 @@ export default function ConfigPage() {
   function groupAction(key: string): ReactNode {
     if (key === 'email') {
       return (
-        <Tooltip title="使用已保存并生效的 SMTP 配置发送；刚改的配置要先保存生效">
+        <Tooltip title={tr('settings.usesTheSavedSmtpSettingsSave')}>
           <Button
             icon={<SendOutlined />}
             loading={testingMail}
@@ -552,14 +560,14 @@ export default function ConfigPage() {
               try {
                 await testSendMail()
                 message.success(
-                  '测试邮件已发送到当前管理员邮箱，请查收（失败原因会在响应的 log 字段里）',
+                  tr('settings.testEmailSentToTheCurrent'),
                 )
               } finally {
                 setTestingMail(false)
               }
             }}
           >
-            发送测试邮件
+            {tr('settings.sendTestEmail')}
           </Button>
         </Tooltip>
       )
@@ -569,7 +577,7 @@ export default function ConfigPage() {
 
   function buildPayload(values: Values): Values {
     const payload: Values = {}
-    for (const group of CONFIG_GROUPS) {
+    for (const group of getConfigGroups()) {
       for (const field of group.fields) {
         if (field.readonly) continue
         // 邮箱开关与地址需一起校验。未改动的风控设置不触发后端刷新或清理。
@@ -620,7 +628,7 @@ export default function ConfigPage() {
     try {
       payload = buildPayload(values)
     } catch {
-      message.error('充值赠送阶梯不是合法的 JSON')
+      message.error(tr('settings.invalidJsonForTopUpBonuses'))
       return
     }
 
@@ -643,22 +651,22 @@ export default function ConfigPage() {
       if (!securePathChanged) qc.invalidateQueries({ queryKey: ['config'] })
       if (securePathChanged) {
         Modal.warning({
-          title: '后台路径已更改',
-          content: `新的后台入口是 /${newSecurePath} ，当前地址已失效。请重新访问新地址并重新登录。`,
-          okText: '前往新地址',
+          title: tr('settings.adminPathChanged'),
+          content: tr('settings.theOldAddressNoLongerWorks', { path: newSecurePath }),
+          okText: tr('settings.goToNewAddress'),
           onOk: () => {
             window.location.assign(`/${newSecurePath}`)
           },
         })
       } else {
-        if (failed) message.warning('配置已保存，风控订阅存在刷新失败，请查看风控页')
-        else message.success('配置已保存')
+        if (failed) message.warning(tr('settings.blocklistPartialFailure'))
+        else message.success(tr('settings.settingsSaved'))
       }
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
         showSaveFieldErrors(error)
-      } else if (error instanceof ApiError && error.status === 500 && error.message === '修改失败') {
-        message.error('配置文件写入失败，请检查文件权限')
+      } else if (error instanceof ApiError && error.status === 500 && error.messageKey === 'backend.updateFailed') {
+        message.error(tr('settings.couldNotWriteSettingsCheckFile'))
       } else if (!(error instanceof ApiError) || !error.status || error.status >= 500) {
         // 文件写入后刷新缓存或重新加载进程仍可能失败，不自动重试。
         setUncertain(true)
@@ -681,18 +689,18 @@ export default function ConfigPage() {
       if (first) focusField(first)
       message.error(
         names.size > 0
-          ? `有 ${names.size} 个字段未通过校验，请按提示修改后再保存`
-          : '表单校验失败，请检查后再保存',
+          ? tr('common.validationFailedForFieldsFixThem', { total: names.size })
+          : tr('settings.checkTheFormBeforeSaving'),
       )
       return
     }
 
     Modal.confirm({
-      title: '保存系统配置？',
+      title: tr('settings.saveSystemSettings'),
       icon: <ExclamationCircleFilled />,
-      content: '保存将更新站点配置和配置缓存。启用风控或更改订阅地址时，系统会同步刷新对应的黑名单。',
-      okText: '确认保存',
-      cancelText: '取消',
+      content: tr('settings.saveWarning'),
+      okText: tr('common.confirmSave'),
+      cancelText: tr('common.cancel'),
       onOk: doSave,
     })
   }
@@ -700,9 +708,9 @@ export default function ConfigPage() {
   if (uncertain) {
     return (
       <Card>
-        <Result status="warning" title="无法确认配置是否生效"
-          subTitle="配置文件可能已写入。请先重新读取配置并核对服务器日志，避免重复提交。"
-          extra={<Button type="primary" onClick={() => window.location.reload()}>重新读取</Button>} />
+        <Result status="warning" title={tr('settings.couldNotConfirmWhetherSettingsTook')}
+          subTitle={tr('settings.theFileMayAlreadyHaveBeen')}
+          extra={<Button type="primary" onClick={() => window.location.reload()}>{tr('common.reload')}</Button>} />
       </Card>
     )
   }
@@ -714,27 +722,27 @@ export default function ConfigPage() {
     status = (
       <span className="config-page-savebar-state is-error">
         <CloseCircleFilled />
-        读取失败，已禁止保存
+        {tr('settings.loadFailedWarning')}
       </span>
     )
   } else if (!populated) {
-    status = <span className="config-page-savebar-state">正在读取线上配置…</span>
+    status = <span className="config-page-savebar-state">{tr('settings.loadingCurrentSettings')}</span>
   } else if (errorGroups.size > 0) {
     status = (
       <span className="config-page-savebar-state is-error">
         <CloseCircleFilled />
-        <span className="tabular-nums">{errorGroups.size}</span> 个分组有字段未通过校验
+        <span className="tabular-nums">{errorGroups.size}</span> {tr('settings.groupsHaveErrors')}
       </span>
     )
   } else if (dirty.size > 0) {
     status = (
       <span className="config-page-savebar-state is-dirty">
         <span className="config-page-dot" />
-        <span className="tabular-nums">{dirty.size}</span> 项修改未保存
+        <span className="tabular-nums">{dirty.size}</span> {tr('settings.unsavedChanges')}
       </span>
     )
   } else {
-    status = <span className="config-page-savebar-state">没有未保存的修改</span>
+    status = <span className="config-page-savebar-state">{tr('settings.noUnsavedChanges')}</span>
   }
 
   const saveBar = (
@@ -742,19 +750,19 @@ export default function ConfigPage() {
       <div className="config-page-savebar-status">
         {status}
         <span className="config-page-savebar-hint">
-          保存会应用所有分组的修改
+          {tr('settings.savingAppliesChangesAcrossAllGroups')}
         </span>
       </div>
       <Space size={8} className="config-page-savebar-actions">
-        <Tooltip title={narrow ? '重新读取' : undefined}>
+        <Tooltip title={narrow ? tr('common.reload') : undefined}>
           {/* 保存栏在 <Form disabled={!populated}> 里，显式 disabled={false}：首次读取失败时恰恰要靠它重试 */}
           <Button
             icon={<ReloadOutlined />}
             onClick={reload}
-            aria-label="重新读取"
+            aria-label={tr('common.reload')}
             disabled={false}
           >
-            {narrow ? null : '重新读取'}
+            {narrow ? null : tr('common.reload')}
           </Button>
         </Tooltip>
         <Button
@@ -764,7 +772,7 @@ export default function ConfigPage() {
           disabled={!canSave}
           onClick={confirmSave}
         >
-          保存
+          {tr('common.save')}
         </Button>
       </Space>
     </div>
@@ -773,23 +781,23 @@ export default function ConfigPage() {
   return (
     <Spin
       spinning={configQuery.isFetching || saving}
-      description={saving ? '正在保存配置…' : undefined}
+      description={saving ? tr('settings.savingSettings') : undefined}
     >
       <Flex vertical gap={16} className="config-page">
         {configQuery.isError && (
           <Alert
             type="error"
             showIcon
-            title="读取系统配置失败，已禁止保存"
+            title={tr('settings.couldNotLoadSystemSettingsSaving')}
             description={
-              `${configQuery.error.message}。` +
+              configQuery.error.message + tr('common.endSentence') +
               (populated
-                ? '表单里可能不是线上的最新值，请重新读取成功后再保存。'
-                : '表单里没有线上的当前值，此时保存会把所有开关写成关闭、清空充值赠送阶梯。请重新读取成功后再修改。')
+                ? tr('settings.thisFormMayBeOutdatedReload')
+                : tr('settings.currentSettingsAreUnavailableSavingNow'))
             }
             action={
               <Button size="small" icon={<ReloadOutlined />} onClick={reload}>
-                重新读取
+                {tr('common.reload')}
               </Button>
             }
           />
@@ -799,12 +807,11 @@ export default function ConfigPage() {
           <Alert
             type="info"
             showIcon
-            title={`后端还返回了 ${undeclared.length} 个本页未收录的字段`}
+            title={tr('settings.unknownFields', { total: undeclared.length })}
             description={
               <>
                 <div className="config-page-alert-text">
-                  这些字段在 config/fetch 里出现，但本页 schema 未声明 -
-                  它们要么是只读派生值，要么是新增字段。保存时不会被改动。
+                  {tr('settings.readOnlyFieldsHint')}
                 </div>
                 <Space size={4} wrap>
                   {undeclared.map((k) => (
@@ -846,7 +853,7 @@ export default function ConfigPage() {
             tabPlacement={compact ? 'top' : 'start'}
             activeKey={activeTab}
             onChange={setActiveTab}
-            items={CONFIG_GROUPS.map((group) => ({
+            items={getConfigGroups().map((group) => ({
               key: group.key,
               label: (
                 <span className="config-page-tab">
@@ -855,10 +862,10 @@ export default function ConfigPage() {
                   </span>
                   <span className="config-page-tab-text">{group.title}</span>
                   {errorGroups.has(group.key) ? (
-                    <span className="config-page-dot is-error" title="有字段未通过校验" />
+                    <span className="config-page-dot is-error" title={tr('settings.someFieldsAreInvalid')} />
                   ) : (
                     dirtyGroups.has(group.key) && (
-                      <span className="config-page-dot" title="有未保存的修改" />
+                      <span className="config-page-dot" title={tr('settings.unsavedChangesLabel')} />
                     )
                   )}
                 </span>
@@ -895,11 +902,11 @@ export default function ConfigPage() {
                     )}
                     {group.key === 'risk' && (
                       <>
-                        <RefreshStatus title="IP 黑名单" status={config?.risk?.ip_risk_refresh_status} />
-                        <RefreshStatus title="邮箱黑名单" status={config?.risk?.email_risk_refresh_status} />
+                        <RefreshStatus title={tr('settings.ipBlocklist')} status={config?.risk?.ip_risk_refresh_status} />
+                        <RefreshStatus title={tr('settings.emailBlocklist')} status={config?.risk?.email_risk_refresh_status} />
                       </>
                     )}
-                    {(GROUP_SECTIONS.get(group.key) ?? []).map(renderSection)}
+                    {(getGroupSections().get(group.key) ?? []).map(renderSection)}
                   </Card>
                   {/* 保存栏只挂在当前分组下面：紧跟卡片，字段少的分组也不会隔着导航的高度 */}
                   {group.key === activeTab && saveBar}

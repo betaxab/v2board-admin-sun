@@ -1,6 +1,7 @@
+import { currentLanguage, tr } from '@/i18n'
 import type { ReactNode } from 'react'
 import type { ServerGroup } from '@/api/server'
-import { verificationOptions } from './verification'
+import { getVerificationOptions } from './verification'
 import { Progress, Tag, Tooltip, Typography } from 'antd'
 import type { ProColumns } from '@ant-design/pro-components/table'
 import type { AdminUser } from '@/api/user'
@@ -40,24 +41,24 @@ function Empty({ children = '-' }: { children?: ReactNode }) {
 /** 订阅列的第二行：到期时间（null / 0 两种「无到期」语义见 formatExpire） */
 function ExpireLine({ expiredAt }: { expiredAt: number | null | undefined }) {
   if (expiredAt === null || expiredAt === undefined) {
-    return <span className="user-page-sub is-success">长期有效</span>
+    return <span className="user-page-sub is-success">{tr('common.noExpiry')}</span>
   }
   if (expiredAt === 0) {
-    return <span className="user-page-sub">未订阅</span>
+    return <span className="user-page-sub">{tr('common.noSubscription')}</span>
   }
   if (isExpired(expiredAt)) {
     return (
-      <Tooltip title="已过期">
-        <span className="user-page-sub is-danger">过期 {formatTime(expiredAt)}</span>
+      <Tooltip title={tr('common.expired')}>
+        <span className="user-page-sub is-danger">{tr('users.expired')} {formatTime(expiredAt)}</span>
       </Tooltip>
     )
   }
   const daysLeft = Math.ceil((expiredAt * 1000 - Date.now()) / 86400000)
   const soon = daysLeft <= EXPIRE_SOON_DAYS
   return (
-    <Tooltip title={`还剩 ${daysLeft} 天`}>
+    <Tooltip title={tr('users.daysRemaining', { total: daysLeft })}>
       <span className={`user-page-sub${soon ? ' is-warning' : ''}`}>
-        到期 {formatTime(expiredAt)}
+        {tr('users.expiresLabel')} {formatTime(expiredAt)}
       </span>
     </Tooltip>
   )
@@ -71,9 +72,10 @@ export function buildUserColumns({
   groups?: ServerGroup[]
   pin?: boolean
 } = {}): ProColumns<AdminUser>[] {
+  const english = currentLanguage() === 'en'
   return [
     {
-      title: 'ID',
+      title: tr('terms.id'),
       key: 'id',
       dataIndex: 'id',
       width: 68,
@@ -82,7 +84,7 @@ export function buildUserColumns({
       render: (_, row) => <span className="user-page-id">{row.id}</span>,
     },
     {
-      title: '邮箱',
+      title: tr('common.email'),
       key: 'email',
       dataIndex: 'email',
       width: 204,
@@ -94,7 +96,7 @@ export function buildUserColumns({
           <div className="user-page-cell">
             <Typography.Text
               className="user-page-email"
-              copyable={{ text: row.email, tooltips: ['复制邮箱', '已复制'] }}
+              copyable={{ text: row.email, tooltips: [tr('orders.copyEmail'), tr('common.copied')] }}
               ellipsis={{ tooltip: row.email }}
             >
               {row.email}
@@ -104,12 +106,12 @@ export function buildUserColumns({
               <div className="user-page-line">
                 {isAdmin && (
                   <Tag variant="filled" color="processing" className="user-page-tag">
-                    管理员
+                    {tr('layout.administrator')}
                   </Tag>
                 )}
                 {isStaff && (
                   <Tag variant="filled" color="purple" className="user-page-tag">
-                    员工
+                    {tr('users.staff')}
                   </Tag>
                 )}
                 {row.remarks && (
@@ -127,34 +129,34 @@ export function buildUserColumns({
       },
     },
     {
-      title: '状态',
+      title: tr('common.status'),
       key: 'banned',
       dataIndex: 'banned',
       width: 76,
       render: (_, row) =>
         row.banned === 1 ? (
           <Tag variant="filled" color="error">
-            已封禁
+            {tr('users.banned')}
           </Tag>
         ) : (
           <Tag variant="filled" color="success">
-            正常
+            {tr('common.normal')}
           </Tag>
         ),
     },
     {
-      title: '验证状态',
+      title: tr('users.verificationStatus'),
       key: 'verification_status',
       dataIndex: 'verification_status',
       sorter: true,
-      width: 96,
+      width: english ? 132 : 96,
       render: (_, row) => {
-        const status = verificationOptions.find((o) => o.value === row.verification_status)
+        const status = getVerificationOptions().find((o) => o.value === row.verification_status)
         return status ? <Tag color={status.color}>{status.label}</Tag> : '-'
       },
     },
     {
-      title: '权限组',
+      title: tr('common.accessGroup'),
       key: 'group_id',
       dataIndex: 'group_id',
       sorter: true,
@@ -164,7 +166,7 @@ export function buildUserColumns({
     },
     {
       // 套餐 + 到期时间合成一列；排序仍按到期时间（dataIndex 就是后端的 sort 字段）
-      title: '订阅 / 到期',
+      title: tr('users.planExpiry'),
       key: 'expired_at',
       dataIndex: 'expired_at',
       // 172：「过期 2026-09-22 21:13」这一行在 1280 宽（不拉伸）时也不被截断
@@ -172,7 +174,7 @@ export function buildUserColumns({
       sorter: true,
       render: (_, row) => {
         // 全新用户：没套餐也没到期时间，一行「无订阅」就够了
-        if (!row.plan_name && row.expired_at === 0) return <Empty>无订阅</Empty>
+        if (!row.plan_name && row.expired_at === 0) return <Empty>{tr('users.noActivePlan')}</Empty>
         return (
           <div className="user-page-cell">
             {row.plan_name ? (
@@ -180,7 +182,7 @@ export function buildUserColumns({
                 {row.plan_name}
               </Typography.Text>
             ) : (
-              <Empty>无套餐</Empty>
+              <Empty>{tr('users.noPlan')}</Empty>
             )}
             <ExpireLine expiredAt={row.expired_at} />
           </div>
@@ -188,7 +190,7 @@ export function buildUserColumns({
       },
     },
     {
-      title: '流量',
+      title: tr('promo.traffic'),
       key: 'total_used',
       dataIndex: 'total_used',
       width: 148,
@@ -200,7 +202,7 @@ export function buildUserColumns({
           return (
             <div className="user-page-cell">
               <span className="user-page-traffic-text">{formatBytes(row.total_used)}</span>
-              <span className="user-page-sub">未设配额</span>
+              <span className="user-page-sub">{tr('users.noQuotaSet')}</span>
             </div>
           )
         }
@@ -213,9 +215,9 @@ export function buildUserColumns({
           <Tooltip
             title={
               <div className="tabular-nums">
-                <div>已用 {percent}%</div>
-                <div>上行 {formatBytes(row.u)}</div>
-                <div>下行 {formatBytes(row.d)}</div>
+                <div>{tr('users.used')} {percent}%</div>
+                <div>{tr('common.upload')} {formatBytes(row.u)}</div>
+                <div>{tr('common.download')} {formatBytes(row.d)}</div>
               </div>
             }
           >
@@ -241,10 +243,10 @@ export function buildUserColumns({
       },
     },
     {
-      title: '设备',
+      title: tr('users.devices'),
       key: 'alive_ip',
       dataIndex: 'alive_ip',
-      width: 68,
+      width: english ? 98 : 68,
       render: (_, row) => {
         const limit = row.device_limit
         const label = (
@@ -256,7 +258,10 @@ export function buildUserColumns({
         const tip = (
           <>
             <div>
-              在线 {row.alive_ip} 台，{limit ? `上限 ${limit} 台` : '不限设备数'}
+              {tr('users.onlineDevices', {
+                online: row.alive_ip,
+                limit: limit ? tr('users.limitDevices', { total: limit }) : tr('users.unlimitedDevices'),
+              })}
             </div>
             {row.ips && <div className="mono">{row.ips}</div>}
           </>
@@ -266,22 +271,22 @@ export function buildUserColumns({
     },
     {
       // 余额 + 佣金合成一列（见文件头的宽度预算），两行右对齐
-      title: '余额 / 佣金',
+      title: tr('users.balanceCommission'),
       key: 'balance',
       dataIndex: 'balance',
-      width: 108,
+      width: english ? 158 : 108,
       align: 'right',
       render: (_, row) => (
         <div className="user-page-cell user-page-money">
           <span className={row.balance ? undefined : 'muted'}>{formatMoney(row.balance)}</span>
           <span className={`user-page-sub${row.commission_balance ? ' is-active' : ''}`}>
-            佣金 {formatMoney(row.commission_balance)}
+            {tr('orders.commission')} {formatMoney(row.commission_balance)}
           </span>
         </div>
       ),
     },
     {
-      title: '最后登录',
+      title: tr('users.lastSignIn'),
       key: 'last_login_at',
       dataIndex: 'last_login_at',
       width: 160,
@@ -292,10 +297,10 @@ export function buildUserColumns({
             {formatTime(row.last_login_at)}
             <span className="user-page-sub mono">{row.last_login_ip || '-'}</span>
           </div>
-        ) : <Empty>从未登录</Empty>,
+        ) : <Empty>{tr('users.neverSignedIn')}</Empty>,
     },
     {
-      title: '注册时间',
+      title: tr('users.registered'),
       key: 'created_at',
       dataIndex: 'created_at',
       width: 160,

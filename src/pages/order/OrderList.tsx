@@ -1,3 +1,4 @@
+import { currentLanguage, tr } from '@/i18n'
 import { useRef, useState } from 'react'
 import type { ActionType, ProColumns } from '@ant-design/pro-components/table'
 import { Button, Modal, Typography, message } from 'antd'
@@ -6,25 +7,25 @@ import { useResponsiveColumns } from '@/components/useResponsiveColumns'
 import {
   cancelOrder,
   markOrderPaid,
-  ORDER_PERIODS,
-  ORDER_TYPE,
+  getOrderPeriods,
+  getOrderType,
   isTrafficRecord,
   type AdminOrder,
 } from '@/api/order'
 import RowActions from '@/components/RowActions'
 import { formatMoney, formatTime } from '@/lib/format'
 import OrderAssignModal from './OrderAssignModal'
-import OrderTable, { tradeNoColumn, UserIdentity } from './OrderTable'
+import OrderTable, { getTradeNoColumn, UserIdentity } from './OrderTable'
 import OrderDetailDrawer, { OrderStatusTag } from './OrderDetailDrawer'
 
 /** 确认框正文第一行的订单号。放在标题里会把 26 位的订单号连同标题一起折成两三行 */
 function ConfirmTradeNo({ tradeNo }: { tradeNo: string }) {
   return (
     <div className="order-page-confirm-no">
-      <span className="order-page-confirm-no-label">订单号</span>
+      <span className="order-page-confirm-no-label">{tr('commission.orderNumber')}</span>
       <Typography.Text
         className="mono"
-        copyable={{ text: tradeNo, tooltips: ['复制订单号', '已复制'] }}
+        copyable={{ text: tradeNo, tooltips: [tr('orders.copyOrderNumber'), tr('common.copied')] }}
       >
         {tradeNo}
       </Typography.Text>
@@ -42,27 +43,26 @@ export default function OrderList() {
 
   function confirmPaid(row: AdminOrder) {
     Modal.confirm({
-      title: '将这张订单标记为已支付？',
+      title: tr('orders.markThisOrderAsPaid'),
       content: (
         <>
           <ConfirmTradeNo tradeNo={row.trade_no} />
           <p>
-            这会按<strong>真实付款</strong>处理这张订单：立即为用户开通订阅、
-            计入统计、并按规则派发邀请佣金。回调号会记为 manual_operation。
+            {tr('orders.paymentWarningPrefix')}<strong>{tr('orders.realPayment')}</strong>{tr('orders.activateWarning')}
           </p>
           <p style={{ marginBottom: 0 }}>
-            应付金额 {formatMoney(row.total_amount)}
-            {row.balance_amount ? `（另有余额抵扣 ${formatMoney(row.balance_amount)}）` : ''}
+            {tr('orders.amountDue')} {formatMoney(row.total_amount)}
+            {row.balance_amount ? tr('orders.plusFromTheAccountBalance', { amount: formatMoney(row.balance_amount) }) : ''}
           </p>
         </>
       ),
-      okText: '确认标记为已支付',
+      okText: tr('orders.confirmPayment'),
       // 会立即开通订阅并派佣：默认焦点放在取消上，误按回车不会直接生效
       focusable: { autoFocusButton: 'cancel' },
       width: 520,
       onOk: async () => {
         await markOrderPaid(row.trade_no)
-        message.success('已标记为支付')
+        message.success(tr('orders.markedAsPaid'))
         reload()
       },
     })
@@ -70,26 +70,26 @@ export default function OrderList() {
 
   function confirmCancel(row: AdminOrder) {
     Modal.confirm({
-      title: '取消这张订单？',
+      title: tr('orders.cancelThisOrder'),
       content: (
         <>
           <ConfirmTradeNo tradeNo={row.trade_no} />
           <p style={{ marginBottom: 0 }}>
             {row.balance_amount
-              ? `该订单用余额抵扣了 ${formatMoney(row.balance_amount)}，取消后会退回用户余额。`
-              : '取消后订单不可再支付，用户需重新下单。'}
+              ? tr('orders.thePaidFromTheAccountBalance', { amount: formatMoney(row.balance_amount) })
+              : tr('orders.thisOrderCannotBePaidAfter')}
           </p>
         </>
       ),
-      okText: '确认取消',
+      okText: tr('orders.confirmCancellation'),
       // 「取消」和「确认取消」并排容易看混，关闭按钮叫「返回」；焦点默认也放在它上面
-      cancelText: '返回',
+      cancelText: tr('common.back'),
       focusable: { autoFocusButton: 'cancel' },
       okButtonProps: { danger: true },
       width: 520,
       onOk: async () => {
         await cancelOrder(row.trade_no)
-        message.success('订单已取消')
+        message.success(tr('orders.orderCancelled'))
         reload()
       },
     })
@@ -97,21 +97,21 @@ export default function OrderList() {
 
   const columns: ProColumns<AdminOrder>[] = [
     {
-      title: 'ID',
+      title: tr('terms.id'),
       dataIndex: 'id',
       width: 74,
       render: (_, row) => <span className="tabular-nums">{row.id}</span>,
     },
-    tradeNoColumn,
+    getTradeNoColumn(),
     // 套餐和邮箱平分其余空间，避免宽屏下订单号占用过多宽度。
     {
-      title: '套餐 / 类型',
+      title: tr('orders.planType'),
       dataIndex: 'plan_name',
       render: (_, row) => {
-        const plan = row.plan_name ?? (row.type === 9 ? '余额充值' : '-')
-        const type = ORDER_TYPE[row.type as keyof typeof ORDER_TYPE] ?? row.type
+        const plan = row.plan_name ?? (row.type === 9 ? tr('orders.balanceTopUp') : '-')
+        const type = getOrderType()[row.type] ?? row.type
         const period =
-          ORDER_PERIODS[row.period as keyof typeof ORDER_PERIODS] ?? row.period
+          getOrderPeriods()[row.period as keyof ReturnType<typeof getOrderPeriods>] ?? row.period
         return (
           <div className="order-page-stack">
             <span title={plan}>{plan}</span>
@@ -124,12 +124,12 @@ export default function OrderList() {
       },
     },
     {
-      title: '用户',
+      title: tr('common.user'),
       dataIndex: 'user_id',
       render: (_, row) => <UserIdentity id={row.user_id} email={row.user_email} />,
     },
     {
-      title: '金额',
+      title: tr('common.amount'),
       dataIndex: 'total_amount',
       width: 128,
       align: 'right',
@@ -139,31 +139,31 @@ export default function OrderList() {
           {/* 把抵扣/折扣拆开显示，否则「应付 0 元」看起来像 bug */}
           {row.balance_amount ? (
             <span className="order-page-sub">
-              余额抵扣 {formatMoney(row.balance_amount)}
+              {tr('orders.balanceApplied')} {formatMoney(row.balance_amount)}
             </span>
           ) : null}
           {row.discount_amount ? (
             <span className="order-page-sub">
-              优惠 {formatMoney(row.discount_amount)}
+              {tr('orders.discount')} {formatMoney(row.discount_amount)}
             </span>
           ) : null}
           {row.surplus_amount ? (
             <span className="order-page-sub">
-              折抵 {formatMoney(row.surplus_amount)}
+              {tr('orders.credit')} {formatMoney(row.surplus_amount)}
             </span>
           ) : null}
         </div>
       ),
     },
     {
-      title: '状态',
+      title: tr('common.status'),
       dataIndex: 'status',
-      width: '8.5%',
+      width: currentLanguage() === 'en' ? 150 : '8.5%',
       align: 'center',
       render: (_, row) => <OrderStatusTag status={row.status} />,
     },
     {
-      title: '创建 / 更新时间',
+      title: tr('orders.createdUpdated'),
       dataIndex: 'created_at',
       width: '14%',
       render: (_, row) => (
@@ -174,24 +174,24 @@ export default function OrderList() {
       ),
     },
     {
-      title: '操作',
+      title: tr('common.actions'),
       key: 'option',
       valueType: 'option',
-      width: 112,
+      width: currentLanguage() === 'en' ? 140 : 112,
       render: (_, row) => (
         <RowActions
           inline={1}
           actions={[
-            { key: 'detail', label: '详情', icon: <EyeOutlined />, onClick: () => setDetail(row) },
+            { key: 'detail', label: tr('common.details'), icon: <EyeOutlined />, onClick: () => setDetail(row) },
             row.status === 0 && {
               key: 'paid',
-              label: '标记支付',
+              label: tr('orders.markAsPaid'),
               icon: <CheckCircleOutlined />,
               onClick: () => confirmPaid(row),
             },
             row.status === 0 && {
               key: 'cancel',
-              label: '取消订单',
+              label: tr('orders.cancelOrder'),
               icon: <CloseCircleOutlined />,
               danger: true,
               onClick: () => confirmCancel(row),
@@ -210,7 +210,7 @@ export default function OrderList() {
         columnsState={columnsState}
         toolbar={
           <Button key="assign" type="primary" icon={<PlusOutlined />} onClick={() => setAssignOpen(true)}>
-            手动开单
+            {tr('orders.manualOrder')}
           </Button>
         }
       />

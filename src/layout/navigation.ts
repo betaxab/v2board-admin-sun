@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 /**
  * 侧边栏导航结构。
  *
@@ -24,33 +25,33 @@ export interface NavItem {
   done: boolean
 }
 
-export const NAV_GROUPS = [
-  { key: 'overview', label: '概览' },
-  { key: 'business', label: '用户与订单' },
-  { key: 'commerce', label: '商品与营销' },
-  { key: 'content', label: '内容' },
-  { key: 'infra', label: '节点' },
-  { key: 'system', label: '系统' },
-] as const
+export const getNavGroups = localized(() => [
+  { key: 'overview', label: tr('navigation.overview') },
+  { key: 'business', label: tr('navigation.usersOrders') },
+  { key: 'commerce', label: tr('navigation.productsPromotions') },
+  { key: 'content', label: tr('navigation.content') },
+  { key: 'infra', label: tr('navigation.nodes') },
+  { key: 'system', label: tr('navigation.system') },
+] as const)
 
-export type NavGroupKey = (typeof NAV_GROUPS)[number]['key']
+export type NavGroupKey = (ReturnType<typeof getNavGroups>)[number]['key']
 
-export const NAV_ITEMS: readonly NavItem[] = [
-  { key: '/', label: '仪表盘', icon: 'dashboard', group: 'overview', description: '收入、用户与流量概况', phase: 5, done: true },
-  { key: '/stat', label: '统计报表', icon: 'bar-chart', group: 'overview', description: '收入、用户与流量概况', phase: 5, done: true },
-  { key: '/node-traffic', label: '节点流量记录', icon: 'bar-chart', group: 'overview', description: '按上报节点和用户查询每日流量', phase: 5, done: true },
-  { key: '/user', label: '用户管理', icon: 'team', group: 'business', description: '查询、编辑与批量管理用户', phase: 1, done: true },
-  { key: '/order', label: '订单管理', icon: 'shopping', group: 'business', description: '订单查询与手动开通', phase: 2, done: true },
-  { key: '/commission', label: '佣金记录', icon: 'wallet', group: 'business', description: '邀请佣金、发放状态与审核', phase: 2, done: true },
-  { key: '/ticket', label: '工单管理', icon: 'message', group: 'business', description: '回复与关闭用户工单', phase: 7, done: true },
-  { key: '/plan', label: '套餐管理', icon: 'appstore', group: 'commerce', description: '套餐价格、流量与售卖设置', phase: 3, done: true },
-  { key: '/coupon', label: '优惠券', icon: 'tag', group: 'commerce', description: '生成与管理优惠码', phase: 3, done: true },
-  { key: '/giftcard', label: '礼品卡', icon: 'gift', group: 'commerce', description: '生成与管理礼品卡', phase: 3, done: true },
-  { key: '/notice', label: '公告管理', icon: 'notification', group: 'content', description: '发布面向用户的公告', phase: 3, done: true },
-  { key: '/knowledge', label: '知识库', icon: 'book', group: 'content', description: '使用教程与帮助文档', phase: 3, done: true },
-  { key: '/server', label: '节点管理', icon: 'cloud', group: 'infra', description: '节点、权限组与路由规则', phase: 4, done: true },
-  { key: '/config', label: '系统配置', icon: 'setting', group: 'system', description: '站点、订阅、邮件与通知等全局设置', phase: 6, done: true },
-  { key: '/payment', label: '支付配置', icon: 'credit-card', group: 'system', description: '支付网关与手续费', phase: 7, done: true },
-  { key: '/theme', label: '主题配置', icon: 'skin', group: 'system', description: '用户前台主题', phase: 7, done: true },
-  { key: '/system', label: '系统状态', icon: 'monitor', group: 'system', description: '队列、进程与系统日志', phase: 7, done: true },
-]
+export const getNavItems = localized((): readonly NavItem[] => [
+  { key: '/', label: tr('navigation.dashboard'), icon: 'dashboard', group: 'overview', description: tr('navigation.revenueUsersAndTraffic'), phase: 5, done: true },
+  { key: '/stat', label: tr('navigation.reports'), icon: 'bar-chart', group: 'overview', description: tr('navigation.revenueUsersAndTraffic'), phase: 5, done: true },
+  { key: '/node-traffic', label: tr('navigation.nodeTraffic'), icon: 'bar-chart', group: 'overview', description: tr('navigation.nodeTrafficDescription'), phase: 5, done: true },
+  { key: '/user', label: tr('navigation.users'), icon: 'team', group: 'business', description: tr('navigation.userDescription'), phase: 1, done: true },
+  { key: '/order', label: tr('navigation.orders'), icon: 'shopping', group: 'business', description: tr('navigation.orderDescription'), phase: 2, done: true },
+  { key: '/commission', label: tr('navigation.commissions'), icon: 'wallet', group: 'business', description: tr('navigation.commissionDescription'), phase: 2, done: true },
+  { key: '/ticket', label: tr('navigation.tickets'), icon: 'message', group: 'business', description: tr('navigation.replyToAndCloseSupportTickets'), phase: 7, done: true },
+  { key: '/plan', label: tr('navigation.plans'), icon: 'appstore', group: 'commerce', description: tr('navigation.planDescription'), phase: 3, done: true },
+  { key: '/coupon', label: tr('navigation.coupons'), icon: 'tag', group: 'commerce', description: tr('navigation.generateAndManageCouponCodes'), phase: 3, done: true },
+  { key: '/giftcard', label: tr('navigation.giftCards'), icon: 'gift', group: 'commerce', description: tr('navigation.generateAndManageGiftCards'), phase: 3, done: true },
+  { key: '/notice', label: tr('navigation.announcements'), icon: 'notification', group: 'content', description: tr('navigation.publishAnnouncementsForUsers'), phase: 3, done: true },
+  { key: '/knowledge', label: tr('navigation.knowledgeBase'), icon: 'book', group: 'content', description: tr('navigation.guidesAndHelpArticles'), phase: 3, done: true },
+  { key: '/server', label: tr('navigation.servers'), icon: 'cloud', group: 'infra', description: tr('navigation.nodesAccessGroupsAndRoutingRules'), phase: 4, done: true },
+  { key: '/config', label: tr('navigation.settings'), icon: 'setting', group: 'system', description: tr('navigation.settingsDescription'), phase: 6, done: true },
+  { key: '/payment', label: tr('navigation.payments'), icon: 'credit-card', group: 'system', description: tr('navigation.paymentGatewaysAndFees'), phase: 7, done: true },
+  { key: '/theme', label: tr('navigation.themes'), icon: 'skin', group: 'system', description: tr('navigation.userPortalTheme'), phase: 7, done: true },
+  { key: '/system', label: tr('navigation.systemStatus'), icon: 'monitor', group: 'system', description: tr('navigation.queuesProcessesAndSystemLogs'), phase: 7, done: true },
+])

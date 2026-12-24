@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Alert,
@@ -108,7 +109,7 @@ function SecretRow({ label, value }: { label: string; value: string }) {
       <span className="user-page-secret-label">{label}</span>
       <Typography.Text
         className="user-page-secret-value"
-        copyable={{ text: value, tooltips: ['复制', '已复制'] }}
+        copyable={{ text: value, tooltips: [tr('common.copy'), tr('common.copied')] }}
       >
         {value}
       </Typography.Text>
@@ -119,17 +120,17 @@ function SecretRow({ label, value }: { label: string; value: string }) {
 /** 单个模式成功后展示一次账号密码 —— 后端只存哈希，关掉就再也看不到了 */
 function showCreatedCredentials(email: string, password: string) {
   Modal.success({
-    title: '用户已创建',
+    title: tr('users.userCreated'),
     width: 520,
-    okText: '我已保存',
+    okText: tr('users.iSavedIt'),
     content: (
       <Space orientation="vertical" size={10} style={{ width: '100%', marginTop: 4 }}>
         <div>
-          <SecretRow label="账号" value={email} />
-          <SecretRow label="初始密码" value={password} />
+          <SecretRow label={tr('users.account')} value={email} />
+          <SecretRow label={tr('users.initialPassword')} value={password} />
         </div>
         <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-          后端只保存密码哈希，关闭后无法再查看。请复制交给用户，并提醒其登录后修改。
+          {tr('users.onlyThePasswordHashIsStored')}
         </Typography.Text>
       </Space>
     ),
@@ -212,8 +213,9 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
         })
         showCreatedCredentials(email, password)
       } else {
+        const total = values.generate_count!
         const csv = await generateUsersBatch({
-          generate_count: values.generate_count!,
+          generate_count: total,
           email_suffix: suffix,
           plan_id: values.plan_id ?? null,
           expired_at: expiredAt,
@@ -221,11 +223,11 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
         })
         // 批量生成的响应体是 CSV 文本，里面含明文密码 —— 这是唯一一次能拿到，
         // 关掉弹窗就再也取不回来了，所以直接触发下载而不是只弹个成功提示。
-        downloadText(csv, `v2board-users-${values.generate_count}.csv`)
+        downloadText(csv, `v2board-users-${total}.csv`)
         clearUnknownOutcome('user.generateBatch')
         batchOutcomePassword = null
         message.success(
-          `已生成 ${values.generate_count} 个用户，账号密码 CSV 已开始下载`,
+          tr('users.csvDownloadStarted', { total }),
         )
       }
       onDone()
@@ -253,18 +255,18 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
   return (
     <Modal
       open={open}
-      title="生成用户"
+      title={tr('users.generateUsers')}
       onCancel={handleCancel}
       onOk={handleOk}
       confirmLoading={submitting}
       okText={
         unknownOutcome
-          ? '结果未知，请刷新确认'
+          ? tr('bulk.resultUnknownRefreshToConfirm')
           : mode === 'batch'
-            ? '生成并下载 CSV'
-            : '创建用户'
+            ? tr('users.generateAndDownloadCsv')
+            : tr('users.createUser')
       }
-      cancelText="取消"
+      cancelText={tr('common.cancel')}
       okButtonProps={{ disabled: unknownOutcome !== null || blockedByPrevious }}
       // 执行中不许关：关掉再打开就能重复提交，而前一个请求在后端还在跑
       closable={!submitting}
@@ -286,25 +288,25 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
             showIcon
             title={
               unknownOutcome.mode === 'single'
-                ? '请求超时：用户可能已经创建，切勿重复提交'
-                : '请求超时：这批用户可能已经生成，切勿重复提交'
+                ? tr('users.timedOutTheUserMayAlready')
+                : tr('users.timedOutUsersMayAlreadyHave')
             }
             description={
               <div className="user-page-alert-body">
                 {unknownOutcome.mode === 'single' ? (
                   <p>
-                    后端不会因为前端断开而中止。请关闭此窗口（会自动刷新列表），按邮箱{' '}
-                    <Typography.Text code>{unknownOutcome.email}</Typography.Text> 查找确认。
+                    {tr('users.theServerContinuesAfterADisconnect')}{' '}
+                    <Typography.Text code>{unknownOutcome.email}</Typography.Text> {tr('users.toCheck')}
                   </p>
                 ) : (
                   <p>
-                    后端是先把账号写入数据库、再返回 CSV 的，重复提交会再生成一整批。请关闭此窗口（会自动刷新列表），按邮箱后缀{' '}
+                    {tr('users.accountsAreSavedBeforeTheCsv')}{' '}
                     <Typography.Text code>@{unknownOutcome.email}</Typography.Text>{' '}
-                    筛选确认；CSV 已无法取回，订阅地址可以用「导出 CSV」按同样条件导出。
+                    {tr('users.csvRecoveryHint')}
                   </p>
                 )}
-                <p>如果已经创建，初始密码如下，请先复制保存：</p>
-                <SecretRow label="初始密码" value={unknownOutcome.password} />
+                <p>{tr('users.saveCredentialsHint')}</p>
+                <SecretRow label={tr('users.initialPassword')} value={unknownOutcome.password} />
               </div>
             }
           />
@@ -315,18 +317,18 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
           <Alert
             type="error"
             showIcon
-            title={`上一次批量生成（${formatTime(Math.floor(previous.at / 1000))}，@${previous.detail.suffix}，${previous.detail.count} 个）请求超时，结果未知`}
+            title={tr('users.previousBatchAccountsTimedOutResult', { time: formatTime(Math.floor(previous.at / 1000)), domain: previous.detail.suffix, total: previous.detail.count })}
             description={
               <div className="user-page-alert-body">
                 <p>
-                  后端是先把账号写入数据库、再返回 CSV 的，超时不代表没生成；邮箱又是随机的，再提交一次会多出一整批。请先在用户列表按邮箱后缀{' '}
+                  {tr('users.accountsAreSavedBeforeTheCsvLabel')}{' '}
                   <Typography.Text code>@{previous.detail.suffix}</Typography.Text>{' '}
-                  筛选，确认上一批有没有入库。
+                  {tr('users.toVerifyWhetherTheUsersExist')}
                 </p>
                 {previousPassword && (
                   <>
-                    <p>如果已经生成，那批账号的初始密码是：</p>
-                    <SecretRow label="初始密码" value={previousPassword} />
+                    <p>{tr('users.batchResultUnknown')}</p>
+                    <SecretRow label={tr('users.initialPassword')} value={previousPassword} />
                   </>
                 )}
                 <Checkbox
@@ -334,7 +336,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
                   disabled={submitting}
                   onChange={(e) => setPreviousChecked(e.target.checked)}
                 >
-                  我已核实上一次的实际结果，确认这次不是重复提交
+                  {tr('bulk.acknowledgePreviousResult')}
                 </Checkbox>
               </div>
             }
@@ -345,7 +347,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
           <Alert
             type="info"
             showIcon
-            title="正在生成，数量多时可能需要一两分钟，请不要关闭页面或重复提交"
+            title={tr('users.largeBatchesCanTakeAMinute')}
           />
         )}
       </div>
@@ -362,14 +364,14 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
         preserve={false}
         disabled={submitting || unknownOutcome !== null}
       >
-        <Form.Item name="mode" label="生成方式">
+        <Form.Item name="mode" label={tr('users.generationMode')}>
           <Radio.Group
             block
             optionType="button"
             buttonStyle="solid"
             options={[
-              { value: 'single', label: '单个（指定邮箱）' },
-              { value: 'batch', label: '批量（随机邮箱）' },
+              { value: 'single', label: tr('users.singleSpecifiedEmail') },
+              { value: 'batch', label: tr('users.bulkRandomEmails') },
             ]}
           />
         </Form.Item>
@@ -379,8 +381,8 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
             type="warning"
             showIcon
             style={{ marginBottom: 18 }}
-            title="批量生成的明文密码只会返回一次"
-            description="后端只在这次响应里回显账号密码，之后数据库里只有哈希值。确认后浏览器会自动下载 CSV，请务必保存好。"
+            title={tr('users.passwordsAreReturnedOnlyOnce')}
+            description={tr('users.credentialsAppearOnlyInThisResponse')}
           />
         )}
 
@@ -389,19 +391,19 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
             {mode === 'single' ? (
               <Form.Item
                 name="email_prefix"
-                label="邮箱前缀"
-                tooltip="最终邮箱 = 前缀 + @ + 后缀"
-                rules={[{ required: true, whitespace: true, message: '请输入邮箱前缀' }]}
+                label={tr('users.emailPrefix')}
+                tooltip={tr('users.emailPrefixDomain')}
+                rules={[{ required: true, whitespace: true, message: tr('users.enterTheEmailPrefix') }]}
               >
-                <Input placeholder="user001" />
+                <Input placeholder={tr('terms.usernameExample')} />
               </Form.Item>
             ) : (
               <Form.Item
                 name="generate_count"
-                label="生成数量"
-                tooltip="后端上限 500 个（UserGenerate.php 的校验规则）"
+                label={tr('common.quantity')}
+                tooltip={tr('users.maximum500UsersPerBatch')}
                 rules={[
-                  { required: true, message: '请输入数量' },
+                  { required: true, message: tr('common.enterAQuantity') },
                   { type: 'number', min: 1, max: 500, message: '1-500' },
                 ]}
               >
@@ -412,15 +414,15 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
           <Col xs={24} sm={12}>
             <Form.Item
               name="email_suffix"
-              label="邮箱后缀"
-              tooltip="不含 @，例如 example.com"
+              label={tr('users.emailDomain')}
+              tooltip={tr('users.omitForExampleExampleCom')}
               // whitespace：纯空格能过 required，但后端 TrimStrings 会把它变成 null → 422
               rules={[
-                { required: true, whitespace: true, message: '请输入邮箱后缀' },
-                { pattern: /^[^@]*$/, message: '不要包含 @' },
+                { required: true, whitespace: true, message: tr('users.enterTheEmailDomain') },
+                { pattern: /^[^@]*$/, message: tr('users.omit') },
               ]}
             >
-              <Input placeholder="example.com" prefix={<span className="muted">@</span>} />
+              <Input placeholder={tr('terms.domainExample')} prefix={<span className="muted">@</span>} />
             </Form.Item>
           </Col>
         </Row>
@@ -428,27 +430,27 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
         <div className="user-page-preview">
           {mode === 'single' ? (
             <>
-              <span className="user-page-preview-label">最终邮箱</span>
+              <span className="user-page-preview-label">{tr('users.fullEmail')}</span>
               {previewPrefix || previewSuffix ? (
                 <span className="mono">
                   {previewPrefix || '…'}@{previewSuffix || '…'}
                 </span>
               ) : (
-                <span>填写前缀和后缀后在这里预览</span>
+                <span>{tr('users.emailPreviewHint')}</span>
               )}
             </>
           ) : (
             <>
-              <span className="user-page-preview-label">将生成</span>
+              <span className="user-page-preview-label">{tr('users.generate')}</span>
               <span>
-                <strong className="tabular-nums">{previewCount || '-'}</strong> 个随机邮箱
+                <strong className="tabular-nums">{previewCount || '-'}</strong> {tr('users.randomEmails')}
                 {previewSuffix ? (
                   <>
-                    ，形如 <span className="mono">xxxxxx@{previewSuffix}</span>
-                    （前缀为 6 位随机字符）
+                    {tr('users.suchAs')} <span className="mono">{tr('terms.randomPrefix')}{previewSuffix}</span>
+                    {tr('users.emailPatternHint')}
                   </>
                 ) : (
-                  '，填写后缀后预览'
+                  tr('users.enterADomainToPreview')
                 )}
               </span>
             </>
@@ -457,30 +459,30 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
 
         <Row gutter={16}>
           <Col xs={24} sm={12}>
-            <Form.Item name="plan_id" label="套餐">
+            <Form.Item name="plan_id" label={tr('common.plan')}>
               <Select
                 allowClear
-                placeholder="不分配套餐"
+                placeholder={tr('users.noPlanAssignment')}
                 style={{ width: '100%' }}
                 options={(plans ?? []).map((p) => ({ value: p.id, label: p.name }))}
               />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12}>
-            <Form.Item name="expired_at" label="到期时间" tooltip="留空为长期有效">
-              <DatePicker showTime style={{ width: '100%' }} placeholder="长期有效" />
+            <Form.Item name="expired_at" label={tr('users.expires')} tooltip={tr('users.leaveBlankForNoExpiry')}>
+              <DatePicker showTime style={{ width: '100%' }} placeholder={tr('common.noExpiry')} />
             </Form.Item>
           </Col>
         </Row>
 
         {/* 必填：后端留空时密码 = 邮箱（见 randomPassword 注释），所以默认随机生成而不是留空 */}
         <Form.Item
-          label="初始密码"
+          label={tr('users.initialPassword')}
           required
           extra={
             mode === 'batch'
-              ? '已默认随机生成。后端对整批只接受一个密码，这批账号会共用它（CSV 每行都带着）；需要每个账号独立密码请用单个模式逐个生成，或提醒用户登录后修改。'
-              : '已默认随机生成。创建成功后会显示一次，请复制交给用户。'
+              ? tr('users.aRandomPasswordHasBeenGenerated')
+              : tr('users.aRandomPasswordHasBeenGeneratedLabel')
           }
         >
           <Space.Compact style={{ width: '100%' }}>
@@ -488,9 +490,9 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
               name="password"
               noStyle
               rules={[
-                { required: true, message: '请输入初始密码，或点「随机生成」' },
+                { required: true, message: tr('users.enterAPasswordOrSelectGenerate') },
                 // 前台登录 AuthLogin 要求 min:8，更短的密码生成出来也登录不了
-                { min: 8, message: '至少 8 位（前台登录要求）' },
+                { min: 8, message: tr('users.atLeast8CharactersAreRequired') },
                 // 后端不会 trim 密码（TrimStrings 的 $except 里有 password），存进去的就是原样。
                 // 拦首尾空格是因为它在复制、转发给用户的过程中很容易丢，丢了用户就登录不上。
                 {
@@ -498,7 +500,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
                     !value || value === value.trim()
                       ? Promise.resolve()
                       : Promise.reject(
-                          new Error('首尾不能有空格（复制、转发时容易丢失，用户会登录不上）'),
+                          new Error(tr('users.removeLeadingAndTrailingSpacesThey')),
                         ),
                 },
               ]}
@@ -506,7 +508,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
               <Input.Password
                 className="user-page-password-input"
                 autoComplete="new-password"
-                placeholder="至少 8 位"
+                placeholder={tr('users.atLeast8Characters')}
               />
             </Form.Item>
             <Button
@@ -517,7 +519,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
                 ])
               }
             >
-              随机生成
+              {tr('users.generateRandomly')}
             </Button>
           </Space.Compact>
         </Form.Item>

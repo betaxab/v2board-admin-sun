@@ -1,3 +1,5 @@
+import { localized, tr } from '@/i18n'
+import { filterContains } from '@/api/conditions'
 import { ADMIN_ENDPOINTS } from './endpoints'
 import { call, callList } from './request'
 import type { PageQuery } from './types'
@@ -12,24 +14,24 @@ import type { PageQuery } from './types'
  *   2 已取消（cancel() 从 0 迁过来）
  *   4 已折抵（open() 里被新订单抵扣掉的旧订单，OrderService.php:71）
  */
-export const ORDER_STATUS = {
-  0: '待支付',
-  1: '开通中',
-  2: '已取消',
-  3: '已完成',
-  4: '已折抵',
-} as const
+export const getOrderStatus = localized((): Record<number, string> => ({
+  0: tr('orders.pendingPayment'),
+  1: tr('orders.activating'),
+  2: tr('orders.cancelled'),
+  3: tr('orders.completed'),
+  4: tr('orders.credited'),
+}))
 
 /** 订单类型。语义来自 OrderService::setOrderType() 与 OrderController::assign() */
-export const ORDER_TYPE = {
-  1: '新购',
-  2: '续费',
-  3: '变更订阅',
-  4: '流量重置',
-  5: '自动重置流量',
-  6: '提前开启流量周期',
-  9: '充值',
-} as const
+export const getOrderType = localized((): Record<number, string> => ({
+  1: tr('orders.newPurchase'),
+  2: tr('orders.renewal'),
+  3: tr('orders.planChange'),
+  4: tr('orders.trafficReset'),
+  5: tr('orders.automaticTrafficReset'),
+  6: tr('orders.startNextTrafficCycleEarly'),
+  9: tr('orders.topUp'),
+}))
 
 /** 这两类零元记录没有支付流程，后端沿用 reset_price 占位。 */
 export function isTrafficRecord(type: number) {
@@ -42,12 +44,12 @@ export function isTrafficRecord(type: number) {
  * ⚠️ order/update 只接受 0 / 1 / 3（OrderUpdate.php），**改不了 2**，
  * 也就是「已发放」不能手动回退。3 表示作废/无效。
  */
-export const COMMISSION_STATUS = {
-  0: '待确认',
-  1: '发放中',
-  2: '已发放',
-  3: '无效',
-} as const
+export const getCommissionStatus = localized((): Record<number, string> => ({
+  0: tr('orders.pendingReview'),
+  1: tr('orders.processing'),
+  2: tr('orders.paidOut'),
+  3: tr('orders.invalid'),
+}))
 
 /** order/update 允许写入的佣金状态（OrderUpdate.php 的 in:0,1,3） */
 export const EDITABLE_COMMISSION_STATUS = [0, 1, 3] as const
@@ -70,18 +72,18 @@ export const COMMISSION_EDITABLE_ORDER_STATUS = [3, 4] as const
  * 订阅周期。取值来自 OrderAssign.php 的白名单，
  * 与 v2_plan 表的价格列一一对应（month_price 等）。
  */
-export const ORDER_PERIODS = {
-  month_price: '月付',
-  quarter_price: '季付',
-  half_year_price: '半年付',
-  year_price: '年付',
-  two_year_price: '两年付',
-  three_year_price: '三年付',
-  onetime_price: '一次性',
-  reset_price: '流量重置包',
-} as const
+export const getOrderPeriods = localized(() => ({
+  month_price: tr('orders.monthly'),
+  quarter_price: tr('orders.quarterly'),
+  half_year_price: tr('orders.semiannual'),
+  year_price: tr('orders.annual'),
+  two_year_price: tr('orders.everyTwoYears'),
+  three_year_price: tr('orders.everyThreeYears'),
+  onetime_price: tr('orders.oneTime'),
+  reset_price: tr('orders.trafficResetPack'),
+} as const))
 
-export type OrderPeriod = keyof typeof ORDER_PERIODS
+export type OrderPeriod = keyof ReturnType<typeof getOrderPeriods>
 
 /* ------------------------------------------------------------------ *
  * 过滤
@@ -116,7 +118,7 @@ export const ORDER_FILTER_CONDITIONS = [
   '<',
   '>=',
   '<=',
-  '模糊',
+  filterContains,
 ] as const
 
 export type OrderFilterCondition = (typeof ORDER_FILTER_CONDITIONS)[number]

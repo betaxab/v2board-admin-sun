@@ -1,3 +1,4 @@
+import { currentLanguage, localized, tr } from '@/i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Alert,
@@ -49,18 +50,18 @@ import {
   type UserRankItem,
 } from '@/api/stat'
 import { centsToYuan } from '@/lib/format'
-import TrendChart, { TREND_VIEW_OPTIONS, type TrendView } from './TrendChart'
+import TrendChart, { getTrendViewOptions, type TrendView } from './TrendChart'
 import './Dashboard.css'
 
-const yuanFmt = new Intl.NumberFormat('zh-CN', {
+const yuanFmt = localized(() => new Intl.NumberFormat(currentLanguage(), {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-})
-const countFmt = new Intl.NumberFormat('zh-CN')
+}))
+const countFmt = localized(() => new Intl.NumberFormat(currentLanguage()))
 
 /** 分 → 「¥1,234.56」（带千分位） */
 function yuan(cents: number | null | undefined): string {
-  return `¥${yuanFmt.format(centsToYuan(cents))}`
+  return `¥${yuanFmt().format(centsToYuan(cents))}`
 }
 
 /**
@@ -84,7 +85,7 @@ function MoMTag({
   const pct = Math.abs(delta)
   const tone = neutral ? 'is-neutral' : up ? 'is-up' : 'is-down'
   return (
-    <span className={`dash-delta ${tone}`} title="较上月">
+    <span className={`dash-delta ${tone}`} title={tr('dashboard.vsLastMonth')}>
       {up ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
       {pct >= 1000 ? '>999%' : `${pct.toFixed(1)}%`}
     </span>
@@ -126,7 +127,7 @@ function KpiCard({
   } else if (error) {
     main = <span className="dash-kpi-na">-</span>
   } else if (money) {
-    const [int, dec] = yuanFmt.format(centsToYuan(value)).split('.')
+    const [int, dec] = yuanFmt().format(centsToYuan(value)).split('.')
     main = (
       <>
         <span className="dash-kpi-unit">¥</span>
@@ -135,7 +136,7 @@ function KpiCard({
       </>
     )
   } else {
-    main = countFmt.format(value)
+    main = countFmt().format(value)
   }
   return (
     <Card className="dash-kpi">
@@ -154,7 +155,7 @@ function KpiCard({
         ) : error ? (
           <span className="dash-kpi-failed">
             <ExclamationCircleOutlined />
-            加载失败
+            {tr('common.loadFailed')}
           </span>
         ) : (
           footer
@@ -194,8 +195,8 @@ function TrafficCell({ value, max, bar }: { value: number; max: number; bar: boo
         </div>
       )}
       <span className="dash-traffic-value tabular-nums">
-        {yuanFmt.format(value)}
-        <span className="dash-traffic-unit">GB</span>
+        {yuanFmt().format(value)}
+        <span className="dash-traffic-unit">{tr('units.GB')}</span>
       </span>
     </div>
   )
@@ -229,7 +230,7 @@ const RANK_NAME_MIN = 240
  * 40px = 单位「GB」（12px 小字）+ 单元格左右内边距。
  */
 function trafficColWidth(max: number): string {
-  return `calc(${yuanFmt.format(max).length}ch + 40px)`
+  return `calc(${yuanFmt().format(max).length}ch + 40px)`
 }
 
 interface RankDensity {
@@ -267,10 +268,10 @@ function loadStateOf(q: { isPending: boolean; isError: boolean }): LoadState {
   return q.isPending ? 'pending' : q.isError ? 'error' : 'ok'
 }
 
-const PERIOD_OPTIONS: { label: string; value: Period }[] = [
-  { label: '今日', value: 'today' },
-  { label: '昨日', value: 'yesterday' },
-]
+const getPeriodOptions = localized((): { label: string; value: Period }[] => [
+  { label: tr('dashboard.today'), value: 'today' },
+  { label: tr('dashboard.yesterday'), value: 'yesterday' },
+])
 
 /**
  * 排行卡片：右上角切今日/昨日，表格紧凑、带名次与流量条。
@@ -316,7 +317,7 @@ function RankCard<T extends { total: number }>({
   const rows = period === 'today' ? today : yesterday
   const max = rows.reduce((m, r) => Math.max(m, r.total), 0)
   const sum = rows.reduce((s, r) => s + r.total, 0)
-  const dayText = period === 'today' ? '今日' : '昨日'
+  const dayText = period === 'today' ? tr('dashboard.today') : tr('dashboard.yesterday')
 
   let emptyText: ReactNode
   if (state === 'pending') {
@@ -331,16 +332,16 @@ function RankCard<T extends { total: number }>({
       <Empty
         image={<ExclamationCircleOutlined />}
         className="dash-rank-failed"
-        description={`${dayText}排行加载失败`}
+        description={tr('dashboard.failedToLoadRankings', { period: dayText })}
       >
         <Button size="small" icon={<ReloadOutlined />} loading={retrying} onClick={onRetry}>
-          重试
+          {tr('common.retry')}
         </Button>
       </Empty>
     )
   } else {
     emptyText = (
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`${dayText}暂无流量记录`} />
+      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tr('dashboard.trafficEmpty', { period: dayText })} />
     )
   }
 
@@ -354,7 +355,7 @@ function RankCard<T extends { total: number }>({
     },
     ...nameColumns(density),
     {
-      title: '流量',
+      title: tr('promo.traffic'),
       dataIndex: 'total',
       key: 'total',
       width: bar ? RANK_COL.trafficBar : trafficColWidth(max),
@@ -363,9 +364,9 @@ function RankCard<T extends { total: number }>({
     },
     {
       title: (
-        <Tooltip title="占本榜前 15 名合计流量的比例，不是占全站">
+        <Tooltip title={tr('dashboard.shareOfTrafficAmongTheTop')}>
           <span className="dash-th-hint">
-            占比
+            {tr('dashboard.share')}
             <QuestionCircleOutlined />
           </span>
         </Tooltip>
@@ -389,13 +390,13 @@ function RankCard<T extends { total: number }>({
         <span className="dash-card-title">
           <span className="dash-card-title-icon">{icon}</span>
           {title}
-          <span className="dash-card-title-sub">前 15 名</span>
+          <span className="dash-card-title-sub">{tr('dashboard.top15')}</span>
         </span>
       }
       extra={
         <Segmented<Period>
-          aria-label={`${title}日期`}
-          options={PERIOD_OPTIONS}
+          aria-label={tr('dashboard.rankingDate', { title })}
+          options={getPeriodOptions()}
           value={period}
           onChange={setPeriod}
         />
@@ -468,10 +469,10 @@ export default function Dashboard() {
     updatedText = (
       <>
         <ClockCircleOutlined />
-        {`数据更新于 ${new Date(updatedAt).toLocaleTimeString('zh-CN', { hour12: false })}`}
+        {tr('dashboard.updatedAt', { time: new Date(updatedAt).toLocaleTimeString(currentLanguage(), { hour12: false }) })}
         {failedCount > 0 && (
           <Typography.Text type="danger" className="dash-updated-failed">
-            （{failedCount} 项加载失败）
+            {tr('dashboard.failedCount', { total: failedCount })}
           </Typography.Text>
         )}
       </>
@@ -480,21 +481,21 @@ export default function Dashboard() {
     updatedText = (
       <Typography.Text type="danger" className="dash-updated-failed">
         <ExclamationCircleOutlined />
-        数据加载失败，点刷新重试
+        {tr('dashboard.dataLoadFailed')}
       </Typography.Text>
     )
   } else {
     updatedText = (
       <>
         <ClockCircleOutlined />
-        正在加载数据…
+        {tr('dashboard.loadingData')}
       </>
     )
   }
 
   const serverColumns = ({ protoCol, protoInline }: RankDensity): ColumnsType<ServerRankItem> => [
     {
-      title: '节点',
+      title: tr('navigation.nodes'),
       dataIndex: 'server_name',
       ellipsis: true,
       // render 返回的不是纯字符串，antd 的 ellipsis 不会自动加 title，截断后悬停看不到全称，这里补上
@@ -512,7 +513,7 @@ export default function Dashboard() {
     ...(protoCol
       ? [
           {
-            title: '协议',
+            title: tr('servers.protocol'),
             dataIndex: 'server_type',
             width: RANK_COL.proto,
             render: (v: string) => (
@@ -527,13 +528,13 @@ export default function Dashboard() {
 
   const userColumns = (): ColumnsType<UserRankItem> => [
     {
-      title: '用户',
+      title: tr('common.user'),
       dataIndex: 'email',
       ellipsis: true,
       render: (v: string, row: UserRankItem) =>
         // 后端在用户已删除时返回字符串 "null"
         v && v !== 'null' ? v : (
-          <Typography.Text type="secondary">已删除 #{row.user_id}</Typography.Text>
+          <Typography.Text type="secondary">{tr('dashboard.deleted')}{row.user_id}</Typography.Text>
         ),
     },
   ]
@@ -549,25 +550,25 @@ export default function Dashboard() {
           {updatedText}
         </Typography.Text>
         <Button icon={<ReloadOutlined />} loading={loading} onClick={reloadAll}>
-          刷新
+          {tr('common.refresh')}
         </Button>
       </Flex>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} xl={6} className="dash-kpi-col">
           <KpiCard
-            label="今日收款"
+            label={tr('dashboard.paymentsToday')}
             loading={kpiLoading}
             error={kpiError}
             icon={<WalletOutlined />}
             value={o?.day_income ?? 0}
             money
-            footer={<span className="muted">今日下单且已支付</span>}
+            footer={<span className="muted">{tr('dashboard.placedAndPaidToday')}</span>}
           />
         </Col>
         <Col xs={24} sm={12} xl={6} className="dash-kpi-col">
           <KpiCard
-            label="本月收款"
+            label={tr('dashboard.paymentsThisMonth')}
             loading={kpiLoading}
             error={kpiError}
             icon={<PayCircleOutlined />}
@@ -579,14 +580,14 @@ export default function Dashboard() {
                   current={o?.month_income ?? 0}
                   previous={o?.last_month_income ?? 0}
                 />
-                <span className="muted">上月 {yuan(o?.last_month_income)}</span>
+                <span className="muted">{tr('dashboard.lastMonth')} {yuan(o?.last_month_income)}</span>
               </>
             }
           />
         </Col>
         <Col xs={24} sm={12} xl={6} className="dash-kpi-col">
           <KpiCard
-            label="本月佣金支出"
+            label={tr('dashboard.commissionPaidThisMonth')}
             loading={kpiLoading}
             error={kpiError}
             icon={<GiftOutlined />}
@@ -600,45 +601,45 @@ export default function Dashboard() {
                   current={o?.commission_month_payout ?? 0}
                   previous={o?.commission_last_month_payout ?? 0}
                 />
-                <span className="muted">上月 {yuan(o?.commission_last_month_payout)}</span>
+                <span className="muted">{tr('dashboard.lastMonth')} {yuan(o?.commission_last_month_payout)}</span>
               </>
             }
           />
         </Col>
         <Col xs={24} sm={12} xl={6} className="dash-kpi-col">
           <KpiCard
-            label="在线用户"
+            label={tr('dashboard.onlineUsers')}
             loading={kpiLoading}
             error={kpiError}
             icon={<WifiOutlined />}
             value={o?.online_user ?? 0}
-            footer={<span className="muted">近 10 分钟内有流量上报</span>}
+            footer={<span className="muted">{tr('dashboard.trafficReportedInTheLast10')}</span>}
           />
         </Col>
 
         <Col xs={12} lg={6} className="dash-kpi-col">
           <KpiCard
-            label="今日注册"
+            label={tr('dashboard.newUsersToday')}
             loading={kpiLoading}
             error={kpiError}
             icon={<UserAddOutlined />}
             value={o?.day_register_total ?? 0}
-            footer={<GoLink to="/user">用户管理</GoLink>}
+            footer={<GoLink to="/user">{tr('navigation.users')}</GoLink>}
           />
         </Col>
         <Col xs={12} lg={6} className="dash-kpi-col">
           <KpiCard
-            label="本月注册"
+            label={tr('dashboard.newUsersThisMonth')}
             loading={kpiLoading}
             error={kpiError}
             icon={<TeamOutlined />}
             value={o?.month_register_total ?? 0}
-            footer={<span className="muted">本月 1 日起累计</span>}
+            footer={<span className="muted">{tr('dashboard.sinceTheStartOfThisMonth')}</span>}
           />
         </Col>
         <Col xs={12} lg={6} className="dash-kpi-col">
           <KpiCard
-            label="待处理工单"
+            label={tr('dashboard.openTickets')}
             loading={kpiLoading}
             error={kpiError}
             icon={<CustomerServiceOutlined />}
@@ -648,18 +649,18 @@ export default function Dashboard() {
             footer={
               ticketPending > 0 ? (
                 // 工单列表不读 URL 参数，跳过去是全部工单，所以悬停提示要怎么筛
-                <GoLink to="/ticket" tip="在工单列表筛选「开启中 · 待回复」">
-                  去回复
+                <GoLink to="/ticket" tip={tr('dashboard.filterTicketsByOpenAndAwaiting')}>
+                  {tr('dashboard.replyNow')}
                 </GoLink>
               ) : (
-                <span className="muted">暂无待办</span>
+                <span className="muted">{tr('dashboard.allCaughtUp')}</span>
               )
             }
           />
         </Col>
         <Col xs={12} lg={6} className="dash-kpi-col">
           <KpiCard
-            label="待确认佣金"
+            label={tr('dashboard.pendingCommissions')}
             loading={kpiLoading}
             error={kpiError}
             icon={<AuditOutlined />}
@@ -668,11 +669,11 @@ export default function Dashboard() {
             valueTone={commissionPending > 0 ? 'warning' : undefined}
             footer={
               commissionPending > 0 ? (
-                <GoLink to="/commission?commission_status=0" tip="查看待确认的佣金记录">
-                  去确认
+                <GoLink to="/commission?commission_status=0" tip={tr('dashboard.viewCommissionsAwaitingReview')}>
+                  {tr('dashboard.review')}
                 </GoLink>
               ) : (
-                <span className="muted">暂无待办</span>
+                <span className="muted">{tr('dashboard.allCaughtUp')}</span>
               )
             }
           />
@@ -683,17 +684,17 @@ export default function Dashboard() {
         className="dash-trend-card"
         title={
           <span className="dash-card-title">
-            近 31 天趋势
-            <span className="dash-card-title-sub">按日汇总</span>
+            {tr('dashboard.last31Days')}
+            <span className="dash-card-title-sub">{tr('dashboard.dailyTotals')}</span>
           </span>
         }
         extra={
           trendData.length > 0 && (
             <Segmented<TrendView>
-              aria-label="趋势视图"
+              aria-label={tr('dashboard.trendView')}
               // 手机上开关换到第二行，撑满整行，和下方通栏内容对齐
               block={screens.sm === false}
-              options={TREND_VIEW_OPTIONS}
+              options={getTrendViewOptions()}
               value={trendView}
               onChange={setTrendView}
             />
@@ -708,15 +709,15 @@ export default function Dashboard() {
           <Alert
             type="error"
             showIcon
-            title="趋势数据加载失败"
+            title={tr('dashboard.failedToLoadTrends')}
             description={
               trend.error?.message
-                ? `接口返回：${trend.error.message}`
-                : '接口请求出错，和计划任务无关。'
+                ? tr('dashboard.apiResponse', { message: trend.error.message })
+                : tr('dashboard.requestFailed')
             }
             action={
               <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={reloadAll}>
-                重试
+                {tr('common.retry')}
               </Button>
             }
           />
@@ -724,14 +725,14 @@ export default function Dashboard() {
           <Alert
             type="info"
             showIcon
-            title="暂无趋势数据"
+            title={tr('dashboard.noTrendDataYet')}
             description={
               <>
-                趋势数据来自 v2_stat 表，由计划任务
-                <Typography.Text code>php artisan v2board:statistics</Typography.Text>
-                每日写入。如果一直为空，先确认 crontab 里的
-                <Typography.Text code>schedule:run</Typography.Text>
-                在正常执行。
+                {tr('dashboard.dailyTrendsAreWrittenToV2')}
+                <Typography.Text code>{tr('terms.statisticsCommand')}</Typography.Text>
+                {tr('dashboard.ifTheChartStaysEmptyCheck')}
+                <Typography.Text code>{tr('terms.scheduleRun')}</Typography.Text>
+                {tr('dashboard.runsRegularlyViaCron')}
               </>
             }
           />
@@ -743,7 +744,7 @@ export default function Dashboard() {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
           <RankCard<ServerRankItem>
-            title="节点流量排行"
+            title={tr('dashboard.nodeTrafficRanking')}
             icon={<CloudServerOutlined />}
             today={serverToday.data ?? []}
             yesterday={serverLast.data ?? []}
@@ -757,7 +758,7 @@ export default function Dashboard() {
         </Col>
         <Col xs={24} xl={12}>
           <RankCard<UserRankItem>
-            title="用户流量排行"
+            title={tr('dashboard.userTrafficRanking')}
             icon={<UserOutlined />}
             today={userToday.data ?? []}
             yesterday={userLast.data ?? []}
@@ -772,9 +773,7 @@ export default function Dashboard() {
 
       {/* 中文断行处不能直接换行：JSX 会把换行折成一个空格 */}
       <Typography.Text type="secondary" className="dash-note">
-        {'说明：流量排行取 v2_stat_server / v2_stat_user 表，依赖节点上报与 traffic_fetch 队列；' +
-          '「在线用户」按 v2_user.t 最近 10 分钟判定。' +
-          '节点排行只统计父节点（parent_id 为空）。'}
+        {tr('dashboard.rankingHelp')}
       </Typography.Text>
     </Flex>
   )

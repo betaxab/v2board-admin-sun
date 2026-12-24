@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import {
   createContext,
   useCallback,
@@ -29,7 +30,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 /** 非管理员登录后台时抛这个，UI 层给出针对性提示 */
 export class NotAdminError extends Error {
   constructor() {
-    super('该账号不是管理员,无法登录后台')
+    super(tr('auth.onlyAdministratorsCanSignInHere'))
     this.name = 'NotAdminError'
   }
 }
@@ -108,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext)
   if (!context) {
-    throw new Error('useAuth 必须在 AuthProvider 内使用')
+    throw new Error(tr('auth.useauthRequiresAnAuthprovider'))
   }
   return context
 }

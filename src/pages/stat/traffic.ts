@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import timezone from 'dayjs/plugin/timezone'
@@ -6,12 +7,12 @@ import type { TrafficNode, TrafficView } from '@/api/nodeTraffic'
 dayjs.extend(utc)
 dayjs.extend(timezone)
 
-export const views = {
-  overview: '节点概览',
-  user_rank: '用户排行',
-  node_rank: '节点排行',
-  detail: '每日明细',
-}
+export const getViews = localized(() => ({
+  overview: tr('traffic.nodeOverview'),
+  user_rank: tr('traffic.userRanking'),
+  node_rank: tr('traffic.nodeRanking'),
+  detail: tr('traffic.dailyDetails'),
+}))
 
 export function availableViews(user: boolean, node: boolean): TrafficView[] {
   if (user && node) return ['detail']
@@ -21,21 +22,21 @@ export function availableViews(user: boolean, node: boolean): TrafficView[] {
 }
 
 export function nodeLabel(node: Partial<TrafficNode>) {
-  if (!node.server_id) return '历史汇总'
-  return [node.name || '已删除节点', node.server_type + ' #' + node.server_id, node.node_name]
+  if (!node.server_id) return tr('traffic.historicalTotals')
+  return [node.name || tr('traffic.deletedNode'), node.server_type + ' #' + node.server_id, node.node_name]
     .filter(Boolean).join(' · ')
 }
 
-export const limits = {
-  actual_min_gib: '实际下限',
-  actual_max_gib: '实际上限',
-  billed_min_gib: '计费下限',
-  billed_max_gib: '计费上限',
-}
+export const getLimits = localized(() => ({
+  actual_min_gib: tr('traffic.actualMin'),
+  actual_max_gib: tr('traffic.actualMax'),
+  billed_min_gib: tr('traffic.billedMin'),
+  billed_max_gib: tr('traffic.billedMax'),
+}))
 
-export const advanced = { ...limits, server_rate: '倍率' }
-export type AdvancedField = keyof typeof advanced
-export const fields = Object.keys(advanced) as AdvancedField[]
+export const getAdvanced = localized(() => ({ ...getLimits(), server_rate: tr('common.multiplier') }))
+export type AdvancedField = keyof ReturnType<typeof getAdvanced>
+export const fields = Object.keys(getAdvanced()) as AdvancedField[]
 
 export function setView(params: URLSearchParams, view: TrafficView) {
   const previous = params.get('view')
@@ -64,7 +65,7 @@ export function hundredths(value: string) {
 
 export function usage(bytes: string) {
   const value = hundredths(bytes)
-  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']
+  const units = ['units.B', 'units.KiB', 'units.MiB', 'units.GiB', 'units.TiB', 'units.PiB'] as const
   let unit = 0
   let scale = 1n
   while (value >= 102400n * scale && unit < units.length - 1) {
@@ -72,5 +73,8 @@ export function usage(bytes: string) {
     scale *= 1024n
   }
   const rounded = (value + scale / 2n) / scale
-  return (rounded / 100n) + '.' + String(rounded % 100n).padStart(2, '0') + ' ' + units[unit]
+  return tr('units.withUnit', {
+    amount: (rounded / 100n) + '.' + String(rounded % 100n).padStart(2, '0'),
+    unit: tr(units[unit]!),
+  })
 }

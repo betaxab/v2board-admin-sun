@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import { useState } from 'react'
 import {
   Alert,
@@ -12,7 +13,7 @@ import {
 } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import {
-  RESET_TRAFFIC_METHODS,
+  getResetTrafficMethods,
   savePlan,
   type AdminPlan,
 } from '@/api/plan'
@@ -23,18 +24,18 @@ import { centsToYuan, yuanToCents } from '@/lib/format'
 import './PlanPage.css'
 
 /** 价格字段：后端存分，表单收元 */
-const PRICE_FIELDS = [
-  { key: 'month_price', label: '月付' },
-  { key: 'quarter_price', label: '季付' },
-  { key: 'half_year_price', label: '半年付' },
-  { key: 'year_price', label: '年付' },
-  { key: 'two_year_price', label: '两年付' },
-  { key: 'three_year_price', label: '三年付' },
-  { key: 'onetime_price', label: '一次性' },
-  { key: 'reset_price', label: '流量重置包' },
-] as const
+const getPriceFields = localized(() => [
+  { key: 'month_price', label: tr('orders.monthly') },
+  { key: 'quarter_price', label: tr('orders.quarterly') },
+  { key: 'half_year_price', label: tr('orders.semiannual') },
+  { key: 'year_price', label: tr('orders.annual') },
+  { key: 'two_year_price', label: tr('orders.everyTwoYears') },
+  { key: 'three_year_price', label: tr('orders.everyThreeYears') },
+  { key: 'onetime_price', label: tr('orders.oneTime') },
+  { key: 'reset_price', label: tr('orders.trafficResetPack') },
+] as const)
 
-type PriceKey = (typeof PRICE_FIELDS)[number]['key']
+type PriceKey = (ReturnType<typeof getPriceFields>)[number]['key']
 
 type FormValues = {
   name: string
@@ -58,7 +59,7 @@ interface Props {
   onSaved: () => void
 }
 
-const RESET_OPTIONS = Object.entries(RESET_TRAFFIC_METHODS).map(([v, l]) => ({
+const resetOptions = () => Object.entries(getResetTrafficMethods()).map(([v, l]) => ({
   value: Number(v),
   label: l,
 }))
@@ -73,7 +74,7 @@ const RESET_OPTIONS = Object.entries(RESET_TRAFFIC_METHODS).map(([v, l]) => ({
 function toFormValues(plan: AdminPlan | null): Partial<FormValues> {
   if (!plan) return { limit_user_types: [], hide_on_mismatch: false, group_id: 1, transfer_enable: 100, force_update: false }
   const prices = Object.fromEntries(
-    PRICE_FIELDS.map((f) => [
+    getPriceFields().map((f) => [
       f.key,
       plan[f.key] === null || plan[f.key] === undefined
         ? null
@@ -130,12 +131,12 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
     const active = plan?.count ?? 0
     if (typeof total === 'number') {
       const expired = Math.max(0, total - active)
-      return `该套餐下全部 ${total} 个用户（有效 ${active} 个、已过期 ${expired} 个）`
+      return tr('plans.affectedUsers', { total, active, expired })
     }
     if (total === null) {
-      return `该套餐下全部用户（影响人数未知：有效 ${active} 个，已过期用户的数量没能查到，实际改写的人数可能远多于此）`
+      return tr('plans.unknownUserCount', { active })
     }
-    return `该套餐下全部用户（有效 ${active} 个，正在统计含已过期用户的总数…）`
+    return tr('plans.countingUsers', { active })
   }
 
   /**
@@ -150,24 +151,26 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
   ): Promise<boolean> {
     return new Promise((resolve) => {
       Modal.confirm({
-        title: '确认覆盖老用户的配额？',
+        title: tr('plans.overwriteExistingUserLimits'),
         content: (
           <>
             <p>
-              将改写{affectedSummary(total)}，已过期用户也包括在内。
+              {tr('plans.affectedWarning', { summary: affectedSummary(total) })}
             </p>
-            {/* 中文句子不要在 JSX 里折行：换行会被渲染成一个空格（「GB、 设备数」） */}
             <p>
-              覆盖为：权限组 #{values.group_id}、总流量 {values.transfer_enable} GB、设备数{' '}
-              {values.device_limit ?? '不限'}、限速{' '}
-              {values.speed_limit ? `${values.speed_limit} Mbps` : '不限'}。
+              {tr('plans.quotaSummary', {
+                group: values.group_id,
+                traffic: values.transfer_enable,
+                devices: values.device_limit ?? tr('common.unlimited'),
+                speed: values.speed_limit ? tr('units.withUnit', { amount: values.speed_limit, unit: tr('units.Mbps') }) : tr('common.unlimited'),
+              })}
             </p>
             <p style={{ marginBottom: 0 }}>
-              用户通过礼品卡等方式额外叠加的流量会被抹掉；已用流量不会清零，新流量比已用少的用户会立刻超额。此操作不可撤销。
+              {tr('plans.extraTrafficHint')}
             </p>
           </>
         ),
-        okText: '确认覆盖并保存',
+        okText: tr('plans.overwriteAndSave'),
         okButtonProps: { danger: true },
         width: 520,
         onOk: () => resolve(true),
@@ -200,7 +203,7 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
     setSubmitting(true)
     try {
       const prices = Object.fromEntries(
-        PRICE_FIELDS.map((f) => [
+        getPriceFields().map((f) => [
           f.key,
           values[f.key] === null || values[f.key] === undefined
             ? null
@@ -222,7 +225,7 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
         ...(isEdit && values.force_update ? { force_update: 1 as const } : {}),
         ...prices,
       })
-      message.success(isEdit ? '套餐已保存' : '套餐已创建')
+      message.success(isEdit ? tr('plans.planSaved') : tr('plans.planCreated'))
       onSaved()
       onClose()
     } catch {
@@ -235,11 +238,11 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
   return (
     <Modal
       open={open}
-      title={isEdit ? `编辑套餐「${plan!.name}」` : '新增套餐'}
+      title={isEdit ? tr('plans.editPlan', { name: plan!.name }) : tr('plans.newPlan')}
       onCancel={onClose}
       onOk={handleOk}
-      okText={isEdit ? '保存' : '创建'}
-      cancelText="取消"
+      okText={isEdit ? tr('common.save') : tr('common.create')}
+      cancelText={tr('common.cancel')}
       // 开了「同步覆盖」时保存按钮转成危险色，和下方的红色提示呼应
       okButtonProps={{ danger: isEdit && !!forceUpdate }}
       confirmLoading={submitting}
@@ -256,23 +259,23 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
         initialValues={toFormValues(plan)}
         className="plan-page-form"
       >
-        <FormSection title="基本信息" first>
+        <FormSection title={tr('settings.basicInformation')} first>
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="name"
-                label="套餐名称"
-                rules={[{ required: true, message: '请输入名称' }]}
+                label={tr('plans.planName')}
+                rules={[{ required: true, message: tr('common.enterAName') }]}
               >
-                <Input placeholder="例如：标准套餐" />
+                <Input placeholder={tr('plans.forExampleStandard')} />
               </Form.Item>
             </Col>
             <Col xs={12} md={6}>
               <Form.Item
                 name="group_id"
-                label="权限组 ID"
-                tooltip="决定该套餐能用哪些节点"
-                rules={[{ required: true, message: '请输入权限组 ID' }]}
+                label={tr('plans.accessGroupId')}
+                tooltip={tr('plans.accessGroupHint')}
+                rules={[{ required: true, message: tr('plans.enterAnAccessGroupId') }]}
               >
                 <InputNumber min={1} controls={false} style={{ width: '100%' }} />
               </Form.Item>
@@ -280,19 +283,19 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
             <Col xs={12} md={6}>
               <Form.Item
                 name="transfer_enable"
-                label="总流量"
-                tooltip="套餐表里存的就是 GB，不是字节"
-                rules={[{ required: true, message: '请输入流量' }]}
+                label={tr('plans.trafficQuota')}
+                tooltip={tr('plans.storedInGbRatherThanBytes')}
+                rules={[{ required: true, message: tr('plans.enterATrafficQuota') }]}
               >
-                <InputNumber min={0} controls={false} suffix="GB" style={{ width: '100%' }} />
+                <InputNumber min={0} controls={false} suffix={tr('units.GB')} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>
         </FormSection>
 
-        <FormSection title="价格" description="单位：元。留空表示该周期不售">
+        <FormSection title={tr('plans.pricing')} description={tr('plans.pricingHint')}>
           <Row gutter={16}>
-            {PRICE_FIELDS.map((f) => (
+            {getPriceFields().map((f) => (
               <Col xs={12} md={6} key={f.key}>
                 <Form.Item name={f.key} label={f.label}>
                   <InputNumber
@@ -302,7 +305,7 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
                     controls={false}
                     prefix="¥"
                     style={{ width: '100%' }}
-                    placeholder="不售"
+                    placeholder={tr('plans.notForSale')}
                   />
                 </Form.Item>
               </Col>
@@ -310,47 +313,47 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
           </Row>
         </FormSection>
 
-        <FormSection title="流量与限制" description="留空表示不限">
+        <FormSection title={tr('plans.trafficAndLimits')} description={tr('plans.leaveBlankForUnlimited')}>
           <Row gutter={16}>
             <Col xs={12} md={6}>
-              <Form.Item name="device_limit" label="设备数限制">
+              <Form.Item name="device_limit" label={tr('plans.deviceLimit')}>
                 <InputNumber
                   min={0}
                   controls={false}
-                  suffix="台"
+                  suffix={tr('plans.devices')}
                   style={{ width: '100%' }}
-                  placeholder="不限"
+                  placeholder={tr('common.unlimited')}
                 />
               </Form.Item>
             </Col>
             <Col xs={12} md={6}>
-              <Form.Item name="speed_limit" label="限速">
+              <Form.Item name="speed_limit" label={tr('common.speedLimit')}>
                 <InputNumber
                   min={0}
                   controls={false}
-                  suffix="Mbps"
+                  suffix={tr('units.Mbps')}
                   style={{ width: '100%' }}
-                  placeholder="不限"
+                  placeholder={tr('common.unlimited')}
                 />
               </Form.Item>
             </Col>
             <Col xs={12} md={6}>
-              <Form.Item name="capacity_limit" label="容量上限" tooltip="最多容纳的用户人数">
+              <Form.Item name="capacity_limit" label={tr('plans.capacity')} tooltip={tr('plans.maximumNumberOfUsers')}>
                 <InputNumber
                   min={0}
                   controls={false}
-                  suffix="人"
+                  suffix={tr('plans.users')}
                   style={{ width: '100%' }}
-                  placeholder="不限"
+                  placeholder={tr('common.unlimited')}
                 />
               </Form.Item>
             </Col>
             <Col xs={12} md={6}>
-              <Form.Item name="reset_traffic_method" label="流量重置方式">
+              <Form.Item name="reset_traffic_method" label={tr('settings.trafficResetSchedule')}>
                 <Select
                   allowClear
-                  placeholder="跟随全局设置"
-                  options={RESET_OPTIONS}
+                  placeholder={tr('plans.useGlobalSettings')}
+                  options={resetOptions()}
                   style={{ width: '100%' }}
                 />
               </Form.Item>
@@ -358,57 +361,57 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
           </Row>
         </FormSection>
 
-        <FormSection title="购买限制">
-          <Form.Item name="limit_user_types" label="允许购买的用户">
+        <FormSection title={tr('plans.purchaseRestrictions')}>
+          <Form.Item name="limit_user_types" label={tr('plans.eligibleUsers')}>
             <Select
               mode="multiple"
               allowClear
-              placeholder="不限用户类型"
-              options={[{ value: 'new', label: '新用户' }, { value: 'old', label: '老用户' }]}
+              placeholder={tr('plans.allUserTypes')}
+              options={[{ value: 'new', label: tr('plans.newUsers') }, { value: 'old', label: tr('plans.existingUsers') }]}
             />
           </Form.Item>
-          <SettingSwitch name="hide_on_mismatch" title="对不符合条件的用户隐藏"
-            description="已持有此套餐的用户仍可查看" />
+          <SettingSwitch name="hide_on_mismatch" title={tr('plans.hideFromIneligibleUsers')}
+            description={tr('plans.visibleToSubscribers')} />
         </FormSection>
 
-        <FormSection title="其他">
-          <Form.Item name="content" label="套餐描述">
+        <FormSection title={tr('plans.other')}>
+          <Form.Item name="content" label={tr('plans.planDescription')}>
             <Input.TextArea
               autoSize={{ minRows: 3, maxRows: 10 }}
-              placeholder="展示给用户的套餐说明，支持 HTML"
+              placeholder={tr('plans.visibleToUsersHtmlSupported')}
             />
           </Form.Item>
         </FormSection>
 
         {isEdit && (
-          <FormSection title="批量同步" description="影响该套餐下所有老用户，谨慎开启">
+          <FormSection title={tr('plans.bulkSync')} description={tr('plans.existingUsersWarning')}>
             <SettingSwitch
               name="force_update"
-              title="同步覆盖老用户的配额"
-              description="不开启则只改套餐本身，老用户保留原有配额"
+              title={tr('plans.overwriteExistingUserLimitsLabel')}
+              description={tr('plans.planOnlyHint')}
             />
             {forceUpdate && (
               <Alert
                 type="error"
                 showIcon
                 className="plan-page-force-alert"
-                title={`将同时改写${affectedSummary(
+                title={tr('plans.syncLimitsWarning', { summary: affectedSummary(
                   countingAffected
                     ? undefined
                     : affectedCountFailed
                       ? null
                       : affectedTotal,
-                )}的配额`}
+                ) })}
                 description={
                   <>
                     <ul className="plan-page-force-list">
                       <li>
-                        保存时会把 plan_id 为该套餐的所有用户（不论是否已过期）的权限组、总流量、设备数限制、限速一并覆盖成上面填的值；
+                        {tr('plans.savingReplacesTheAccessGroupTraffic')}
                       </li>
-                      <li>用户通过礼品卡等方式额外叠加的流量会被抹掉；</li>
-                      <li>已用流量不会清零，新流量比已用少的用户会立刻超额。</li>
+                      <li>{tr('plans.extraTrafficFromGiftCardsAndLabel')}</li>
+                      <li>{tr('plans.usageWillRemainAnyoneWhoExceeds')}</li>
                     </ul>
-                    <div className="plan-page-force-final">这个操作不可撤销。</div>
+                    <div className="plan-page-force-final">{tr('plans.thisCannotBeUndone')}</div>
                   </>
                 }
               />

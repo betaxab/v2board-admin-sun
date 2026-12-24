@@ -12,7 +12,8 @@ sourcemap，没有公开的前端源码），无法二次开发。本项目照�
 ## 特性
 
 - **Vite 8 + React 19 + TypeScript 7 + Ant Design 6**，源码完整
-- 入口 `app.js` 约 421 KB（gzip 约 132 KB），React、Ant Design 和图表库单独分包
+- 使用 i18next 支持简体中文、繁体中文和英文。登录页及顶栏均可切换，浏览器会记住语言偏好
+- React、Ant Design、图表库和语言资源单独分包
 - 覆盖后端全部 **110 个可用管理接口**（用户、订单、套餐、节点、优惠券、
   礼品卡、工单、支付、统计、系统配置等）
 - 节点管理用 **schema 驱动**渲染 8 种协议（Shadowsocks / Trojan / VMess /

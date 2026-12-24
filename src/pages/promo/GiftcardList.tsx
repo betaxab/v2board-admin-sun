@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useRef, useState, type ReactNode } from 'react'
 import { ProTable, type ActionType } from '@ant-design/pro-components/table'
 import { Badge, Button, Modal, Tag, Tooltip, Typography, message } from 'antd'
@@ -15,7 +16,7 @@ import { proTableRequest } from '@/api/request'
 import { fetchPlans } from '@/api/plan'
 import {
   dropGiftcard,
-  GIFTCARD_TYPES,
+  getGiftcardTypes,
   parseJsonArray,
   type AdminGiftcard,
 } from '@/api/promo'
@@ -45,7 +46,7 @@ const TYPE_COLOR: Record<number, string> = {
 /** 各类型 value 的显示口径，取自 GiftcardController::multiGenerate 的 CSV 逻辑 */
 function ValueCell({ row, planName }: { row: AdminGiftcard; planName: (id: number) => string }) {
   const v = row.value ?? 0
-  const typeLabel = GIFTCARD_TYPES[row.type as keyof typeof GIFTCARD_TYPES] ?? String(row.type)
+  const typeLabel = getGiftcardTypes()[row.type] ?? String(row.type)
   let main: ReactNode
   let sub: ReactNode = typeLabel
   switch (row.type) {
@@ -53,34 +54,34 @@ function ValueCell({ row, planName }: { row: AdminGiftcard; planName: (id: numbe
       main = formatMoney(v)
       break
     case 2:
-      main = `${v} 天`
+      main = tr('giftCards.dayCount', { total: v })
       break
     case 3:
-      main = `${v} GB`
+      main = tr('units.withUnit', { amount: v, unit: tr('units.GB') })
       break
     case 4:
-      main = '重置流量'
+      main = tr('giftCards.resetTraffic')
       // 主标签已经说明了类型，下面不再重复「流量重置」
-      sub = '无面值'
+      sub = tr('giftCards.noFaceValue')
       break
     case 5: {
-      sub = `${typeLabel} · ${row.plan_id == null ? '套餐 #?' : planName(row.plan_id)}`
+      sub = `${typeLabel} · ${row.plan_id == null ? tr('giftCards.plan') : planName(row.plan_id)}`
       // UserController::redeemgiftcard：value == 0 时把 expired_at 置空 = 永久套餐
       // （PHP 里 null == 0 也成立，所以 null 同样按永久算）。后端 CSV 会把它写成「0天」，
       // 这里必须醒目标出，否则审计时会被当成一张无效卡。
       if (v === 0) {
         return (
-          <Tooltip title="兑换后用户获得该套餐的永久订阅（到期时间置空）">
+          <Tooltip title={tr('giftCards.grantsALifetimeSubscriptionWithNo')}>
             <div className="promo-cell">
               <Tag variant="filled" color="red" className="promo-value-tag">
-                永久
+                {tr('giftCards.lifetime')}
               </Tag>
               <span className="promo-sub">{sub}</span>
             </div>
           </Tooltip>
         )
       }
-      main = `${v} 天`
+      main = tr('giftCards.dayCount', { total: v })
       break
     }
     default:
@@ -100,19 +101,19 @@ function ValueCell({ row, planName }: { row: AdminGiftcard; planName: (id: numbe
 function ValidityCell({ start, end }: { start: number; end: number }) {
   const now = Date.now() / 1000
   let status: 'success' | 'processing' | 'warning' | 'default' = 'success'
-  let text = '生效中'
+  let text = tr('coupons.active')
   if (now < start) {
     status = 'processing'
-    text = '未开始'
+    text = tr('coupons.notStarted')
   } else if (now > end) {
     status = 'default'
-    text = '已过期'
+    text = tr('common.expired')
   } else if (end - now < 7 * 86400) {
     status = 'warning'
-    text = `${Math.max(1, Math.ceil((end - now) / 86400))} 天后到期`
+    text = tr('coupons.expiresInDays', { total: Math.max(1, Math.ceil((end - now) / 86400)) })
   }
   return (
-    <Tooltip title={`${formatTime(start)} 至 ${formatTime(end)}`}>
+    <Tooltip title={tr('coupons.to', { start: formatTime(start), end: formatTime(end) })}>
       <div className="promo-cell">
         <span className="promo-range">
           {dayjs(start * 1000).format('YYYY-MM-DD')}
@@ -132,7 +133,7 @@ export default function GiftcardList() {
   // 只用来把套餐时长卡的 plan_id 显示成套餐名（和生成弹窗共用同一份缓存）；没拉到时退回显示 #id
   const { data: plans } = useQuery({ queryKey: ['plans'], queryFn: fetchPlans })
   const planName = (id: number) =>
-    plans?.find((p) => String(p.id) === String(id))?.name ?? `套餐 #${id}`
+    plans?.find((p) => String(p.id) === String(id))?.name ?? tr('orders.plan', { id })
 
   const columnsState = useResponsiveColumns({ actions: 'right' })
 
@@ -152,7 +153,7 @@ export default function GiftcardList() {
         }
         columns={[
           {
-            title: 'ID',
+            title: tr('terms.id'),
             dataIndex: 'id',
             width: 60,
             sorter: true,
@@ -160,7 +161,7 @@ export default function GiftcardList() {
           },
           {
             // 卡密并进名称下面一行：各列本来就是两行，行高不变，省下一整列给名称，宽屏下不再被截断
-            title: '名称 / 卡密',
+            title: tr('giftCards.nameGiftCardCode'),
             dataIndex: 'name',
             className: 'promo-name-col',
             render: (_, row) => (
@@ -171,7 +172,7 @@ export default function GiftcardList() {
                 </Typography.Text>
                 <Typography.Text
                   className="promo-code"
-                  copyable={{ text: row.code, tooltips: ['复制卡密', '已复制'] }}
+                  copyable={{ text: row.code, tooltips: [tr('giftCards.copyGiftCardCode'), tr('common.copied')] }}
                 >
                   <span className="promo-code-text">{row.code}</span>
                 </Typography.Text>
@@ -179,14 +180,14 @@ export default function GiftcardList() {
             ),
           },
           {
-            title: '类型 / 面值',
+            title: tr('giftCards.typeValue'),
             dataIndex: 'type',
             width: 180,
             render: (_, row) => <ValueCell row={row} planName={planName} />,
           },
           {
             // limit_use 每兑换一次后端就减 1（redeemgiftcard），是剩余次数，不是上限
-            title: '已兑换 / 剩余',
+            title: tr('giftCards.redeemedLeft'),
             width: 120,
             align: 'right',
             // 右对齐的数字紧挨着左对齐的有效期，右边多留一点空
@@ -196,7 +197,7 @@ export default function GiftcardList() {
               const left = row.limit_use
               return (
                 <Tooltip
-                  title={left == null ? '不限次数' : `已兑换 ${used} 次，还可兑换 ${left} 次`}
+                  title={left == null ? tr('giftCards.unlimitedUses') : tr('giftCards.redeemedTimesRemaining', { used, remaining: left })}
                 >
                   <span className="promo-usage">
                     <span className="promo-usage-used">{used}</span>
@@ -210,18 +211,18 @@ export default function GiftcardList() {
             },
           },
           {
-            title: '有效期',
+            title: tr('common.validityPeriod'),
             width: 216,
             render: (_, row) => <ValidityCell start={row.started_at} end={row.ended_at} />,
           },
           {
-            title: '创建时间',
+            title: tr('common.createdLabel'),
             dataIndex: 'created_at',
             width: 136,
             render: (_, row) => <span className="promo-time">{formatTime(row.created_at)}</span>,
           },
           {
-            title: '操作',
+            title: tr('common.actions'),
             key: 'actions',
             width: 64,
             render: (_, row) => (
@@ -229,21 +230,21 @@ export default function GiftcardList() {
                 actions={[
                   {
                     key: 'del',
-                    label: '删除',
+                    label: tr('common.delete'),
                     icon: <DeleteOutlined />,
                     danger: true,
                     // 和优惠券列表一致：只显示红色图标（悬停提示「删除」），整列红字太抢眼
                     iconOnly: true,
                     onClick: () =>
                       Modal.confirm({
-                        title: `删除礼品卡「${row.name}」？`,
+                        title: tr('giftCards.deleteGiftCard', { name: row.name }),
                         content:
-                          '已兑换的记录不会回滚，只是这张卡今后不能再兑换。后端没有编辑礼品卡的接口，删了只能重新生成。',
-                        okText: '确认删除',
+                          tr('giftCards.pastRedemptionsWillRemainNoFurther'),
+                        okText: tr('common.confirmDeletion'),
                         okButtonProps: { danger: true },
                         onOk: async () => {
                           await dropGiftcard(row.id)
-                          message.success('已删除')
+                          message.success(tr('common.deleted'))
                           reload()
                         },
                       }),
@@ -257,7 +258,7 @@ export default function GiftcardList() {
           defaultPageSize: 20,
           pageSizeOptions: [10, 20, 50, 100],
           showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 张卡`,
+          showTotal: (t) => tr('giftCards.cardCount', { total: t }),
         }}
         columnsState={columnsState}
         search={false}
@@ -267,15 +268,15 @@ export default function GiftcardList() {
         tableLayout="fixed"
         headerTitle={
           <span className="promo-card-title">
-            <span>全部礼品卡</span>
+            <span>{tr('giftCards.allGiftCards')}</span>
             <Typography.Text type="secondary" className="promo-card-desc">
-              本 fork 自定义功能，上游 v2board 没有
+              {tr('giftCards.versionHint')}
             </Typography.Text>
           </span>
         }
         toolBarRender={() => [
           <Button key="reload" icon={<ReloadOutlined />} onClick={reload}>
-            刷新
+            {tr('common.refresh')}
           </Button>,
           <Button
             key="add"
@@ -283,7 +284,7 @@ export default function GiftcardList() {
             icon={<PlusOutlined />}
             onClick={() => setCreateOpen(true)}
           >
-            生成礼品卡
+            {tr('giftCards.generateGiftCards')}
           </Button>,
         ]}
       />

@@ -16,6 +16,13 @@
 - `src/components/SettingSwitch.tsx`：开关行 `<SettingSwitch name="banned" title="封禁" description="封禁会踢掉全部会话" />`（它本身就是一个 Form.Item，valuePropName=checked 已处理；可额外传 rules/dependencies 等 Form.Item 属性，`onChange` 回调可选）。用它替代「Form.Item label + Switch」放进栅格列的写法。
 - `src/components/RowActions.tsx`：表格操作列 `<RowActions actions={[{key,label,icon,onClick,danger?,iconOnly?,divider?}]} inline={2} />`，超出的动作自动收进「更多」菜单。
 
+## 界面语言
+
+- 用 `tr('orders.amountDue')` 这样的业务域和语义键。标题、按钮、占位符、校验信息、通知、图表和无障碍名称都要覆盖。在 `src/i18n/locales/zh-CN.ts` 定义语言键，`zh-TW.ts` 和 `en.ts` 用 `satisfies Record<MessageKey, string>` 检查缺少或多余的键。
+- 整句翻译。将动态值写成 `{{name}}`，三个语言文件的参数保持一致。让 React 负责转义，不把译文当作 HTML 渲染。
+- 在渲染时读取译文。模块级的选项、表单和列配置用 `localized(() => ...)` 按语言生成。依赖语言的副作用或记忆化计算用 `useLanguage()` 获取依赖项。切换时保留表单输入和筛选条件。
+- 接口参数、枚举值和用户数据保持原值。只翻译对应的显示标签。旧接口的固定系统提示在 `src/i18n/server.ts` 映射，未知消息保留原文。
+
 ## 页面结构
 - 页面根：直接返回内容（布局已提供标题）。多个区块之间用 `<Flex vertical gap={16}>` 或 `Space orientation="vertical" size={16} style={{width:'100%'}}`。
 - ProTable：
@@ -36,7 +43,7 @@
 - 金额输入：`addonBefore="¥"` 或 `prefix="¥"`，`precision={2}`。
 - TextArea 用 `autoSize={{ minRows: 3, maxRows: 10 }}`；代码/JSON 类用 `className="mono"`。
 - 表单分组用 FormSection，第一组加 `first`。
-- Modal：宽度只用 520 / 640 / 760 / 960 四档；`destroyOnClose` 已废弃，改 `destroyOnHidden`；`mask={{ closable: false }}` 用于编辑类弹窗；长表单弹窗给 body 设 `styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' } }}`。Modal 的 okText/cancelText 用中文动词（保存/创建/取消）。
+- Modal：宽度只用 520 / 640 / 760 / 960 四档；`destroyOnClose` 已废弃，改 `destroyOnHidden`；`mask={{ closable: false }}` 用于编辑类弹窗；长表单弹窗给 body 设 `styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' } }}`。Modal 的 okText/cancelText 使用当前语言的动作文案（保存、创建、取消）。
 - Drawer：`size={560}` 或 720，footer 放操作按钮右对齐。
 
 ## 视觉细节

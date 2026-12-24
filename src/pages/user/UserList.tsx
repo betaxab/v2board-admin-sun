@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useCallback, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
@@ -86,15 +87,15 @@ export default function UserList() {
 
   async function handleResetSecret(row: AdminUser) {
     Modal.confirm({
-      title: `重置 ${row.email} 的订阅信息？`,
+      title: tr('users.resetSubscriptionTitle', { email: row.email }),
       icon: <ExclamationCircleFilled />,
       content:
-        '会重新生成该用户的订阅 token 和 UUID，他当前的订阅链接会立即失效，需要重新导入客户端。',
-      okText: '确认重置',
+        tr('users.resetTokenWarning'),
+      okText: tr('users.confirmReset'),
       okButtonProps: { danger: true },
       onOk: async () => {
         await resetUserSecret(row.id)
-        message.success('订阅信息已重置')
+        message.success(tr('users.subscriptionReset'))
         reload()
       },
     })
@@ -102,15 +103,15 @@ export default function UserList() {
 
   async function handleDelete(row: AdminUser) {
     Modal.confirm({
-      title: `删除用户 ${row.email}？`,
+      title: tr('users.deleteUser', { email: row.email }),
       icon: <ExclamationCircleFilled />,
       content:
-        '不可恢复。会一并删除该用户的订单、邀请码、工单及工单消息，并解除其他用户对他的邀请关系。',
-      okText: '确认删除',
+        tr('users.thisPermanentlyDeletesTheUserOrders'),
+      okText: tr('common.confirmDeletion'),
       okButtonProps: { danger: true },
       onOk: async () => {
         await deleteUser(row.id)
-        message.success('用户已删除')
+        message.success(tr('users.userDeleted'))
         reload()
       },
     })
@@ -128,7 +129,7 @@ export default function UserList() {
         .filter((line) => line.trim() !== '').length - 1 // 减掉表头
       const count = Math.max(0, rows)
       downloadText(csv, `v2board-users-${count}.csv`)
-      message.success(`已导出 ${count} 个用户`)
+      message.success(tr('users.exportedUsers', { total: count }))
     } catch {
       // 拦截器已提示
     } finally {
@@ -146,7 +147,7 @@ export default function UserList() {
         columns={[
           ...columns,
           {
-            title: '操作',
+            title: tr('common.actions'),
             key: 'option',
             valueType: 'option',
             // 宽屏：「编辑」文字按钮 +「⋮」；手机：只有「⋮」（编辑也在菜单里），见 ACTION_COLUMN_WIDTH
@@ -160,31 +161,31 @@ export default function UserList() {
                   actions={[
                     {
                       key: 'edit',
-                      label: '编辑',
+                      label: tr('common.edit'),
                       icon: wide ? undefined : <EditOutlined />,
                       onClick: () => setEditing(row),
                     },
                     {
                       key: 'orders',
-                      label: '查看订单',
+                      label: tr('users.viewOrders'),
                       icon: <ShoppingOutlined />,
                       onClick: () => navigate('/order?user_id=' + row.id),
                     },
                     {
                       key: 'traffic',
-                      label: '流量记录',
+                      label: tr('users.trafficHistory'),
                       icon: <BarChartOutlined />,
                       onClick: () => navigate('/node-traffic?user_id=' + row.id),
                     },
                     {
                       key: 'reset',
-                      label: '重置订阅',
+                      label: tr('users.resetSubscription'),
                       icon: <SyncOutlined />,
                       onClick: () => handleResetSecret(row),
                     },
                     {
                       key: 'del',
-                      label: '删除用户',
+                      label: tr('users.deleteUserLabel'),
                       icon: <DeleteOutlined />,
                       danger: true,
                       divider: true,
@@ -216,7 +217,7 @@ export default function UserList() {
           defaultPageSize: 20,
           pageSizeOptions: [10, 20, 50, 100],
           showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 个用户`,
+          showTotal: (t) => tr('users.userCount', { total: t }),
         }}
         search={false}
         // 手机上全屏没有意义，省下的位置让工具栏排成一行
@@ -232,18 +233,18 @@ export default function UserList() {
         dateFormatter="string"
         headerTitle={
           <Space size={10} wrap>
-            <span>全部用户</span>
+            <span>{tr('users.allUsers')}</span>
             <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 400 }}>
-              批量操作作用于筛选结果，不是勾选行
+              {tr('users.bulkActionsApplyToFilteredResults')}
             </Typography.Text>
           </Space>
         }
         // 手机上刷新只显示图标（带 tooltip），导出收进「批量操作」菜单（它同样按筛选结果），
         // 这样工具栏在 360 / 375 宽下也能和列设置排成一行
         toolBarRender={() => [
-          <Tooltip key="reload" title={wide ? undefined : '刷新'}>
-            <Button icon={<ReloadOutlined />} onClick={reload} aria-label={wide ? undefined : '刷新'}>
-              {wide && '刷新'}
+          <Tooltip key="reload" title={wide ? undefined : tr('common.refresh')}>
+            <Button icon={<ReloadOutlined />} onClick={reload} aria-label={wide ? undefined : tr('common.refresh')}>
+              {wide && tr('common.refresh')}
             </Button>
           </Tooltip>,
           wide && (
@@ -253,7 +254,7 @@ export default function UserList() {
               loading={exporting}
               onClick={handleExport}
             >
-              导出 CSV
+              {tr('users.exportCsv')}
             </Button>
           ),
           <Dropdown
@@ -272,7 +273,7 @@ export default function UserList() {
                         {
                           key: 'export',
                           icon: <DownloadOutlined />,
-                          label: exporting ? '正在导出…' : '导出 CSV（按筛选结果）',
+                          label: exporting ? tr('users.exporting') : tr('users.exportFilteredResultsToCsv'),
                           disabled: exporting,
                         },
                         { type: 'divider' as const },
@@ -280,19 +281,19 @@ export default function UserList() {
                 {
                   key: 'sendMail',
                   icon: <MailOutlined />,
-                  label: '群发邮件（按筛选结果）',
+                  label: tr('users.emailFilteredUsers'),
                 },
                 {
                   key: 'ban',
                   icon: <StopOutlined />,
-                  label: '批量封禁（按筛选结果）',
+                  label: tr('users.banFilteredUsers'),
                   danger: true,
                 },
                 { type: 'divider' },
                 {
                   key: 'allDel',
                   icon: <DeleteOutlined />,
-                  label: '批量删除（按筛选结果）',
+                  label: tr('users.deleteFilteredUsers'),
                   danger: true,
                 },
               ],
@@ -304,7 +305,7 @@ export default function UserList() {
           >
             <Button>
               <Space size={4}>
-                批量操作
+                {tr('users.bulkActions')}
                 <DownOutlined />
               </Space>
             </Button>
@@ -315,7 +316,7 @@ export default function UserList() {
             icon={<PlusOutlined />}
             onClick={() => setGenerateOpen(true)}
           >
-            生成用户
+            {tr('users.generateUsers')}
           </Button>,
         ].filter(Boolean)}
       />

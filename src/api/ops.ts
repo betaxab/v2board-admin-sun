@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import { ADMIN_ENDPOINTS } from './endpoints'
 import { call, callList } from './request'
 import type { PageQuery } from './types'
@@ -7,13 +8,13 @@ import type { PageQuery } from './types'
  * ================================================================== */
 
 /** 工单状态：0 开启中 / 1 已关闭（close 接口就是把 status 置 1） */
-export const TICKET_STATUS = { 0: '开启中', 1: '已关闭' } as const
+export const getTicketStatus = localized((): Record<number, string> => ({ 0: tr('tickets.open'), 1: tr('tickets.closed') }))
 
 /** 回复状态：0 待客服回复 / 1 已回复（用户待查看） */
-export const TICKET_REPLY_STATUS = { 0: '待回复', 1: '已回复' } as const
+export const getTicketReplyStatus = localized((): Record<number, string> => ({ 0: tr('tickets.awaitingReply'), 1: tr('tickets.replied') }))
 
 /** 工单级别 */
-export const TICKET_LEVELS = { 0: '低', 1: '中', 2: '高' } as const
+export const getTicketLevels = localized((): Record<number, string> => ({ 0: tr('tickets.low'), 1: tr('tickets.medium'), 2: tr('tickets.high') }))
 
 export interface AdminTicket {
   id: number

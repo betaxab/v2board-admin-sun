@@ -1,3 +1,5 @@
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { tr, useLanguage } from '@/i18n'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -41,7 +43,7 @@ import {
 import { useAuth } from '@/auth/AuthContext'
 import { settings } from '@/settings'
 import { SIDER_BG, useColorMode } from '@/theme'
-import { NAV_GROUPS, NAV_ITEMS } from './navigation'
+import { getNavGroups, getNavItems } from './navigation'
 import './layout.css'
 
 const ICONS: Record<string, ReactNode> = {
@@ -80,7 +82,7 @@ function Brand({ collapsed, dark }: { collapsed: boolean; dark: boolean }) {
       {!collapsed && (
         <div className="app-brand-text">
           <span className="app-brand-title">{settings.title}</span>
-          <span className="app-brand-sub">管理后台</span>
+          <span className="app-brand-sub">{tr('layout.adminPanel')}</span>
         </div>
       )}
     </div>
@@ -96,15 +98,16 @@ function SideMenu({
   dark: boolean
   onNavigate?: () => void
 }) {
+  const language = useLanguage()
   const location = useLocation()
 
   const items = useMemo<MenuProps['items']>(
     () =>
-      NAV_GROUPS.map((group) => ({
+      getNavGroups().map((group) => ({
         type: 'group' as const,
         key: `g-${group.key}`,
         label: collapsed ? null : group.label,
-        children: NAV_ITEMS.filter((item) => item.group === group.key).map((item) => ({
+        children: getNavItems().filter((item) => item.group === group.key).map((item) => ({
           key: item.key,
           icon: ICONS[item.icon],
           label: (
@@ -114,7 +117,7 @@ function SideMenu({
           ),
         })),
       })),
-    [collapsed, onNavigate],
+    [collapsed, onNavigate, language],
   )
 
   // 窗口较矮时选中项可能在侧边栏可视区外（例如「系统」分组），路由变化后把它滚进来
@@ -150,17 +153,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const { signOut } = useAuth()
   const { mode, toggle } = useColorMode()
   const { token } = theme.useToken()
+  const language = useLanguage()
   const location = useLocation()
 
   // 侧边栏配色：后台「侧边栏主题」配置为 light 时用浅色，否则深色
   const darkSider = settings.theme.sidebar !== 'light' || mode === 'dark'
 
-  const current = NAV_ITEMS.find((item) => item.key === location.pathname)
-  const group = NAV_GROUPS.find((g) => g.key === current?.group)
+  const current = getNavItems().find((item) => item.key === location.pathname)
+  const group = getNavGroups().find((g) => g.key === current?.group)
 
   useEffect(() => {
     document.title = current ? `${current.label} · ${settings.title}` : settings.title
-  }, [current])
+  }, [current, language])
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -198,7 +202,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </div>
       {!isCollapsed && (
         <div className={`app-sider-footer${darkSider ? ' is-dark' : ''}`}>
-          v{settings.version}
+          {tr('terms.versionPrefix')}{settings.version}
         </div>
       )}
     </div>
@@ -237,7 +241,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <Button
               type="text"
               className="app-header-icon"
-              aria-label="切换侧边栏"
+              aria-label={tr('layout.toggleSidebar')}
               icon={
                 isMobile ? (
                   <MenuOutlined />
@@ -249,7 +253,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               }
               onClick={toggleCollapsed}
             />
-            <nav className="app-breadcrumb" aria-label="当前位置">
+            <nav className="app-breadcrumb" aria-label={tr('layout.currentLocation')}>
               {group && (
                 <>
                   <span className="app-breadcrumb-group">{group.label}</span>
@@ -261,11 +265,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="app-header-right">
-            <Tooltip title={mode === 'dark' ? '切换到浅色' : '切换到深色'}>
+            <LanguageSwitcher />
+            <Tooltip title={mode === 'dark' ? tr('layout.switchToLightMode') : tr('layout.switchToDarkMode')}>
               <Button
                 type="text"
                 className="app-header-icon"
-                aria-label="切换深浅色"
+                aria-label={tr('layout.toggleColorMode')}
                 icon={mode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
                 onClick={toggle}
               />
@@ -278,14 +283,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   {
                     key: 'version',
                     disabled: true,
-                    label: <span className="muted">版本 v{settings.version}</span>,
+                    label: <span className="muted">{tr('layout.version', { version: settings.version })}</span>,
                   },
                   { type: 'divider' },
                   {
                     key: 'logout',
                     icon: <LogoutOutlined />,
                     danger: true,
-                    label: '退出登录',
+                    label: tr('layout.signOut'),
                     onClick: signOut,
                   },
                 ],
@@ -293,7 +298,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             >
               <button type="button" className="app-user">
                 <Avatar size={30} icon={<UserOutlined />} className="app-user-avatar" />
-                {!isMobile && <span className="app-user-name">管理员</span>}
+                {!isMobile && <span className="app-user-name">{tr('layout.administrator')}</span>}
               </button>
             </Dropdown>
           </div>

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useMemo, useState } from 'react'
 import {
   Badge,
@@ -39,7 +40,7 @@ import {
 } from '@/api/server'
 import { formatTime } from '@/lib/format'
 import RowActions from '@/components/RowActions'
-import { PROTOCOL_COLORS, PROTOCOL_LABELS, PROTOCOL_SHORT_LABELS } from './protocolSchema'
+import { PROTOCOL_COLORS, getProtocolLabels, getProtocolShortLabels } from './protocolSchema'
 import NodeEditModal from './NodeEditModal'
 import ServerGroupPanel from './ServerGroupPanel'
 import ServerRoutePanel from './ServerRoutePanel'
@@ -57,15 +58,15 @@ type DotStatus = 'success' | 'warning' | 'error' | 'default'
 function nodeStatus(row: ServerNode): { status: DotStatus; text: string } {
   switch (row.available_status) {
     case 2:
-      return { status: 'success', text: '运行正常' }
+      return { status: 'success', text: tr('servers.healthy') }
     case 1:
-      return { status: 'warning', text: '无流量（未使用或异常）' }
+      return { status: 'warning', text: tr('servers.noTrafficIdleOrUnavailable') }
     case 0:
-      return { status: 'error', text: '未运行' }
+      return { status: 'error', text: tr('system.stopped') }
     default:
       return row.last_push_at
-        ? { status: 'success', text: '运行正常' }
-        : { status: 'default', text: '从未上报数据' }
+        ? { status: 'success', text: tr('servers.healthy') }
+        : { status: 'default', text: tr('servers.neverReported') }
   }
 }
 
@@ -81,7 +82,7 @@ function IdTags({ ids, max = 3 }: { ids: number[]; max?: number }) {
         </Tag>
       ))}
       {rest.length > 0 && (
-        <Tooltip title={rest.map((g) => `#${g}`).join('、')}>
+        <Tooltip title={rest.map((g) => `#${g}`).join(tr('common.listSeparator'))}>
           <Tag variant="filled">+{rest.length}</Tag>
         </Tooltip>
       )}
@@ -117,6 +118,11 @@ function NodeTable() {
     return map
   }, [nodes])
 
+  function protocolCount(protocol: ServerProtocol) {
+    const total = counts.get(protocol)
+    return total ? tr('servers.existing', { total }) : '-'
+  }
+
   /** 标题行的运行状态汇总 */
   const summary = useMemo(() => {
     const s = { success: 0, warning: 0, down: 0 }
@@ -132,7 +138,7 @@ function NodeTable() {
   const columns: ProColumns<ServerNode>[] = [
     {
       // 节点和连接地址平分固定列之外的空间。
-      title: '节点',
+      title: tr('navigation.nodes'),
       dataIndex: 'name',
       render: (_, row) => {
         const st = nodeStatus(row)
@@ -143,9 +149,9 @@ function NodeTable() {
                 <>
                   {st.text}
                   <br />
-                  最后心跳 {formatTime(row.last_check_at)}
+                  {tr('servers.lastHeartbeat')} {formatTime(row.last_check_at)}
                   <br />
-                  最后上报 {formatTime(row.last_push_at)}
+                  {tr('servers.lastReport')} {formatTime(row.last_push_at)}
                 </>
               }
             >
@@ -160,15 +166,15 @@ function NodeTable() {
               {row.name}
             </Typography.Text>
             {row.parent_id ? (
-              <Tooltip title={`子节点，共享父节点 #${row.parent_id} 的流量统计`}>
+              <Tooltip title={tr('servers.childNodeHint', { id: row.parent_id })}>
                 <Tag variant="filled" color="processing">
-                  子节点
+                  {tr('servers.childNode')}
                 </Tag>
               </Tooltip>
             ) : null}
             {row.show !== 1 && (
-              <Tooltip title="已隐藏：用户端看不到这个节点">
-                <EyeInvisibleOutlined className="server-page-hidden-icon" aria-label="已隐藏" />
+              <Tooltip title={tr('servers.hiddenFromUsers')}>
+                <EyeInvisibleOutlined className="server-page-hidden-icon" aria-label={tr('servers.hidden')} />
               </Tooltip>
             )}
           </span>
@@ -177,14 +183,14 @@ function NodeTable() {
     },
     {
       // 各协议的 ID 各自从 1 起，单独一列没意义，跟在协议后面（「父节点 ID」填的就是它）
-      title: '协议 / ID',
+      title: tr('servers.protocolId'),
       dataIndex: 'type',
       width: 144,
       filters: SERVER_PROTOCOLS.map((p) => ({
         text: (
           <span className="server-page-filter-item">
             <Badge color={PROTOCOL_COLORS[p]} />
-            {PROTOCOL_SHORT_LABELS[p]}
+            {getProtocolShortLabels()[p]}
           </span>
         ),
         value: p,
@@ -200,7 +206,7 @@ function NodeTable() {
             className="server-page-proto"
             data-proto={row.type}
           >
-            {PROTOCOL_SHORT_LABELS[row.type] ?? row.type}
+            {getProtocolShortLabels()[row.type] ?? row.type}
           </Tag>
           <Typography.Text type="secondary" className="server-page-proto-id">
             #{row.id}
@@ -210,7 +216,7 @@ function NodeTable() {
     },
     {
       // 主机名过长时仅截断主机名，保留端口和复制按钮。
-      title: '连接地址',
+      title: tr('servers.address'),
       dataIndex: 'host',
       render: (_, row) => (
         <span className="server-page-addr">
@@ -225,21 +231,21 @@ function NodeTable() {
             className="server-page-addr-copy"
             copyable={{
               text: `${row.host}:${row.port}`,
-              tooltips: ['复制地址', '已复制'],
+              tooltips: [tr('servers.copyAddress'), tr('common.copied')],
             }}
           />
         </span>
       ),
     },
     {
-      title: '服务端口',
+      title: tr('servers.serverPort'),
       dataIndex: 'server_port',
       width: 84,
       align: 'right',
       render: (_, row) => <span className="tabular-nums">{row.server_port}</span>,
     },
     {
-      title: '倍率',
+      title: tr('common.multiplier'),
       dataIndex: 'rate',
       width: 60,
       align: 'right',
@@ -256,7 +262,7 @@ function NodeTable() {
       },
     },
     {
-      title: '在线',
+      title: tr('servers.online'),
       dataIndex: 'online',
       width: 60,
       align: 'right',
@@ -268,7 +274,7 @@ function NodeTable() {
         ),
     },
     {
-      title: '显示',
+      title: tr('common.visible'),
       dataIndex: 'show',
       width: 56,
       align: 'center',
@@ -276,29 +282,29 @@ function NodeTable() {
         <Switch
           size="small"
           checked={row.show === 1}
-          aria-label={row.show === 1 ? '隐藏节点' : '显示节点'}
+          aria-label={row.show === 1 ? tr('servers.hideNode') : tr('servers.showNode')}
           onChange={async (checked) => {
             // 节点的 update 是**设值**（和 coupon/notice 的取反不同）
             await updateNodeShow(row.type, row.id, checked ? 1 : 0)
-            message.success(checked ? '已显示' : '已隐藏')
+            message.success(checked ? tr('servers.visible') : tr('servers.hidden'))
             reload()
           }}
         />
       ),
     },
     {
-      title: '权限组',
+      title: tr('common.accessGroup'),
       dataIndex: 'group_id',
       width: 130,
       render: (_, row) =>
         row.group_id && row.group_id.length > 0 ? (
           <IdTags ids={row.group_id} />
         ) : (
-          <Typography.Text type="danger">未分配</Typography.Text>
+          <Typography.Text type="danger">{tr('servers.unassigned')}</Typography.Text>
         ),
     },
     {
-      title: '操作',
+      title: tr('common.actions'),
       key: 'option',
       valueType: 'option',
       width: 132,
@@ -309,37 +315,37 @@ function NodeTable() {
           actions={[
             {
               key: 'edit',
-              label: '编辑',
+              label: tr('common.edit'),
               icon: <EditOutlined />,
               onClick: () => setEditing({ protocol: row.type, node: row }),
             },
             {
               key: 'copy',
-              label: '复制一份（副本默认隐藏）',
+              label: tr('servers.duplicateHiddenByDefault'),
               icon: <CopyOutlined />,
               iconOnly: true,
               onClick: async () => {
                 await copyNode(row.type, row.id)
-                message.success('已复制，副本默认为隐藏状态')
+                message.success(tr('servers.duplicateSuccess'))
                 reload()
               },
             },
             {
               key: 'delete',
-              label: '删除节点',
+              label: tr('servers.deleteNode'),
               icon: <DeleteOutlined />,
               danger: true,
               iconOnly: true,
               onClick: () =>
                 Modal.confirm({
-                  title: `删除节点「${row.name}」？`,
+                  title: tr('servers.deleteNodeLabel', { name: row.name }),
                   content:
-                    '删除后该节点的历史流量统计仍会保留，但节点端会立即失效。若有子节点指向它，子节点会变成孤立节点。',
-                  okText: '确认删除',
+                    tr('servers.historyRetentionWarning'),
+                  okText: tr('common.confirmDeletion'),
                   okButtonProps: { danger: true },
                   onOk: async () => {
                     await dropNode(row.type, row.id)
-                    message.success('节点已删除')
+                    message.success(tr('servers.nodeDeleted'))
                     reload()
                   },
                 }),
@@ -366,29 +372,29 @@ function NodeTable() {
         options={{ density: false, fullScreen: true, setting: true, reload: false }}
         headerTitle={
           <span className="server-page-title">
-            <span>全部节点</span>
+            <span>{tr('servers.allNodes')}</span>
             <Typography.Text
               type="secondary"
               className="server-page-title-sub server-page-title-sub-collapsible"
             >
-              共 {nodes?.length ?? 0} 个 · 按排序值升序
+              {tr('servers.nodeCountSummary', { total: nodes?.length ?? 0 })}
             </Typography.Text>
             <span className="server-page-summary">
-              <Tooltip title="最近 5 分钟有心跳，也有流量上报">
-                <Badge status="success" text={`正常 ${summary.success}`} />
+              <Tooltip title={tr('servers.heartbeatAndTrafficReportedWithin5')}>
+                <Badge status="success" text={tr('servers.healthyLabel', { total: summary.success })} />
               </Tooltip>
-              <Tooltip title="有心跳，但最近 5 分钟没有上报流量（未使用或异常）">
-                <Badge status="warning" text={`无流量 ${summary.warning}`} />
+              <Tooltip title={tr('servers.inactiveTrafficHint')}>
+                <Badge status="warning" text={tr('servers.noTraffic', { total: summary.warning })} />
               </Tooltip>
-              <Tooltip title="最近 5 分钟没有心跳，或从未上报过数据">
-                <Badge status="error" text={`未运行 ${summary.down}`} />
+              <Tooltip title={tr('servers.noHeartbeatInTheLast5')}>
+                <Badge status="error" text={tr('servers.stopped', { total: summary.down })} />
               </Tooltip>
             </span>
           </span>
         }
         toolBarRender={() => [
           <Button key="reload" icon={<ReloadOutlined />} onClick={reload}>
-            刷新
+            {tr('common.refresh')}
           </Button>,
           <Dropdown
             key="add"
@@ -398,15 +404,15 @@ function NodeTable() {
               items: [
                 {
                   type: 'group',
-                  label: '选择协议',
+                  label: tr('servers.selectProtocol'),
                   children: SERVER_PROTOCOLS.map((p) => ({
                     key: p,
                     icon: <Badge color={PROTOCOL_COLORS[p]} />,
                     label: (
                       <span className="server-page-add-item">
-                        <span>{PROTOCOL_LABELS[p]}</span>
+                        <span>{getProtocolLabels()[p]}</span>
                         <span className="server-page-add-count">
-                          {counts.get(p) ? `现有 ${counts.get(p)}` : '-'}
+                          {protocolCount(p)}
                         </span>
                       </span>
                     ),
@@ -419,7 +425,7 @@ function NodeTable() {
           >
             <Button type="primary" icon={<PlusOutlined />}>
               <Space size={6}>
-                新增节点
+                {tr('servers.addNode')}
                 <DownOutlined style={{ fontSize: 11 }} />
               </Space>
             </Button>
@@ -447,19 +453,19 @@ export default function ServerPage() {
       items={[
         {
           key: 'nodes',
-          label: '节点列表',
+          label: tr('servers.nodeList'),
           icon: <CloudServerOutlined />,
           children: <NodeTable />,
         },
         {
           key: 'groups',
-          label: '权限组',
+          label: tr('common.accessGroup'),
           icon: <TeamOutlined />,
           children: <ServerGroupPanel />,
         },
         {
           key: 'routes',
-          label: '路由规则',
+          label: tr('servers.routingRules'),
           icon: <BranchesOutlined />,
           children: <ServerRoutePanel />,
         },

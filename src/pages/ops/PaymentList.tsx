@@ -1,3 +1,5 @@
+import { serverText } from '@/i18n/server'
+import { tr } from '@/i18n'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Alert,
@@ -223,7 +225,7 @@ function PaymentEditModal({
             : yuanToCents(values.handling_fee_fixed_yuan),
         handling_fee_percent: values.handling_fee_percent ?? null,
       })
-      message.success(isEdit ? '已保存' : '已创建')
+      message.success(isEdit ? tr('common.saved') : tr('common.created'))
       onSaved()
       onClose()
     } catch {
@@ -241,7 +243,7 @@ function PaymentEditModal({
       return (
         <div className="payment-config-empty">
           <ApiOutlined />
-          <span>请先选择网关类型</span>
+          <span>{tr('payments.selectAGatewayTypeFirst')}</span>
         </div>
       )
     }
@@ -253,7 +255,7 @@ function PaymentEditModal({
       return (
         <div className="payment-config-empty">
           <CheckCircleOutlined />
-          <span>该网关没有需要配置的字段</span>
+          <span>{tr('payments.thisGatewayHasNoSettings')}</span>
         </div>
       )
     }
@@ -263,8 +265,8 @@ function PaymentEditModal({
           <Col xs={24} md={12} key={key}>
             <Form.Item
               name={`cfg_${key}`}
-              label={field.label || key}
-              tooltip={field.description || undefined}
+              label={serverText(field.label || key)}
+              tooltip={field.description ? serverText(field.description) : undefined}
             >
               {isSecretField(key, field) ? (
                 // new-password 而不是 off：Chrome 对密码框基本无视 autoComplete="off"，
@@ -286,19 +288,19 @@ function PaymentEditModal({
       title={
         isEdit ? (
           <span className="payment-modal-title">
-            {`编辑支付方式「${payment!.name}」`}
+            {tr('payments.editPaymentMethod', { name: payment!.name })}
             <Typography.Text type="secondary" className="payment-modal-id">
               #{payment!.id}
             </Typography.Text>
           </span>
         ) : (
-          '新增支付方式'
+          tr('payments.addPaymentMethod')
         )
       }
       onCancel={onClose}
       onOk={handleOk}
-      okText={isEdit ? '保存' : '创建'}
-      cancelText="取消"
+      okText={isEdit ? tr('common.save') : tr('common.create')}
+      cancelText={tr('common.cancel')}
       confirmLoading={submitting}
       width={760}
       centered
@@ -311,7 +313,7 @@ function PaymentEditModal({
         type="info"
         showIcon
         className="payment-modal-alert"
-        title="保存前必须先在「系统配置 → 站点」里填好站点地址，否则后端会直接拒绝保存"
+        title={tr('payments.setTheSiteUrlInSettings')}
       />
       <Form<FormValues>
         form={form}
@@ -319,38 +321,38 @@ function PaymentEditModal({
         preserve={false}
         initialValues={initialValues}
       >
-        <FormSection title="基本信息" first>
+        <FormSection title={tr('settings.basicInformation')} first>
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="name"
-                label="显示名称"
-                rules={[{ required: true, message: '请输入显示名称' }]}
-                tooltip="用户下单时看到的名字"
+                label={tr('common.displayName')}
+                rules={[{ required: true, message: tr('payments.enterADisplayName') }]}
+                tooltip={tr('payments.nameShownAtCheckout')}
               >
-                <Input placeholder="例如：支付宝" />
+                <Input placeholder={tr('payments.forExampleAlipay')} />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item
                 name="payment"
-                label="网关类型"
-                rules={[{ required: true, message: '请选择网关' }]}
-                tooltip={isEdit ? '改网关类型会导致配置字段变化' : '选项来自 app/Payments/ 下的类'}
+                label={tr('payments.gatewayType')}
+                rules={[{ required: true, message: tr('payments.selectAGateway') }]}
+                tooltip={isEdit ? tr('payments.changingTheGatewayChangesItsSettings') : tr('payments.optionsComeFromClassesInApp')}
               >
                 <Select
                   className="payment-gateway-select"
                   showSearch
-                  placeholder="选择网关"
+                  placeholder={tr('payments.chooseAGateway')}
                   style={{ width: '100%' }}
                   options={(methods ?? []).map((m) => ({ value: m, label: m }))}
                 />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="icon" label="图标地址">
+          <Form.Item name="icon" label={tr('payments.iconUrl')}>
             <Input
-              placeholder="图片 URL，可留空"
+              placeholder={tr('payments.optionalImageUrl')}
               autoComplete="off"
               prefix={<PictureOutlined className="muted" />}
             />
@@ -358,70 +360,70 @@ function PaymentEditModal({
         </FormSection>
 
         <FormSection
-          title="网关配置"
+          title={tr('payments.gatewaySettings')}
           description={
             selected
-              ? `「${selected}」的配置项，字段由后端网关类定义${hasSecret ? '；密钥类字段已遮挡显示' : ''}`
-              : '选择网关类型后显示对应的配置项'
+              ? tr('payments.providerSettingsHint', { gateway: selected, note: hasSecret ? tr('payments.secretFieldsAreMasked') : '' })
+              : tr('payments.selectAGatewayTypeToView')
           }
         >
           <Spin spinning={loadingForm}>{renderConfig()}</Spin>
         </FormSection>
 
         <FormSection
-          title="支付回调"
+          title={tr('payments.paymentCallback')}
           description={
             // 原来是 Form.Item 的 extra：校验出错时 antd 用负 margin 抵掉 item 的下边距，
             // extra 会贴住下一小节的分隔线，所以挪到小节说明里（文案不变）
             <>
-              必填。支付回调 URL 只用这个域名拼：该域名 +{' '}
-              <span className="payment-notify-path">/api/v1/guest/payment/notify/网关/uuid</span>
-              ，须是支付网关能从公网访问、并能转发到后端的域名，不能填后端源站地址
+              {tr('payments.callbackRequired')}{' '}
+              <span className="payment-notify-path">{tr('payments.apiV1GuestPaymentNotifyGateway')}</span>
+              {tr('payments.publicDomainHint')}
             </>
           }
         >
           {/* 后端 PaymentController::save 是 required|url，且回调 URL 不会回退到站点地址 */}
           <Form.Item
             name="notify_domain"
-            label="支付回调域名"
+            label={tr('payments.callbackDomain')}
             className="payment-notify-item"
             rules={[
-              { required: true, whitespace: true, message: '请填写支付回调域名' },
-              { type: 'url', message: '必须是合法 URL，例如 https://pay.example.com' },
+              { required: true, whitespace: true, message: tr('payments.enterACallbackDomain') },
+              { type: 'url', message: tr('payments.invalidUrl') },
             ]}
           >
             <Input
-              placeholder="https://pay.example.com"
+              placeholder={tr('terms.paymentUrlExample')}
               autoComplete="off"
               prefix={<LinkOutlined className="muted" />}
             />
           </Form.Item>
         </FormSection>
 
-        <FormSection title="手续费" description="向用户额外收取，两项可同时设置；留空表示不收取">
+        <FormSection title={tr('common.fees')} description={tr('payments.chargedToTheUserBothFees')}>
           <Row gutter={16}>
             <Col xs={24} md={12}>
-              <Form.Item name="handling_fee_fixed_yuan" label="固定手续费">
+              <Form.Item name="handling_fee_fixed_yuan" label={tr('payments.fixedFee')}>
                 <InputNumber
                   min={0}
                   step={0.01}
                   precision={2}
                   prefix="¥"
                   style={{ width: '100%' }}
-                  placeholder="不收取"
+                  placeholder={tr('payments.noFee')}
                 />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item
                 name="handling_fee_percent"
-                label="百分比手续费"
+                label={tr('payments.percentageFee')}
                 rules={[
                   {
                     type: 'number',
                     min: 0.1,
                     max: 100,
-                    message: '后端限制 0.1 - 100',
+                    message: tr('payments.allowedRange01100'),
                   },
                 ]}
               >
@@ -433,7 +435,7 @@ function PaymentEditModal({
                   precision={2}
                   suffix="%"
                   style={{ width: '100%' }}
-                  placeholder="不收取"
+                  placeholder={tr('payments.noFee')}
                 />
               </Form.Item>
             </Col>
@@ -460,7 +462,7 @@ export default function PaymentList() {
   const sortMutation = useMutation({
     mutationFn: sortPayments,
     onSuccess: () => {
-      message.success('顺序已保存')
+      message.success(tr('common.orderSaved'))
       reload()
     },
   })
@@ -472,7 +474,7 @@ export default function PaymentList() {
     setTogglingIds((s) => new Set(s).add(row.id))
     try {
       await togglePaymentEnable(row.id)
-      message.success(row.enable === 1 ? '已停用' : '已启用')
+      message.success(row.enable === 1 ? tr('common.disabled') : tr('common.enabled'))
     } catch {
       // 拦截器已提示。超时的话后端可能已经取反了，下面刷新看真实状态，别直接再点
     } finally {
@@ -508,23 +510,23 @@ export default function PaymentList() {
         className="payment-card"
         title={
           <span className="payment-card-title">
-            <span className="payment-card-name">全部支付方式</span>
+            <span className="payment-card-name">{tr('payments.allPaymentMethods')}</span>
             <Typography.Text type="secondary" className="payment-card-desc">
-              {payments ? `共 ${total} 个 · ` : ''}顺序决定用户下单时的展示次序
+              {payments ? tr('payments.methodCount', { total }) : ''}{tr('payments.setsTheOrderShownAtCheckout')}
             </Typography.Text>
           </span>
         }
         extra={
           <Space size={8}>
-            <Button icon={<ReloadOutlined />} onClick={reload} aria-label="刷新">
-              {narrow ? null : '刷新'}
+            <Button icon={<ReloadOutlined />} onClick={reload} aria-label={tr('common.refresh')}>
+              {narrow ? null : tr('common.refresh')}
             </Button>
             <Button
               type="primary"
               icon={<PlusOutlined />}
               onClick={() => setEditing(null)}
             >
-              新增支付方式
+              {tr('payments.addPaymentMethod')}
             </Button>
           </Space>
         }
@@ -540,28 +542,28 @@ export default function PaymentList() {
           rowClassName={(row) => (row.enable === 1 ? '' : 'payment-row-off')}
           columns={[
             {
-              title: '排序',
+              title: tr('common.sortOrder'),
               key: 'sort',
               width: 84,
               render: (_, _row, index) => (
                 <span className="payment-sort">
-                  <Tooltip title="上移" mouseEnterDelay={0.4}>
+                  <Tooltip title={tr('common.moveUp')} mouseEnterDelay={0.4}>
                     <Button
                       type="text"
                       size="small"
                       icon={<ArrowUpOutlined />}
-                      aria-label="上移"
+                      aria-label={tr('common.moveUp')}
                       disabled={index === 0 || sortMutation.isPending}
                       onClick={() => move(index, -1)}
                     />
                   </Tooltip>
                   <span className="payment-sort-sep" />
-                  <Tooltip title="下移" mouseEnterDelay={0.4}>
+                  <Tooltip title={tr('common.moveDown')} mouseEnterDelay={0.4}>
                     <Button
                       type="text"
                       size="small"
                       icon={<ArrowDownOutlined />}
-                      aria-label="下移"
+                      aria-label={tr('common.moveDown')}
                       disabled={index === total - 1 || sortMutation.isPending}
                       onClick={() => move(index, 1)}
                     />
@@ -570,14 +572,14 @@ export default function PaymentList() {
               ),
             },
             {
-              title: 'ID',
+              title: tr('terms.id'),
               dataIndex: 'id',
               width: 64,
               responsive: ['sm'],
               render: (v: number) => <Muted>{v}</Muted>,
             },
             {
-              title: '显示名称',
+              title: tr('common.displayName'),
               dataIndex: 'name',
               width: narrow ? 170 : 230,
               render: (_, row) => (
@@ -600,7 +602,7 @@ export default function PaymentList() {
                       {row.name}
                     </Typography.Text>
                     <Tooltip
-                      title="UUID，即回调地址的最后一段"
+                      title={tr('payments.uuidHint')}
                       placement="bottomLeft"
                       mouseEnterDelay={0.6}
                     >
@@ -611,7 +613,7 @@ export default function PaymentList() {
               ),
             },
             {
-              title: '网关',
+              title: tr('payments.gateway'),
               dataIndex: 'payment',
               width: 136,
               render: (v: string) => (
@@ -621,7 +623,7 @@ export default function PaymentList() {
               ),
             },
             {
-              title: '手续费',
+              title: tr('common.fees'),
               key: 'fee',
               width: 132,
               align: 'right',
@@ -644,7 +646,7 @@ export default function PaymentList() {
               },
             },
             {
-              title: '回调地址',
+              title: tr('payments.callbackUrl'),
               dataIndex: 'notify_url',
               render: (v: string | null | undefined) =>
                 v ? (
@@ -670,7 +672,7 @@ export default function PaymentList() {
                     </Tooltip>
                     <Typography.Text
                       className="payment-notify-copy"
-                      copyable={{ text: v, tooltips: ['复制回调地址', '已复制'] }}
+                      copyable={{ text: v, tooltips: [tr('payments.copyCallbackUrl'), tr('common.copied')] }}
                     />
                   </span>
                 ) : (
@@ -681,12 +683,12 @@ export default function PaymentList() {
                     icon={<ExclamationCircleOutlined />}
                     className="payment-notify-missing"
                   >
-                    未配置回调域名，用户下单会失败
+                    {tr('payments.missingCallbackDomainCheckoutWillFail')}
                   </Tag>
                 ),
             },
             {
-              title: '启用',
+              title: tr('common.enable'),
               dataIndex: 'enable',
               width: 72,
               align: 'center',
@@ -700,7 +702,7 @@ export default function PaymentList() {
               ),
             },
             {
-              title: '操作',
+              title: tr('common.actions'),
               key: 'actions',
               // 手机上不固定：固定列会把名称列压到只剩一小截；横向滑动时名称完整可见
               width: narrow ? 80 : 108,
@@ -710,28 +712,28 @@ export default function PaymentList() {
                   actions={[
                     {
                       key: 'edit',
-                      label: '编辑',
+                      label: tr('common.edit'),
                       icon: <EditOutlined />,
                       iconOnly: narrow,
                       onClick: () => setEditing(row),
                     },
                     {
                       key: 'delete',
-                      label: '删除',
+                      label: tr('common.delete'),
                       icon: <DeleteOutlined />,
                       danger: true,
                       iconOnly: true,
                       onClick: () =>
                         Modal.confirm({
-                          title: `删除支付方式「${row.name}」？`,
+                          title: tr('payments.deletePaymentMethod', { name: row.name }),
                           content:
-                            '已用这个方式下过的订单不会受影响，但它们的回调若在删除后到达会因为找不到配置而被拒。',
-                          okText: '确认删除',
-                          cancelText: '取消',
+                            tr('payments.existingOrdersWillRemainButCallbacks'),
+                          okText: tr('common.confirmDeletion'),
+                          cancelText: tr('common.cancel'),
                           okButtonProps: { danger: true },
                           onOk: async () => {
                             await dropPayment(row.id)
-                            message.success('已删除')
+                            message.success(tr('common.deleted'))
                             reload()
                           },
                         }),

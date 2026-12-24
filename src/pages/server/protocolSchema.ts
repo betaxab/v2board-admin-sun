@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import type { ServerProtocol } from '@/api/server'
 
 /**
@@ -54,109 +55,109 @@ export interface ProtocolField {
 }
 
 /** 全部 8 种协议共有的字段 */
-export const COMMON_FIELDS: ProtocolField[] = [
-  { name: 'name', label: '节点名称', type: 'text', required: true, span: 12 },
-  { name: 'host', label: '节点地址', type: 'text', required: true, span: 12 },
+export const getCommonFields = localized((): ProtocolField[] => [
+  { name: 'name', label: tr('servers.nodeName'), type: 'text', required: true, span: 12 },
+  { name: 'host', label: tr('servers.nodeAddress'), type: 'text', required: true, span: 12 },
   // ⚠️ port / server_port 的含义别弄反（和 v2board 原版后台一致，
   //    ServerXxxSave.php 的报错文案就是「连接端口不能为空」/「后端服务端口不能为空」）：
   //   port        → 下发到订阅里、客户端连接的端口（可以是端口段，用于端口跳跃；中转节点填中转入口端口）
   //   server_port → 节点后端（UniProxy config）实际监听的端口
   {
     name: 'port',
-    label: '连接端口',
+    label: tr('servers.connectionPort'),
     type: 'text',
     required: true,
     span: 8,
-    placeholder: '443 或 10000-20000',
-    help: '客户端连接的端口（写进订阅）\n可填端口段；中转节点填入口端口',
+    placeholder: tr('servers.value443Or1000020000'),
+    help: tr('servers.clientPortInTheSubscriptionPort'),
   },
   {
     name: 'server_port',
-    label: '服务端口',
+    label: tr('servers.serverPort'),
     type: 'number',
     required: true,
     span: 8,
-    help: '节点后端实际监听的端口',
+    help: tr('servers.actualListeningPortOnTheNode'),
   },
   {
     name: 'rate',
-    label: '倍率',
+    label: tr('common.multiplier'),
     type: 'number',
     required: true,
     span: 8,
-    unit: '倍',
-    help: '0 为免费，最多两位小数，最大 99999999.99',
+    unit: tr('servers.multiplierUnit'),
+    help: tr('servers.value0ForFreeUpToTwo'),
   },
-]
+])
 
 /** 各协议特有的字段 */
-export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
+export const getProtocolFields = localized((): Record<ServerProtocol, ProtocolField[]> => ({
   shadowsocks: [
     {
       name: 'cipher',
-      label: '加密方式',
+      label: tr('settings.encryption'),
       type: 'select',
       required: true,
       span: 12,
       // 白名单来自 ServerShadowsocksSave.php 的 in:...
       options: [
-        { value: 'aes-128-gcm', label: 'aes-128-gcm' },
-        { value: 'aes-192-gcm', label: 'aes-192-gcm' },
-        { value: 'aes-256-gcm', label: 'aes-256-gcm' },
-        { value: 'chacha20-ietf-poly1305', label: 'chacha20-ietf-poly1305' },
-        { value: '2022-blake3-aes-128-gcm', label: '2022-blake3-aes-128-gcm' },
-        { value: '2022-blake3-aes-256-gcm', label: '2022-blake3-aes-256-gcm' },
+        { value: 'aes-128-gcm', label: tr('terms.aes128') },
+        { value: 'aes-192-gcm', label: tr('terms.aes192') },
+        { value: 'aes-256-gcm', label: tr('terms.aes256') },
+        { value: 'chacha20-ietf-poly1305', label: tr('terms.chacha20') },
+        { value: '2022-blake3-aes-128-gcm', label: tr('terms.blake128') },
+        { value: '2022-blake3-aes-256-gcm', label: tr('terms.blake256') },
       ],
     },
     {
       name: 'obfs',
-      label: '混淆',
+      label: tr('servers.obfuscation'),
       type: 'select',
       span: 12,
       // 后端只允许 http（nullable|in:http）
-      options: [{ value: 'http', label: 'http' }],
-      placeholder: '不混淆',
-      help: '后端只支持 http，留空为不混淆',
+      options: [{ value: 'http', label: tr('terms.http') }],
+      placeholder: tr('servers.none'),
+      help: tr('servers.onlyHttpIsSupportedLeaveBlank'),
     },
-    { name: 'obfs_settings', label: '混淆配置', type: 'json', span: 24 },
+    { name: 'obfs_settings', label: tr('servers.obfuscationSettings'), type: 'json', span: 24 },
   ],
 
   trojan: [
     {
       name: 'network',
-      label: '传输协议',
+      label: tr('servers.transportProtocol'),
       type: 'select',
       required: true,
       span: 12,
       options: [
-        { value: 'tcp', label: 'tcp' },
-        { value: 'ws', label: 'ws' },
-        { value: 'grpc', label: 'grpc' },
+        { value: 'tcp', label: tr('terms.tcp') },
+        { value: 'ws', label: tr('terms.ws') },
+        { value: 'grpc', label: tr('terms.grpc') },
       ],
     },
-    { name: 'server_name', label: 'SNI', type: 'text', span: 12 },
+    { name: 'server_name', label: tr('terms.sni'), type: 'text', span: 12 },
     {
       name: 'allow_insecure',
-      label: '允许不安全',
+      label: tr('servers.allowInsecureConnections'),
       type: 'switch',
       span: 12,
-      help: '跳过 TLS 证书校验',
+      help: tr('servers.skipTlsCertificateVerification'),
     },
-    { name: 'network_settings', label: '传输配置', type: 'json', span: 24 },
+    { name: 'network_settings', label: tr('servers.transportSettings'), type: 'json', span: 24 },
   ],
 
   vmess: [
     {
       name: 'tls',
-      label: '启用 TLS',
+      label: tr('servers.enableTls'),
       type: 'switch',
       required: true,
       span: 12,
-      help: '节点使用 TLS 传输',
+      help: tr('servers.useTlsForThisNode'),
     },
     {
       name: 'network',
-      label: '传输协议',
+      label: tr('servers.transportProtocol'),
       type: 'select',
       required: true,
       // 这一节唯一的普通控件，整行宽（下面的「启用 TLS」开关也是整行）
@@ -175,99 +176,99 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
       ].map((v) => ({ value: v, label: v })),
     },
     // ⚠️ 这四个是 camelCase，vmess 独有的历史命名（表单里 JSON 字段会在标签旁显示字段名）
-    { name: 'networkSettings', label: '传输配置', type: 'json', span: 24 },
-    { name: 'tlsSettings', label: 'TLS 配置', type: 'json', span: 24 },
-    { name: 'ruleSettings', label: '规则配置', type: 'json', span: 24 },
-    { name: 'dnsSettings', label: 'DNS 配置', type: 'json', span: 24 },
+    { name: 'networkSettings', label: tr('servers.transportSettings'), type: 'json', span: 24 },
+    { name: 'tlsSettings', label: tr('servers.tlsSettings'), type: 'json', span: 24 },
+    { name: 'ruleSettings', label: tr('servers.ruleSettings'), type: 'json', span: 24 },
+    { name: 'dnsSettings', label: tr('servers.dnsSettings'), type: 'json', span: 24 },
   ],
 
   tuic: [
-    { name: 'server_name', label: 'SNI', type: 'text', span: 8 },
+    { name: 'server_name', label: tr('terms.sni'), type: 'text', span: 8 },
     {
       name: 'udp_relay_mode',
-      label: 'UDP 中继模式',
+      label: tr('servers.udpRelayMode'),
       type: 'select',
       span: 8,
       options: [
-        { value: 'native', label: 'native' },
-        { value: 'quic', label: 'quic' },
+        { value: 'native', label: tr('terms.native') },
+        { value: 'quic', label: tr('terms.quic') },
       ],
     },
     {
       name: 'congestion_control',
-      label: '拥塞控制',
+      label: tr('servers.congestionControl'),
       type: 'select',
       span: 8,
       options: [
-        { value: 'bbr', label: 'bbr' },
-        { value: 'cubic', label: 'cubic' },
-        { value: 'new_reno', label: 'new_reno' },
+        { value: 'bbr', label: tr('terms.bbr') },
+        { value: 'cubic', label: tr('terms.cubic') },
+        { value: 'new_reno', label: tr('terms.newReno') },
       ],
     },
     // ⚠️ 这三个布尔在后端是 required|in:0,1（不是 nullable），必须始终提交 0/1
     {
       name: 'insecure',
-      label: '允许不安全',
+      label: tr('servers.allowInsecureConnections'),
       type: 'switch',
       span: 8,
-      help: '跳过 TLS 证书校验',
+      help: tr('servers.skipTlsCertificateVerification'),
     },
     {
       name: 'disable_sni',
-      label: '禁用 SNI',
+      label: tr('servers.disableSni'),
       type: 'switch',
       span: 8,
-      help: '握手时不发送 SNI',
+      help: tr('servers.omitSniDuringTheHandshake'),
     },
     {
       name: 'zero_rtt_handshake',
-      label: '0-RTT 握手',
+      label: tr('servers.value0RttHandshake'),
       type: 'switch',
       span: 8,
-      help: '降低握手延迟',
+      help: tr('servers.reduceHandshakeLatency'),
     },
   ],
 
   anytls: [
-    { name: 'server_name', label: 'SNI', type: 'text', span: 12 },
+    { name: 'server_name', label: tr('terms.sni'), type: 'text', span: 12 },
     {
       name: 'insecure',
-      label: '允许不安全',
+      label: tr('servers.allowInsecureConnections'),
       type: 'switch',
       span: 12,
-      help: '跳过 TLS 证书校验',
+      help: tr('servers.skipTlsCertificateVerification'),
     },
     {
       name: 'padding_scheme',
-      label: '填充方案',
+      label: tr('servers.paddingScheme'),
       type: 'textarea',
       span: 24,
-      help: '每行一条规则',
+      help: tr('servers.oneRulePerLine'),
     },
   ],
 
   hysteria: [
     {
       name: 'version',
-      label: '版本',
+      label: tr('servers.version'),
       type: 'select',
       required: true,
       span: 8,
       options: [
-        { value: 2, label: 'Hysteria 2' },
+        { value: 2, label: tr('terms.hysteriaTwo') },
       ],
     },
-    { name: 'up_mbps', label: '上行带宽', type: 'number', span: 8, unit: 'Mbps' },
-    { name: 'down_mbps', label: '下行带宽', type: 'number', span: 8, unit: 'Mbps' },
-    { name: 'obfs', label: '混淆类型', type: 'text', span: 8 },
-    { name: 'obfs_password', label: '混淆密码', type: 'text', span: 8 },
-    { name: 'server_name', label: 'SNI', type: 'text', span: 8 },
+    { name: 'up_mbps', label: tr('servers.uploadBandwidth'), type: 'number', span: 8, unit: tr('units.Mbps') },
+    { name: 'down_mbps', label: tr('servers.downloadBandwidth'), type: 'number', span: 8, unit: tr('units.Mbps') },
+    { name: 'obfs', label: tr('servers.obfuscationType'), type: 'text', span: 8 },
+    { name: 'obfs_password', label: tr('servers.obfuscationPassword'), type: 'text', span: 8 },
+    { name: 'server_name', label: tr('terms.sni'), type: 'text', span: 8 },
     {
       name: 'insecure',
-      label: '允许不安全',
+      label: tr('servers.allowInsecureConnections'),
       type: 'switch',
       span: 8,
-      help: '跳过 TLS 证书校验',
+      help: tr('servers.skipTlsCertificateVerification'),
     },
   ],
 
@@ -275,29 +276,29 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
     {
       // ⚠️ 不是布尔！后端是 required|in:0,1,2（0 关闭 / 1 TLS / 2 Reality）
       name: 'tls',
-      label: 'TLS 模式',
+      label: tr('servers.tlsMode'),
       type: 'select',
       required: true,
       span: 12,
       options: [
-        { value: 0, label: '关闭' },
-        { value: 1, label: 'TLS' },
-        { value: 2, label: 'Reality' },
+        { value: 0, label: tr('common.close') },
+        { value: 1, label: tr('terms.tls') },
+        { value: 2, label: tr('terms.reality') },
       ],
     },
     {
       name: 'flow',
-      label: 'Flow',
+      label: tr('terms.flow'),
       type: 'select',
       span: 12,
       // 后端 nullable|in:xtls-rprx-vision —— 只有这一个合法值
-      options: [{ value: 'xtls-rprx-vision', label: 'xtls-rprx-vision' }],
-      placeholder: '不启用',
-      help: '留空为不启用',
+      options: [{ value: 'xtls-rprx-vision', label: tr('terms.vision') }],
+      placeholder: tr('servers.off'),
+      help: tr('servers.leaveBlankToDisable'),
     },
     {
       name: 'network',
-      label: '传输协议',
+      label: tr('servers.transportProtocol'),
       type: 'select',
       required: true,
       span: 12,
@@ -306,10 +307,10 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
         (v) => ({ value: v, label: v }),
       ),
     },
-    { name: 'encryption', label: '加密', type: 'text', span: 12 },
-    { name: 'tls_settings', label: 'TLS 配置', type: 'json', span: 24 },
-    { name: 'network_settings', label: '传输配置', type: 'json', span: 24 },
-    { name: 'encryption_settings', label: '加密配置', type: 'json', span: 24 },
+    { name: 'encryption', label: tr('servers.encryptionMethod'), type: 'text', span: 12 },
+    { name: 'tls_settings', label: tr('servers.tlsSettings'), type: 'json', span: 24 },
+    { name: 'network_settings', label: tr('servers.transportSettings'), type: 'json', span: 24 },
+    { name: 'encryption_settings', label: tr('servers.encryptionSettings'), type: 'json', span: 24 },
   ],
 
   /**
@@ -320,14 +321,14 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
   v2node: [
     {
       name: 'node_name',
-      label: '流量显示名称',
+      label: tr('servers.trafficDisplayName'),
       type: 'text',
       span: 24,
-      help: '用于用户端流量明细。留空由系统匹配可见线路，隐藏节点请勿填写内部名称。',
+      help: tr('servers.shownInUserTrafficDetailsLeave'),
     },
     {
       name: 'protocol',
-      label: '协议',
+      label: tr('servers.protocol'),
       type: 'select',
       required: true,
       span: 8,
@@ -342,12 +343,12 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
         'hysteria2',
         'anytls',
       ].map((v) => ({ value: v, label: v })),
-      help: '决定下面哪些字段生效',
+      help: tr('servers.determinesWhichFieldsBelowTakeEffect'),
     },
-    { name: 'listen_ip', label: '监听 IP', type: 'text', span: 8 },
+    { name: 'listen_ip', label: tr('servers.listenIp'), type: 'text', span: 8 },
     {
       name: 'network',
-      label: '传输协议',
+      label: tr('servers.transportProtocol'),
       type: 'select',
       required: true,
       span: 8,
@@ -360,101 +361,101 @@ export const PROTOCOL_FIELDS: Record<ServerProtocol, ProtocolField[]> = {
     {
       // ShadowTLS 仅在 V2node 的 Shadowsocks 协议下提供。
       name: 'tls',
-      label: '安全设置',
+      label: tr('servers.securitySettings'),
       type: 'select',
       required: true,
       span: 8,
       options: [
-        { value: 0, label: '关闭' },
-        { value: 1, label: 'TLS' },
-        { value: 2, label: 'Reality' },
+        { value: 0, label: tr('common.close') },
+        { value: 1, label: tr('terms.tls') },
+        { value: 2, label: tr('terms.reality') },
       ],
     },
     {
       name: 'flow',
-      label: 'Flow',
+      label: tr('terms.flow'),
       type: 'select',
       span: 8,
       // nullable|in:xtls-rprx-vision
-      options: [{ value: 'xtls-rprx-vision', label: 'xtls-rprx-vision' }],
-      placeholder: '不启用',
-      help: '留空为不启用',
+      options: [{ value: 'xtls-rprx-vision', label: tr('terms.vision') }],
+      placeholder: tr('servers.off'),
+      help: tr('servers.leaveBlankToDisable'),
     },
-    { name: 'encryption', label: '加密', type: 'text', span: 8 },
+    { name: 'encryption', label: tr('servers.encryptionMethod'), type: 'text', span: 8 },
     {
       name: 'up_mbps',
-      label: '上行带宽',
+      label: tr('servers.uploadBandwidth'),
       type: 'number',
       span: 12,
-      unit: 'Mbps',
+      unit: tr('units.Mbps'),
       group: 'hysteria2',
     },
     {
       name: 'down_mbps',
-      label: '下行带宽',
+      label: tr('servers.downloadBandwidth'),
       type: 'number',
       span: 12,
-      unit: 'Mbps',
+      unit: tr('units.Mbps'),
       group: 'hysteria2',
     },
-    { name: 'obfs', label: '混淆类型', type: 'text', span: 12, group: 'hysteria2' },
+    { name: 'obfs', label: tr('servers.obfuscationType'), type: 'text', span: 12, group: 'hysteria2' },
     {
       name: 'obfs_password',
-      label: '混淆密码',
+      label: tr('servers.obfuscationPassword'),
       type: 'text',
       span: 12,
       group: 'hysteria2',
     },
     {
       name: 'udp_relay_mode',
-      label: 'UDP 中继模式',
+      label: tr('servers.udpRelayMode'),
       type: 'text',
       span: 12,
       group: 'tuic',
     },
     {
       name: 'congestion_control',
-      label: '拥塞控制',
+      label: tr('servers.congestionControl'),
       type: 'text',
       span: 12,
       group: 'tuic',
     },
     {
       name: 'disable_sni',
-      label: '禁用 SNI',
+      label: tr('servers.disableSni'),
       type: 'switch',
       span: 12,
-      help: '握手时不发送 SNI',
+      help: tr('servers.omitSniDuringTheHandshake'),
       group: 'tuic',
     },
     {
       name: 'zero_rtt_handshake',
-      label: '0-RTT 握手',
+      label: tr('servers.value0RttHandshake'),
       type: 'switch',
       span: 12,
-      help: '降低握手延迟',
+      help: tr('servers.reduceHandshakeLatency'),
       group: 'tuic',
     },
     {
       name: 'cipher',
-      label: 'SS 加密方式',
+      label: tr('servers.ssCipher'),
       type: 'text',
       span: 12,
       group: 'ss-anytls',
     },
     {
       name: 'padding_scheme',
-      label: '填充方案',
+      label: tr('servers.paddingScheme'),
       type: 'textarea',
       span: 24,
-      help: '每行一条规则',
+      help: tr('servers.oneRulePerLine'),
       group: 'ss-anytls',
     },
-    { name: 'tls_settings', label: 'TLS 配置', type: 'json', span: 24 },
-    { name: 'network_settings', label: '传输配置', type: 'json', span: 24 },
-    { name: 'encryption_settings', label: '加密配置', type: 'json', span: 24 },
+    { name: 'tls_settings', label: tr('servers.tlsSettings'), type: 'json', span: 24 },
+    { name: 'network_settings', label: tr('servers.transportSettings'), type: 'json', span: 24 },
+    { name: 'encryption_settings', label: tr('servers.encryptionSettings'), type: 'json', span: 24 },
   ],
-}
+}))
 
 /** 表单分组小节（纯展示）。字段通过 ProtocolField.group 归入，顺序即小节顺序 */
 export interface FieldGroup {
@@ -467,35 +468,35 @@ export interface FieldGroup {
  * 各协议额外的分组小节，排在「XX 配置」之后、「高级配置」之前。
  * 只有字段多、且字段对不同子协议生效的 v2node 需要。
  */
-export const PROTOCOL_GROUPS: Partial<Record<ServerProtocol, FieldGroup[]>> = {
+export const getProtocolGroups = localized((): Partial<Record<ServerProtocol, FieldGroup[]>> => ({
   v2node: [
-    { key: 'hysteria2', title: 'Hysteria2', description: '仅在「协议」为 hysteria2 时生效' },
-    { key: 'tuic', title: 'TUIC', description: '仅在「协议」为 tuic 时生效' },
+    { key: 'hysteria2', title: tr('terms.hysteria2'), description: tr('servers.appliesOnlyToHysteria2') },
+    { key: 'tuic', title: tr('terms.tuic'), description: tr('servers.appliesOnlyToTuic') },
     {
       key: 'ss-anytls',
-      title: 'Shadowsocks / AnyTLS',
-      description: '加密方式对 shadowsocks 生效，填充方案对 anytls 生效',
+      title: tr('terms.shadowsocksAnyTls'),
+      description: tr('servers.cipherScope'),
     },
   ],
-}
+}))
 
 /** 协议的中文显示名 */
-export const PROTOCOL_LABELS: Record<ServerProtocol, string> = {
-  shadowsocks: 'Shadowsocks',
-  trojan: 'Trojan',
-  vmess: 'VMess',
-  tuic: 'TUIC',
-  anytls: 'AnyTLS',
-  hysteria: 'Hysteria',
-  vless: 'VLESS',
-  v2node: 'V2node（统一节点）',
-}
+export const getProtocolLabels = localized((): Record<ServerProtocol, string> => ({
+  shadowsocks: tr('terms.shadowsocks'),
+  trojan: tr('terms.trojan'),
+  vmess: tr('terms.vmess'),
+  tuic: tr('terms.tuic'),
+  anytls: tr('terms.anytls'),
+  hysteria: tr('terms.hysteria'),
+  vless: tr('terms.vless'),
+  v2node: tr('servers.v2nodeUnified'),
+}))
 
 /** 列表 / 标签里用的短名（v2node 去掉括号说明） */
-export const PROTOCOL_SHORT_LABELS: Record<ServerProtocol, string> = {
-  ...PROTOCOL_LABELS,
-  v2node: 'V2node',
-}
+export const getProtocolShortLabels = localized((): Record<ServerProtocol, string> => ({
+  ...getProtocolLabels(),
+  v2node: tr('terms.v2node'),
+}))
 
 /**
  * 协议标签色（antd 预设色，暗色模式自动适配）。全站同一协议同一种颜色。
@@ -515,8 +516,8 @@ export const PROTOCOL_COLORS: Record<ServerProtocol, string> = {
 /** 哪些字段是 JSON 类型 —— 提交前要 parse，回填时要 stringify */
 export function jsonFieldNames(protocol: ServerProtocol): string[] {
   return [
-    ...COMMON_FIELDS,
-    ...PROTOCOL_FIELDS[protocol],
+    ...getCommonFields(),
+    ...getProtocolFields()[protocol],
   ]
     .filter((f) => f.type === 'json')
     .map((f) => f.name)
@@ -524,7 +525,7 @@ export function jsonFieldNames(protocol: ServerProtocol): string[] {
 
 /** 哪些字段是开关 —— 后端要 0/1 而不是 true/false */
 export function switchFieldNames(protocol: ServerProtocol): string[] {
-  return [...COMMON_FIELDS, ...PROTOCOL_FIELDS[protocol]]
+  return [...getCommonFields(), ...getProtocolFields()[protocol]]
     .filter((f) => f.type === 'switch')
     .map((f) => f.name)
 }

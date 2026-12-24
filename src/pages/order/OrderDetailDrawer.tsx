@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { ReactNode } from 'react'
 import {
   Descriptions,
@@ -11,11 +12,11 @@ import {
 } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import {
-  COMMISSION_STATUS,
+  getCommissionStatus,
   getOrderDetail,
-  ORDER_PERIODS,
-  ORDER_STATUS,
-  ORDER_TYPE,
+  getOrderPeriods,
+  getOrderStatus,
+  getOrderType,
   isTrafficRecord,
 } from '@/api/order'
 import FormSection from '@/components/FormSection'
@@ -48,7 +49,7 @@ export function OrderStatusTag({ status }: { status: number }) {
       color={ORDER_STATUS_COLOR[status] ?? 'default'}
       className="order-page-tag"
     >
-      {ORDER_STATUS[status as keyof typeof ORDER_STATUS] ?? status}
+      {getOrderStatus()[status] ?? status}
     </Tag>
   )
 }
@@ -75,7 +76,7 @@ export function CommissionStatusTag({
       icon={icon}
       className={`order-page-tag${className ? ` ${className}` : ''}`}
     >
-      {COMMISSION_STATUS[status as keyof typeof COMMISSION_STATUS] ?? status}
+      {getCommissionStatus()[status] ?? status}
       {children}
     </Tag>
   )
@@ -143,12 +144,12 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
   let planLabel = '-'
   if (data?.type === 9) {
     // 充值单的 plan_id 是 0（User/OrderController 的 deposit 分支）
-    planLabel = '余额充值'
+    planLabel = tr('orders.balanceTopUp')
   } else if (planName) {
     planLabel = planName
   } else if (data?.plan_id) {
     // 列表没带名字时退回显示套餐 ID
-    planLabel = `套餐 #${data.plan_id}`
+    planLabel = tr('orders.plan', { id: data.plan_id })
   }
   // 没有邀请人、也没有任何佣金数额：整块佣金信息都是 0，只留一句说明
   const noCommission =
@@ -163,7 +164,7 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
       onClose={onClose}
       size={720}
       rootClassName="order-page-drawer"
-      title="订单详情"
+      title={tr('orders.orderDetails')}
       destroyOnHidden
     >
       <Spin spinning={isFetching}>
@@ -172,24 +173,24 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
             <>
               <div className="order-page-hero">
                 <div className="order-page-hero-main">
-                  <span className="order-page-hero-label">订单号</span>
+                  <span className="order-page-hero-label">{tr('commission.orderNumber')}</span>
                   <Typography.Text
                     className="order-page-hero-no mono"
-                    copyable={{ text: data.trade_no, tooltips: ['复制订单号', '已复制'] }}
+                    copyable={{ text: data.trade_no, tooltips: [tr('orders.copyOrderNumber'), tr('common.copied')] }}
                   >
                     {data.trade_no}
                   </Typography.Text>
                   <div className="order-page-hero-meta">
                     <OrderStatusTag status={data.status} />
                     <span>
-                      {ORDER_TYPE[data.type as keyof typeof ORDER_TYPE] ?? data.type}
+                      {getOrderType()[data.type] ?? data.type}
                     </span>
                     <span>·</span>
                     <span>{planLabel}</span>
                   </div>
                 </div>
                 <div className="order-page-hero-amount">
-                  <span className="order-page-hero-label">应付金额</span>
+                  <span className="order-page-hero-label">{tr('orders.amountDue')}</span>
                   <span className="order-page-hero-value">
                     {formatMoney(data.total_amount)}
                   </span>
@@ -197,40 +198,40 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
               </div>
 
               {/* 状态 / 类型 / 套餐 / 应付金额已经在上面的摘要里，下面各小节不再重复 */}
-              <FormSection title="订单信息" first>
+              <FormSection title={tr('orders.orderInformation')} first>
                 <DetailList
                   items={[
-                    { key: 'id', label: '订单 ID', children: <span className="tabular-nums">{data.id}</span> },
+                    { key: 'id', label: tr('orders.orderId'), children: <span className="tabular-nums">{data.id}</span> },
                     // 充值单的 period 是 deposit，没有对应的周期名（列表里同样不显示）
                     ...(data.type === 9 || isTrafficRecord(data.type)
                       ? []
                       : [
                           {
                             key: 'period',
-                            label: '周期',
+                            label: tr('common.billingCycle'),
                             children:
-                              ORDER_PERIODS[data.period as keyof typeof ORDER_PERIODS] ??
+                              getOrderPeriods()[data.period as keyof ReturnType<typeof getOrderPeriods>] ??
                               data.period,
                           },
                         ]),
                     {
                       key: 'created',
-                      label: '下单时间',
+                      label: tr('orders.orderedAt'),
                       children: <span className="tabular-nums">{formatTime(data.created_at)}</span>,
                     },
                     {
                       key: 'paid_at',
-                      label: '支付时间',
-                      children: isTrafficRecord(data.type) ? '无需支付' : data.paid_at ? (
+                      label: tr('commission.paidOn'),
+                      children: isTrafficRecord(data.type) ? tr('orders.noPaymentRequired') : data.paid_at ? (
                         <span className="tabular-nums">{formatTime(data.paid_at)}</span>
                       ) : (
-                        <Typography.Text type="secondary">未支付</Typography.Text>
+                        <Typography.Text type="secondary">{tr('orders.unpaid')}</Typography.Text>
                       ),
                     },
-                    { key: 'payment', label: '支付方式 ID', children: idText(data.payment_id) },
+                    { key: 'payment', label: tr('orders.paymentMethodId'), children: idText(data.payment_id) },
                     {
                       key: 'callback',
-                      label: '支付回调号',
+                      label: tr('orders.paymentReference'),
                       // 最后一项：DetailList 会让它占满所在行的剩余列
                       children: data.callback_no ? (
                         <Typography.Text className="mono" copyable>
@@ -244,12 +245,12 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                 />
               </FormSection>
 
-              <FormSection title="用户">
+              <FormSection title={tr('common.user')}>
                 <DetailList
                   items={[
                     {
                       key: 'user',
-                      label: '用户 ID',
+                      label: tr('common.userId'),
                       children: (
                         <Typography.Text
                           className="tabular-nums"
@@ -261,55 +262,55 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                     },
                     {
                       key: 'user_email',
-                      label: '用户邮箱',
+                      label: tr('common.userEmail'),
                       children: data.user_email ? (
                         <Typography.Text
                           style={{ overflowWrap: 'anywhere' }}
-                          copyable={{ text: data.user_email, tooltips: ['复制邮箱', '已复制'] }}
+                          copyable={{ text: data.user_email, tooltips: [tr('orders.copyEmail'), tr('common.copied')] }}
                         >
                           {data.user_email}
                         </Typography.Text>
                       ) : EMPTY,
                     },
-                    { key: 'inviter', label: '邀请人 ID', children: idText(data.invite_user_id) },
+                    { key: 'inviter', label: tr('orders.inviterId'), children: idText(data.invite_user_id) },
                   ]}
                 />
               </FormSection>
 
-              <FormSection title="金额">
+              <FormSection title={tr('common.amount')}>
                 <DetailList
                   items={[
-                    { key: 'discount', label: '优惠金额', children: money(data.discount_amount) },
-                    { key: 'coupon', label: '优惠券 ID', children: idText(data.coupon_id) },
-                    { key: 'balance', label: '余额抵扣', children: money(data.balance_amount) },
-                    { key: 'handling', label: '手续费', children: money(data.handling_amount) },
-                    { key: 'surplus', label: '旧订单折抵', children: money(data.surplus_amount) },
-                    { key: 'refund', label: '折抵退回余额', children: money(data.refund_amount) },
+                    { key: 'discount', label: tr('orders.discountAmount'), children: money(data.discount_amount) },
+                    { key: 'coupon', label: tr('orders.couponId'), children: idText(data.coupon_id) },
+                    { key: 'balance', label: tr('orders.balanceApplied'), children: money(data.balance_amount) },
+                    { key: 'handling', label: tr('common.fees'), children: money(data.handling_amount) },
+                    { key: 'surplus', label: tr('orders.previousOrderCredit'), children: money(data.surplus_amount) },
+                    { key: 'refund', label: tr('orders.creditReturnedToBalance'), children: money(data.refund_amount) },
                   ]}
                 />
               </FormSection>
 
-              <FormSection title="佣金">
+              <FormSection title={tr('orders.commission')}>
                 {noCommission ? (
                   <div className="order-page-subtable-empty" style={{ marginBottom: 18 }}>
-                    无邀请人，本单不产生佣金
+                    {tr('orders.noInviterThisOrderEarnsNo')}
                   </div>
                 ) : (
                   <DetailList
                     items={[
-                      { key: 'commission', label: '佣金', children: money(data.commission_balance) },
+                      { key: 'commission', label: tr('orders.commission'), children: money(data.commission_balance) },
                       {
                         key: 'actual_commission',
-                        label: '实发佣金',
+                        label: tr('commission.paidCommission'),
                         children: money(data.actual_commission_balance),
                       },
                       {
                         key: 'commission_status',
-                        label: '佣金状态',
+                        label: tr('commission.commissionStatus'),
                         children: data.invite_user_id ? (
                           <CommissionStatusTag status={data.commission_status} />
                         ) : (
-                          <Typography.Text type="secondary">无邀请人</Typography.Text>
+                          <Typography.Text type="secondary">{tr('commission.noInviter')}</Typography.Text>
                         ),
                       },
                     ]}
@@ -325,9 +326,9 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                       dataSource={data.commission_log}
                       scroll={{ x: 'max-content' }}
                       columns={[
-                        { title: 'ID', dataIndex: 'id', width: 64 },
+                        { title: tr('terms.id'), dataIndex: 'id', width: 64 },
                         {
-                          title: '发放时间',
+                          title: tr('commission.paidAt'),
                           dataIndex: 'created_at',
                           width: 150,
                           render: (v: number) => (
@@ -335,20 +336,20 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                           ),
                         },
                         {
-                          title: '受益人',
+                          title: tr('commission.recipient'),
                           dataIndex: 'invite_user_id',
                           width: 96,
                           render: (v: number) => `#${v}`,
                         },
                         {
-                          title: '订单金额',
+                          title: tr('commission.orderAmount'),
                           dataIndex: 'order_amount',
                           width: 110,
                           align: 'right',
                           render: (v: number) => formatMoney(v),
                         },
                         {
-                          title: '获得佣金',
+                          title: tr('orders.commissionEarned'),
                           dataIndex: 'get_amount',
                           width: 110,
                           align: 'right',
@@ -361,15 +362,15 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                   </div>
                 ) : data.invite_user_id ? (
                   <div className="order-page-subtable-empty" style={{ marginTop: 6, marginBottom: 18 }}>
-                    暂无佣金发放记录
+                    {tr('commission.noCommissionPayoutsYet')}
                   </div>
                 ) : null}
               </FormSection>
 
               {data.surplus_orders && data.surplus_orders.length > 0 && (
                 <FormSection
-                  title="被本单折抵的旧订单"
-                  description="变更订阅时，未用完的旧订单价值会折抵到新单。这些旧订单在开通后状态会被置为「已折抵」。"
+                  title={tr('orders.ordersCreditedTowardThisPurchase')}
+                  description={tr('orders.unusedValueHint')}
                 >
                   <div className="order-page-subtable" style={{ marginBottom: 8 }}>
                     <Table
@@ -379,21 +380,21 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                       dataSource={data.surplus_orders}
                       scroll={{ x: 'max-content' }}
                       columns={[
-                        { title: 'ID', dataIndex: 'id', width: 64 },
+                        { title: tr('terms.id'), dataIndex: 'id', width: 64 },
                         {
-                          title: '订单号',
+                          title: tr('commission.orderNumber'),
                           dataIndex: 'trade_no',
                           ellipsis: true,
                           render: (v: string) => <span className="mono">{v}</span>,
                         },
                         {
-                          title: '状态',
+                          title: tr('common.status'),
                           dataIndex: 'status',
                           width: 96,
                           render: (v: number) => <OrderStatusTag status={v} />,
                         },
                         {
-                          title: '金额',
+                          title: tr('common.amount'),
                           dataIndex: 'total_amount',
                           width: 110,
                           align: 'right',
@@ -406,7 +407,7 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
               )}
             </>
           ) : (
-            !isFetching && <Empty description="订单不存在" />
+            !isFetching && <Empty description={tr('orders.orderNotFound')} />
           )}
         </div>
       </Spin>

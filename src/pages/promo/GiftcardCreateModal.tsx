@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import { useState } from 'react'
 import {
   Alert,
@@ -18,7 +19,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { fetchPlans } from '@/api/plan'
 import {
   generateGiftcardsBatch,
-  GIFTCARD_TYPES,
+  getGiftcardTypes,
   saveGiftcard,
 } from '@/api/promo'
 import { yuanToCents } from '@/lib/format'
@@ -54,30 +55,30 @@ interface Props {
  * 各类型 value 的标签、单位与提示，口径来自 GiftcardGenerate.php + CSV 格式化逻辑。
  * 单位放在输入框的前缀/后缀里，label 不再重复写单位。
  */
-const VALUE_META: Record<
+const getValueMeta = localized((): Record<
   GiftcardType,
   { label: string; prefix?: string; suffix?: string; hint: string } | null
-> = {
-  1: { label: '面值', prefix: '¥', hint: '兑换后直接加到用户余额' },
-  2: { label: '时长', suffix: '天', hint: '兑换后延长用户到期时间' },
-  3: { label: '流量', suffix: 'GB', hint: '兑换后增加用户总流量' },
+> => ({
+  1: { label: tr('giftCards.faceValue'), prefix: '¥', hint: tr('giftCards.addsToTheUserSBalance') },
+  2: { label: tr('promo.duration'), suffix: tr('common.days'), hint: tr('giftCards.extendsTheUserSSubscription') },
+  3: { label: tr('promo.traffic'), suffix: tr('units.GB'), hint: tr('giftCards.increasesTheUserSTrafficQuota') },
   4: null, // 流量重置不需要 value
   // 不是「延长」：UserController::redeemgiftcard 只在用户没有套餐或套餐已过期时才生效，
   // 直接把套餐和到期时间覆盖成「兑换时刻 + value 天」；value == 0 则到期时间置空 = 永久。
   5: {
-    label: '时长',
-    suffix: '天',
-    hint: '仅对没有套餐或套餐已过期的用户有效：直接换成该套餐，从兑换时起算天数',
+    label: tr('promo.duration'),
+    suffix: tr('common.days'),
+    hint: tr('giftCards.onlyForUsersWithoutAPlan'),
   },
-}
+}))
 
 function confirmUnlimitedPermanent(): Promise<boolean> {
   return new Promise((resolve) => {
     Modal.confirm({
-      title: '永久套餐卡且不限兑换次数？',
+      title: tr('giftCards.unlimitedRedemptionsForALifetimePlan'),
       content:
-        '卡密一旦外流，任何拿到的人都能兑换该套餐的永久订阅，且没有次数上限。建议先填写「可兑换次数」。',
-      okText: '仍然生成',
+        tr('giftCards.anyoneWithThisCodeCouldRedeem'),
+      okText: tr('giftCards.generateAnyway'),
       okButtonProps: { danger: true },
       onOk: () => resolve(true),
       onCancel: () => resolve(false),
@@ -90,7 +91,7 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
   const [submitting, setSubmitting] = useState(false)
   const mode = Form.useWatch('mode', form) ?? 'single'
   const type = (Form.useWatch('type', form) ?? 1) as GiftcardType
-  const valueMeta = VALUE_META[type]
+  const valueMeta = getValueMeta()[type]
   const permanentChecked = Form.useWatch('permanent', form) === true
   const isPermanent = type === 5 && permanentChecked
 
@@ -118,7 +119,7 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
         name: values.name,
         type: values.type,
         // type=1 后端按分存（CSV 里除以 100 显示）；其余类型是天/GB 原值
-        ...(VALUE_META[values.type]
+        ...(getValueMeta()[values.type]
           ? {
               value:
                 values.type === 1
@@ -135,18 +136,19 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
       }
 
       if (values.mode === 'batch') {
+        const total = values.generate_count!
         const csv = await generateGiftcardsBatch({
           ...base,
-          generate_count: values.generate_count!,
+          generate_count: total,
         })
-        downloadText(csv, `v2board-giftcards-${values.generate_count}.csv`)
-        message.success(`已生成 ${values.generate_count} 张卡，卡密 CSV 已开始下载`)
+        downloadText(csv, `v2board-giftcards-${total}.csv`)
+        message.success(tr('giftCards.generatedCount', { total }))
       } else {
         await saveGiftcard({
           ...base,
           ...(values.code ? { code: values.code } : {}),
         })
-        message.success('礼品卡已创建')
+        message.success(tr('giftCards.giftCardCreated'))
       }
       onSaved()
       onClose()
@@ -161,12 +163,12 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
   return (
     <Modal
       open={open}
-      title="生成礼品卡"
+      title={tr('giftCards.generateGiftCards')}
       onCancel={onClose}
       onOk={handleOk}
       confirmLoading={submitting}
-      okText={mode === 'batch' ? '生成并下载' : '创建'}
-      cancelText="取消"
+      okText={mode === 'batch' ? tr('coupons.generateAndDownload') : tr('common.create')}
+      cancelText={tr('common.cancel')}
       width={640}
       mask={{ closable: false }}
       destroyOnHidden
@@ -184,14 +186,14 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
           range: [dayjs(), dayjs().add(1, 'month')],
         }}
       >
-        <FormSection title="基本信息" first>
-          <Form.Item name="mode" label="创建方式">
+        <FormSection title={tr('settings.basicInformation')} first>
+          <Form.Item name="mode" label={tr('coupons.creationMode')}>
             <Segmented
               block
               className="promo-mode"
               options={[
-                { value: 'single', label: '单张', icon: <GiftOutlined /> },
-                { value: 'batch', label: '批量生成', icon: <AppstoreAddOutlined /> },
+                { value: 'single', label: tr('coupons.single'), icon: <GiftOutlined /> },
+                { value: 'batch', label: tr('coupons.bulkGeneration'), icon: <AppstoreAddOutlined /> },
               ]}
             />
           </Form.Item>
@@ -199,54 +201,54 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
           <Alert
             type="warning"
             showIcon
-            title="卡密只会返回一次"
-            description="后端只在创建响应里回显卡密。批量生成会自动下载 CSV，请务必保存。另外后端没有编辑礼品卡的接口，填错只能删了重建。"
+            title={tr('giftCards.codesAreReturnedOnlyOnce')}
+            description={tr('giftCards.saveTheCodesFromTheCreation')}
           />
 
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="name"
-                label="名称"
-                rules={[{ required: true, message: '请输入名称' }]}
+                label={tr('common.name')}
+                rules={[{ required: true, message: tr('common.enterAName') }]}
               >
-                <Input placeholder="例如：活动奖励卡" />
+                <Input placeholder={tr('giftCards.forExampleEventReward')} />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               {mode === 'batch' && (
                 <Form.Item
                   name="generate_count"
-                  label="生成数量"
-                  tooltip="后端上限 500"
+                  label={tr('common.quantity')}
+                  tooltip={tr('coupons.maximum500')}
                   rules={[
-                    { required: true, message: '请输入数量' },
+                    { required: true, message: tr('common.enterAQuantity') },
                     { type: 'number', min: 1, max: 500, message: '1-500' },
                   ]}
                 >
-                  <InputNumber min={1} max={500} suffix="张" style={{ width: '100%' }} />
+                  <InputNumber min={1} max={500} suffix={tr('coupons.items')} style={{ width: '100%' }} />
                 </Form.Item>
               )}
               {mode === 'single' && (
-                <Form.Item name="code" label="卡密" tooltip="留空则后端生成 16 位随机码">
-                  <Input className="mono" placeholder="留空自动生成" />
+                <Form.Item name="code" label={tr('giftCards.giftCardCode')} tooltip={tr('giftCards.leaveBlankForARandom16')}>
+                  <Input className="mono" placeholder={tr('coupons.leaveBlankToGenerate')} />
                 </Form.Item>
               )}
             </Col>
           </Row>
         </FormSection>
 
-        <FormSection title="卡面内容">
+        <FormSection title={tr('giftCards.giftCardDetails')}>
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="type"
-                label="类型"
-                rules={[{ required: true, message: '请选择类型' }]}
+                label={tr('common.type')}
+                rules={[{ required: true, message: tr('common.selectAType') }]}
               >
                 <Select
                   style={{ width: '100%' }}
-                  options={Object.entries(GIFTCARD_TYPES).map(([v, l]) => ({
+                  options={Object.entries(getGiftcardTypes()).map(([v, l]) => ({
                     value: Number(v),
                     label: l,
                   }))}
@@ -262,7 +264,7 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
                     isPermanent
                       ? []
                       : [
-                          { required: true, message: '请输入数值' },
+                          { required: true, message: tr('coupons.enterAValue') },
                           // type=5 填 0 在后端等于永久套餐，不能让它混在普通天数里被随手填出来
                           ...(type === 5
                             ? [
@@ -270,7 +272,7 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
                                   type: 'number' as const,
                                   min: 1,
                                   // 要在半列宽里一行放下，不然最后一个字会单独折到第二行
-                                  message: '至少 1 天；永久卡请打开「永久套餐」',
+                                  message: tr('giftCards.minimum1DayForALifetime'),
                                 },
                               ]
                             : []),
@@ -287,14 +289,14 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
                     // 永久卡不看天数，后缀「天」也去掉
                     suffix={isPermanent ? undefined : valueMeta.suffix}
                     disabled={isPermanent}
-                    placeholder={isPermanent ? '永久，无需填写' : type === 1 ? '0.00' : undefined}
+                    placeholder={isPermanent ? tr('giftCards.lifetimeNoValueRequired') : type === 1 ? '0.00' : undefined}
                     style={{ width: '100%' }}
                   />
                 </Form.Item>
               ) : (
                 // 流量重置卡没有 value；占住右半列，保持和其它类型同样的两列栅格
-                <Form.Item label="面值">
-                  <Input disabled placeholder="无需填写" />
+                <Form.Item label={tr('giftCards.faceValue')}>
+                  <Input disabled placeholder={tr('giftCards.noValueNeeded')} />
                 </Form.Item>
               )}
             </Col>
@@ -304,8 +306,8 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
             // 紧挨着它影响的「时长」：时长的校验错误就是让人来打开这个开关
             <SettingSwitch
               name="permanent"
-              title="永久套餐"
-              description="兑换后到期时间置空，不限天数"
+              title={tr('giftCards.lifetimePlan')}
+              description={tr('giftCards.clearTheExpiryDateOnRedemption')}
               onChange={(checked) => {
                 if (checked) {
                   // 永久卡不看天数：清掉已填的值和它的校验错误，避免看起来像「N 天」
@@ -319,10 +321,10 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
             <InfoCircleOutlined className="promo-hint-icon" />
             <span>
               {isPermanent
-                ? '仅对没有套餐或套餐已过期的用户有效：直接换成该套餐的永久订阅'
+                ? tr('giftCards.onlyForUsersWithNoPlan')
                 : valueMeta
                   ? valueMeta.hint
-                  : '流量重置卡不需要面值'}
+                  : tr('giftCards.trafficResetCardsHaveNoFace')}
             </span>
           </div>
 
@@ -330,11 +332,11 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
             <>
               <Form.Item
                 name="plan_id"
-                label="指定套餐"
-                rules={[{ required: true, message: '套餐时长卡必须指定套餐' }]}
+                label={tr('giftCards.targetPlan')}
+                rules={[{ required: true, message: tr('giftCards.planDurationCardsRequireAPlan') }]}
               >
                 <Select
-                  placeholder="选择套餐"
+                  placeholder={tr('orders.chooseAPlan')}
                   style={{ width: '100%' }}
                   options={(plans ?? []).map((p) => ({ value: p.id, label: p.name }))}
                 />
@@ -343,28 +345,28 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
                 <Alert
                   type="error"
                   showIcon
-                  title="这是永久套餐卡"
-                  description="每个兑换的用户都会得到该套餐的永久订阅。请务必限制可兑换次数并保管好卡密。后端导出的 CSV 会把它写成「0天」，列表里显示为「永久」。"
+                  title={tr('giftCards.thisCardGrantsALifetimePlan')}
+                  description={tr('giftCards.lifetimeRedemptionWarning')}
                 />
               )}
             </>
           )}
         </FormSection>
 
-        <FormSection title="有效期与次数" description="可兑换次数留空表示不限">
+        <FormSection title={tr('coupons.validityAndUsageLimits')} description={tr('giftCards.leaveBlankForUnlimitedRedemptions')}>
           <Row gutter={16}>
             <Col xs={24} md={16}>
               <Form.Item
                 name="range"
-                label="有效期"
-                rules={[{ required: true, message: '请选择有效期' }]}
+                label={tr('common.validityPeriod')}
+                rules={[{ required: true, message: tr('coupons.selectAValidityPeriod') }]}
               >
                 <DatePicker.RangePicker showTime style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
-              <Form.Item name="limit_use" label="可兑换次数">
-                <InputNumber min={1} suffix="次" style={{ width: '100%' }} placeholder="不限" />
+              <Form.Item name="limit_use" label={tr('giftCards.redemptionLimit')}>
+                <InputNumber min={1} suffix={tr('settings.attempts')} style={{ width: '100%' }} placeholder={tr('common.unlimited')} />
               </Form.Item>
             </Col>
           </Row>

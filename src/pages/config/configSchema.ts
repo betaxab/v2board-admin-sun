@@ -1,3 +1,4 @@
+import { localized, tr } from '@/i18n'
 import type { FormRule } from 'antd'
 import { securePath } from '@/settings'
 
@@ -111,59 +112,59 @@ async function validateDepositBounus(_: unknown, value: unknown) {
   try {
     parsed = JSON.parse(value)
   } catch {
-    throw new Error('不是合法的 JSON，格式应为 ["100:10","200:30"]')
+    throw new Error(tr('settings.invalidJsonExpected10010200'))
   }
   if (!Array.isArray(parsed)) {
-    throw new Error('必须是数组，格式应为 ["100:10","200:30"]')
+    throw new Error(tr('settings.expectedAnArraySuchAs100'))
   }
   stripEmptyTiers(parsed).forEach((tier, i) => {
     if (typeof tier !== 'string' || !DEPOSIT_TIER.test(tier)) {
       throw new Error(
-        `第 ${i + 1} 项 ${JSON.stringify(tier)} 不合法：每项必须是 "充值金额:赠送金额" 字符串，例如 "100:10"`,
+        tr('settings.invalidBonusTier', { index: i + 1, item: JSON.stringify(tier) }),
       )
     }
   })
 }
 
-export const CONFIG_GROUPS: ConfigGroup[] = [
+export const getConfigGroups = localized((): ConfigGroup[] => [
   {
     key: 'site',
-    title: '站点',
-    description: '站点名称、访问地址、注册开关与试用',
+    title: tr('settings.site'),
+    description: tr('settings.siteNameUrlRegistrationAndTrials'),
     fields: [
-      { name: 'app_name', label: '站点名称', type: 'text', span: 12, section: { title: '基本信息' } },
-      { name: 'app_description', label: '站点描述', type: 'text', span: 12 },
-      { name: 'logo', label: 'Logo 地址', type: 'text', span: 12, help: '必须是合法 URL' },
-      { name: 'tos_url', label: '服务条款地址', type: 'text', span: 12, help: '必须是合法 URL' },
-      { name: 'currency', label: '货币代码', type: 'text', span: 12, placeholder: '例如 CNY' },
-      { name: 'currency_symbol', label: '货币符号', type: 'text', span: 12, placeholder: '例如 ¥' },
+      { name: 'app_name', label: tr('settings.siteName'), type: 'text', span: 12, section: { title: tr('settings.basicInformation') } },
+      { name: 'app_description', label: tr('settings.siteDescription'), type: 'text', span: 12 },
+      { name: 'logo', label: tr('settings.logoUrl'), type: 'text', span: 12, help: tr('settings.enterAValidUrl') },
+      { name: 'tos_url', label: tr('settings.termsOfServiceUrl'), type: 'text', span: 12, help: tr('settings.enterAValidUrl') },
+      { name: 'currency', label: tr('settings.currencyCode'), type: 'text', span: 12, placeholder: tr('settings.forExampleCny') },
+      { name: 'currency_symbol', label: tr('settings.currencySymbol'), type: 'text', span: 12, placeholder: tr('settings.forExample') },
       {
         name: 'app_url',
-        label: '站点地址',
+        label: tr('settings.siteUrl'),
         type: 'text',
-        help: '必须是合法 URL（nullable|url），影响邮件里的链接与安全模式判定',
-        section: { title: '访问与订阅地址' },
+        help: tr('settings.leaveBlankOrEnterAValid'),
+        section: { title: tr('settings.siteAndSubscriptionUrls') },
       },
       {
         name: 'subscribe_url',
-        label: '订阅地址',
+        label: tr('settings.subscriptionUrl'),
         type: 'text',
         span: 12,
-        help: '多个用英文逗号分隔，后端会随机取一个下发',
+        help: tr('settings.separateUrlsWithCommasTheServer'),
       },
       {
         name: 'subscribe_path',
-        label: '订阅路径',
+        label: tr('settings.subscriptionPath'),
         type: 'text',
         span: 12,
-        help: '必须以 / 开头（regex:/^\\//）',
+        help: tr('settings.mustStartWith'),
         // 后端 nullable|regex:/^\//：留空可以，填了就必须以 / 开头
         rules: [
           {
             validator: async (_, value) => {
               if (value === undefined || value === null || value === '') return
               if (typeof value !== 'string' || !value.startsWith('/')) {
-                throw new Error('订阅路径必须以 / 开头')
+                throw new Error(tr('settings.invalidSubscriptionPath'))
               }
             },
           },
@@ -171,41 +172,41 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
       },
       {
         name: 'force_https',
-        label: '强制 HTTPS',
+        label: tr('settings.forceHttps'),
         ...BOOL,
-        help: '后端生成的链接一律用 https；HTTPS 在反代上终止、PHP 收到的是 http 请求时开启',
+        help: tr('settings.httpsHint'),
       },
       {
         name: 'stop_register',
-        label: '停止注册',
+        label: tr('settings.disableRegistration'),
         ...BOOL,
-        help: '开启后不再接受新用户注册',
-        section: { title: '注册与试用' },
+        help: tr('settings.stopAcceptingNewRegistrations'),
+        section: { title: tr('settings.registrationAndTrials') },
       },
       {
         name: 'try_out_enable',
-        label: '开启试用',
+        label: tr('settings.enableTrials'),
         ...BOOL,
         writeOnly: true,
-        help: '注意：这个字段可写但 fetch 不返回，界面上无法回显当前值（显示关闭不代表服务器上是关闭）。不去拨动就不会提交，服务器上的原值保持不变',
+        help: tr('settings.theServerAcceptsThisSettingBut'),
       },
-      { name: 'try_out_plan_id', label: '试用套餐 ID', type: 'number', span: 12 },
-      { name: 'try_out_hour', label: '试用时长', type: 'number', span: 12, unit: '小时' },
+      { name: 'try_out_plan_id', label: tr('settings.trialPlanId'), type: 'number', span: 12 },
+      { name: 'try_out_hour', label: tr('settings.trialDuration'), type: 'number', span: 12, unit: tr('settings.hours') },
     ],
   },
   {
     key: 'safe',
-    title: '安全',
-    description: '涉及登录、注册与后台入口，改动前请确认影响面',
+    title: tr('settings.security'),
+    description: tr('settings.loginImpactWarning'),
     descriptionTone: 'warning',
     fields: [
       {
         name: 'secure_path',
-        label: '后台路径',
+        label: tr('settings.adminPath'),
         type: 'text',
         dangerous: true,
-        section: { title: '访问控制' },
-        help: '至少 8 位，只能是字母数字下划线和连字符。改了之后旧地址立即失效，新后台入口变成 /{新路径}，管理接口前缀也一起变',
+        section: { title: tr('settings.accessControl') },
+        help: tr('settings.useAtLeast8LettersDigits'),
         // 后端 min:8|regex:/^[\w-]*$/，没有 nullable：清空（空串被 Laravel 转成 null）同样 422
         rules: [
           {
@@ -214,493 +215,493 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
               // （例如沿用旧版 frontend_admin_path），不能因此卡住其它所有配置的保存
               if (value === undefined || value === securePath) return
               if (typeof value !== 'string' || value.length < 8) {
-                throw new Error('后台路径至少 8 位')
+                throw new Error(tr('settings.minLength8Hint'))
               }
               if (!/^[\w-]*$/.test(value)) {
-                throw new Error('后台路径只能包含字母、数字、下划线和连字符')
+                throw new Error(tr('settings.allowedCharactersHint'))
               }
             },
           },
         ],
       },
-      { name: 'safe_mode_enable', label: '安全模式', ...BOOL, help: '开启后只允许通过站点地址的域名访问' },
+      { name: 'safe_mode_enable', label: tr('settings.secureMode'), ...BOOL, help: tr('settings.onlyAllowAccessThroughTheDomain') },
       {
         name: 'email_verify',
-        label: '邮箱验证',
+        label: tr('settings.emailVerification'),
         ...BOOL,
-        help: '注册时要求填写邮箱验证码',
-        section: { title: '注册邮箱' },
+        help: tr('settings.emailVerificationHint'),
+        section: { title: tr('settings.registrationEmail') },
       },
       {
         name: 'email_whitelist_enable',
-        label: '邮箱后缀白名单',
+        label: tr('settings.emailDomainAllowlist'),
         ...BOOL,
-        help: '只允许下方列出的邮箱后缀注册',
+        help: tr('settings.limitRegistrationToTheDomainsListed'),
       },
       {
         name: 'email_gmail_limit_enable',
-        label: '限制 Gmail 别名',
+        label: tr('settings.restrictGmailAliases'),
         ...BOOL,
-        help: '拒绝邮箱前缀含 . 或 + 的地址注册',
+        help: tr('settings.emailPrefixFilterHint'),
       },
       {
         name: 'email_whitelist_suffix',
-        label: '允许的邮箱后缀',
+        label: tr('settings.allowedEmailDomains'),
         type: 'tags',
-        help: '不含 @，例如 gmail.com',
+        help: tr('settings.omitForExampleGmailCom'),
       },
       {
         name: 'recaptcha_enable',
-        label: '开启人机验证',
+        label: tr('settings.enableBotProtection'),
         ...BOOL,
-        help: '本 fork 用的是 Cloudflare Turnstile',
-        section: { title: '人机验证' },
+        help: tr('settings.thisVersionUsesCloudflareTurnstile'),
+        section: { title: tr('settings.botProtection') },
       },
-      { name: 'recaptcha_key', label: '验证密钥 (Secret)', type: 'password', span: 12 },
-      { name: 'recaptcha_site_key', label: '验证站点密钥 (Site Key)', type: 'text', span: 12 },
+      { name: 'recaptcha_key', label: tr('settings.secretKey'), type: 'password', span: 12 },
+      { name: 'recaptcha_site_key', label: tr('settings.siteKey'), type: 'text', span: 12 },
       {
         name: 'register_limit_by_ip_enable',
-        label: '按 IP 限制注册',
+        label: tr('settings.limitRegistrationsByIp'),
         ...BOOL,
-        help: '同一 IP 在限制时长内注册次数达到上限后拒绝注册',
-        section: { title: '注册频率' },
+        help: tr('settings.blockFurtherRegistrationsFromAnIp'),
+        section: { title: tr('settings.registrationLimits') },
       },
-      { name: 'register_limit_count', label: '同 IP 注册上限', type: 'number', span: 12, unit: '次' },
-      { name: 'register_limit_expire', label: '注册限制时长', type: 'number', span: 12, unit: '分钟' },
+      { name: 'register_limit_count', label: tr('settings.registrationsPerIp'), type: 'number', span: 12, unit: tr('settings.attempts') },
+      { name: 'register_limit_expire', label: tr('settings.registrationWindow'), type: 'number', span: 12, unit: tr('settings.minutes') },
       {
         name: 'password_limit_enable',
-        label: '限制密码错误次数',
+        label: tr('settings.limitFailedSignInAttempts'),
         ...BOOL,
-        help: '密码连续输错达到次数后，在锁定时长内禁止登录',
-        section: { title: '密码错误锁定' },
+        help: tr('settings.lockSignInForTheSpecified'),
+        section: { title: tr('settings.passwordLockout') },
       },
-      { name: 'password_limit_count', label: '允许错误次数', type: 'number', span: 12, unit: '次' },
-      { name: 'password_limit_expire', label: '锁定时长', type: 'number', span: 12, unit: '分钟' },
+      { name: 'password_limit_count', label: tr('settings.allowedAttempts'), type: 'number', span: 12, unit: tr('settings.attempts') },
+      { name: 'password_limit_expire', label: tr('settings.lockoutDuration'), type: 'number', span: 12, unit: tr('settings.minutes') },
     ],
   },
   {
     key: 'risk',
-    title: '风控',
-    description: 'IP 和邮箱黑名单独立更新。保存开关或订阅变更后可查看刷新结果。',
+    title: tr('settings.riskControls'),
+    description: tr('settings.ipAndEmailBlocklistsRefreshSeparately'),
     fields: [
-      { name: 'ip_risk_blacklist_enable', label: '启用 IP 黑名单', ...BOOL,
-        section: { title: 'IP 黑名单', description: '注册和登录时检查来源 IP' } },
-      { name: 'ip_risk_blacklist_urls', label: 'IP 黑名单订阅地址', type: 'textarea',
-        help: '每行一个 HTTP 或 HTTPS 地址' },
-      { name: 'ip_risk_exception_rules', label: 'IP / CIDR 例外', type: 'textarea',
-        help: '每行一条，命中例外的来源不受 IP 黑名单限制' },
-      { name: 'email_risk_blacklist_enable', label: '启用邮箱黑名单', ...BOOL,
-        section: { title: '邮箱黑名单', description: '仅在注册时检查邮箱' } },
-      { name: 'email_risk_blacklist_urls', label: '邮箱黑名单订阅地址', type: 'textarea',
-        help: '每行一个 HTTP 或 HTTPS 地址，启用时至少填写一项' },
+      { name: 'ip_risk_blacklist_enable', label: tr('settings.enableIpBlocklist'), ...BOOL,
+        section: { title: tr('settings.ipBlocklist'), description: tr('settings.checkTheSourceIpAtRegistration') } },
+      { name: 'ip_risk_blacklist_urls', label: tr('settings.ipBlocklistFeedUrls'), type: 'textarea',
+        help: tr('settings.oneHttpOrHttpsUrlPer') },
+      { name: 'ip_risk_exception_rules', label: tr('settings.ipCidrExceptions'), type: 'textarea',
+        help: tr('settings.onePerLineMatchingSourcesBypass') },
+      { name: 'email_risk_blacklist_enable', label: tr('settings.enableEmailBlocklist'), ...BOOL,
+        section: { title: tr('settings.emailBlocklist'), description: tr('settings.emailCheckHint') } },
+      { name: 'email_risk_blacklist_urls', label: tr('settings.emailBlocklistFeedUrls'), type: 'textarea',
+        help: tr('settings.oneHttpOrHttpsUrlPerLabel') },
     ],
   },
   {
     key: 'subscribe',
-    title: '订阅',
-    description: '套餐变更、流量重置与订阅内容下发',
+    title: tr('settings.subscriptions'),
+    description: tr('settings.subscriptionDescription'),
     fields: [
       {
         name: 'plan_change_enable',
-        label: '允许更改订阅',
+        label: tr('settings.allowPlanChanges'),
         ...BOOL,
-        help: '允许用户自行更换套餐',
-        section: { title: '套餐与流量' },
+        help: tr('settings.letUsersSwitchPlansThemselves'),
+        section: { title: tr('settings.plansAndTraffic') },
       },
       {
         name: 'surplus_enable',
-        label: '启用旧订单折抵',
+        label: tr('settings.creditPreviousOrders'),
         ...BOOL,
-        help: '更换套餐时用旧订单的剩余价值抵扣',
+        help: tr('settings.prorationHint'),
       },
       {
         name: 'allow_new_period',
-        label: '允许新周期',
+        label: tr('settings.allowEarlyResets'),
         ...BOOL,
-        help: '流量用尽时允许用户提前开始下一个重置周期',
+        help: tr('settings.letUsersStartTheirNextCycle'),
       },
       {
         name: 'reset_traffic_method',
-        label: '流量重置方式',
+        label: tr('settings.trafficResetSchedule'),
         type: 'select',
         span: 12,
         options: [
-          { value: 0, label: '每月 1 号' },
-          { value: 1, label: '按购买日期' },
-          { value: 2, label: '不重置' },
-          { value: 3, label: '每年 1 月 1 号' },
-          { value: 4, label: '按年重置' },
+          { value: 0, label: tr('plans.firstOfEachMonth') },
+          { value: 1, label: tr('plans.onThePurchaseDate') },
+          { value: 2, label: tr('plans.neverReset') },
+          { value: 3, label: tr('plans.january1EachYear') },
+          { value: 4, label: tr('plans.yearlyReset') },
         ],
       },
       {
         name: 'show_subscribe_method',
-        label: '订阅地址形式',
+        label: tr('settings.subscriptionLinkType'),
         type: 'select',
         span: 12,
-        section: { title: '订阅下发' },
+        section: { title: tr('settings.subscriptionDelivery') },
         // 选项含义见后端 Helper::getSubscribeUrl / Middleware\Client：
         // 1 = 一次性 token（缓存 24 小时、拉取一次即作废），2 = TOTP（按下方有效期滚动）
         options: [
-          { value: 0, label: '永久有效' },
-          { value: 1, label: '一次性有效' },
-          { value: 2, label: '限时有效' },
+          { value: 0, label: tr('settings.permanent') },
+          { value: 1, label: tr('settings.singleUse') },
+          { value: 2, label: tr('settings.timeLimited') },
         ],
         helpAs: 'extra',
-        help: '一次性：只能拉取一次；限时：过期即失效',
+        help: tr('settings.singleUseLinksAllowOneDownload'),
       },
       {
         // 后端是 (int)show_subscribe_expire * 60 当 TOTP 时间窗口（秒），所以单位是分钟；
         // 和「到期提醒」无关，只在「限时有效」下生效
         name: 'show_subscribe_expire',
-        label: '限时链接有效期',
+        label: tr('settings.linkLifetime'),
         type: 'number',
         span: 12,
-        unit: '分钟',
+        unit: tr('settings.minutes'),
         helpAs: 'extra',
-        help: '仅在「限时有效」形式下生效，默认 5 分钟',
+        help: tr('settings.onlyForTimeLimitedLinksDefaults'),
       },
       {
         name: 'show_info_to_server_enable',
-        label: '向节点下发用户信息',
+        label: tr('settings.showAccountDetailsInNodeList'),
         ...BOOL,
-        help: '在订阅的节点列表顶部插入剩余流量、到期时间等信息',
+        help: tr('settings.includeRemainingTrafficAndExpiryTime'),
       },
       {
         name: 'new_order_event_id',
-        label: '新购事件',
+        label: tr('settings.newPurchases'),
         ...BOOL,
         section: {
-          title: '订单事件',
-          description: '开启后，对应类型的订单开通时会重置用户已用流量',
+          title: tr('settings.orderEvents'),
+          description: tr('settings.resetTrafficUsageWhenAnOrder'),
         },
       },
-      { name: 'renew_order_event_id', label: '续费事件', ...BOOL },
-      { name: 'change_order_event_id', label: '变更事件', ...BOOL },
+      { name: 'renew_order_event_id', label: tr('settings.renewals'), ...BOOL },
+      { name: 'change_order_event_id', label: tr('settings.planChanges'), ...BOOL },
     ],
   },
   {
     key: 'invite',
-    title: '邀请与佣金',
-    description: '邀请注册、返佣规则与提现',
+    title: tr('settings.referralsCommissions'),
+    description: tr('settings.referralsDescription'),
     fields: [
       {
         name: 'invite_force',
-        label: '强制邀请注册',
+        label: tr('settings.requireInvitation'),
         ...BOOL,
-        help: '没有有效邀请码不能注册',
-        section: { title: '邀请' },
+        help: tr('settings.inviteRequiredHint'),
+        section: { title: tr('settings.invitations') },
       },
       {
         name: 'invite_never_expire',
-        label: '邀请码永不过期',
+        label: tr('settings.reusableInviteCodes'),
         ...BOOL,
-        help: '邀请码被使用后不失效，可以重复使用',
+        help: tr('settings.keepInviteCodesValidAfterUse'),
       },
-      { name: 'invite_commission', label: '默认佣金比例', type: 'number', span: 12, unit: '%' },
+      { name: 'invite_commission', label: tr('settings.defaultCommissionRate'), type: 'number', span: 12, unit: '%' },
       {
         name: 'invite_gen_limit',
-        label: '每人邀请码上限',
+        label: tr('settings.inviteCodesPerUser'),
         type: 'number',
         span: 12,
         // 不加「个」后缀：输入框右侧的「个」在这套字体里像个 ↑ 箭头，会被当成步进按钮
-        help: '按未使用的邀请码计数，默认 5 个',
+        help: tr('settings.unusedCodesHint'),
       },
       {
         name: 'commission_first_time_enable',
-        label: '仅首单返佣',
+        label: tr('settings.firstPaymentOnly'),
         ...BOOL,
-        help: '只在被邀请人首次付款时产生佣金',
-        section: { title: '佣金与提现' },
+        help: tr('settings.payCommissionOnlyOnTheInvitee'),
+        section: { title: tr('settings.commissionsWithdrawals') },
       },
       {
         name: 'commission_auto_check_enable',
-        label: '自动确认佣金',
+        label: tr('settings.autoConfirmCommissions'),
         ...BOOL,
-        help: '订单完成 3 天后自动确认佣金',
+        help: tr('settings.confirmCommissions3DaysAfterOrder'),
       },
       {
         name: 'withdraw_close_enable',
-        label: '关闭提现',
+        label: tr('settings.disableWithdrawals'),
         ...BOOL,
-        help: '开启后不能申请提现，佣金直接发放到余额',
+        help: tr('settings.payCommissionsDirectlyToTheAccount'),
       },
-      { name: 'commission_withdraw_limit', label: '提现门槛', type: 'number', span: 12, unit: '元' },
+      { name: 'commission_withdraw_limit', label: tr('settings.minimumWithdrawal'), type: 'number', span: 12, unit: tr('common.cny') },
       {
         name: 'commission_withdraw_method',
-        label: '提现方式',
+        label: tr('settings.withdrawalMethods'),
         type: 'tags',
         span: 12,
-        help: '例如 支付宝、USDT',
+        help: tr('settings.forExampleAlipayOrUsdt'),
       },
       {
         name: 'commission_distribution_enable',
-        label: '启用三级分销',
+        label: tr('settings.enableThreeTierCommissions'),
         ...BOOL,
-        help: '按下面的比例把佣金分给三级上级邀请人',
-        section: { title: '三级分销' },
+        help: tr('settings.referralSplitHint'),
+        section: { title: tr('settings.threeTierCommissions') },
       },
-      { name: 'commission_distribution_l1', label: '一级比例', type: 'number', span: 8, unit: '%' },
-      { name: 'commission_distribution_l2', label: '二级比例', type: 'number', span: 8, unit: '%' },
-      { name: 'commission_distribution_l3', label: '三级比例', type: 'number', span: 8, unit: '%' },
+      { name: 'commission_distribution_l1', label: tr('settings.level1Share'), type: 'number', span: 8, unit: '%' },
+      { name: 'commission_distribution_l2', label: tr('settings.level2Share'), type: 'number', span: 8, unit: '%' },
+      { name: 'commission_distribution_l3', label: tr('settings.level3Share'), type: 'number', span: 8, unit: '%' },
     ],
   },
   {
     key: 'server',
-    title: '节点通信',
-    description: '节点端（V2bX / v2node）与面板对接的参数',
+    title: tr('settings.nodeCommunication'),
+    description: tr('settings.connectionSettingsForNodeSoftwareV2bx'),
     fields: [
       {
         name: 'server_token',
-        label: '通信密钥',
+        label: tr('settings.communicationKey'),
         type: 'password',
         dangerous: true,
-        section: { title: '对接' },
-        help: '至少 16 位。改了之后所有节点都要同步更新配置，否则会全部掉线',
+        section: { title: tr('settings.connection') },
+        help: tr('settings.useAtLeast16CharactersUpdate'),
         // 后端 nullable|min:16：留空可以，填了就至少 16 位
         rules: [
           {
             validator: async (_, value) => {
               if (value === undefined || value === null || value === '') return
               if (typeof value !== 'string' || [...value].length < 16) {
-                throw new Error('通信密钥至少 16 位')
+                throw new Error(tr('settings.minLength16Hint'))
               }
             },
           },
         ],
       },
-      { name: 'server_api_url', label: '节点 API 地址', type: 'text' },
+      { name: 'server_api_url', label: tr('settings.nodeApiUrl'), type: 'text' },
       {
         name: 'server_pull_interval',
-        label: '拉取间隔',
+        label: tr('settings.pullInterval'),
         type: 'number',
         span: 8,
-        unit: '秒',
-        section: { title: '同步与上报' },
+        unit: tr('settings.seconds'),
+        section: { title: tr('settings.syncAndReporting') },
       },
-      { name: 'server_push_interval', label: '上报间隔', type: 'number', span: 8, unit: '秒' },
+      { name: 'server_push_interval', label: tr('settings.reportInterval'), type: 'number', span: 8, unit: tr('settings.seconds') },
       {
         name: 'device_limit_mode',
-        label: '设备限制模式',
+        label: tr('settings.deviceLimitMode'),
         type: 'select',
         span: 8,
         options: [
-          { value: 0, label: '宽松' },
-          { value: 1, label: '严格' },
+          { value: 0, label: tr('settings.relaxed') },
+          { value: 1, label: tr('settings.strict') },
         ],
       },
       // 后端将数值转为整数后原样下发给节点。
       {
         name: 'server_node_report_min_traffic',
-        label: '节点上报最小流量',
+        label: tr('settings.minimumReportableTraffic'),
         type: 'number',
         span: 12,
-        unit: 'KB',
+        unit: tr('units.KB'),
         helpAs: 'extra',
-        help: '每次推送只上报累计流量高于该值的用户，未上报的流量会继续累计',
+        help: tr('settings.trafficThresholdHint'),
       },
       {
         name: 'server_device_online_min_traffic',
-        label: '设备在线最小流量',
+        label: tr('settings.minimumTrafficForOnlineDevices'),
         type: 'number',
         span: 12,
-        unit: 'KB',
+        unit: tr('units.KB'),
         helpAs: 'extra',
-        help: '每次推送只把流量高于该值的在线设备 IP 计入设备数',
+        help: tr('settings.activeDevicesHint'),
       },
     ],
   },
   {
     key: 'email',
-    title: '邮件',
-    description: '发送验证码与通知邮件用的 SMTP 配置',
+    title: tr('settings.emailSettings'),
+    description: tr('settings.smtpDescription'),
     fields: [
-      { name: 'email_host', label: 'SMTP 主机', type: 'text', span: 12, section: { title: 'SMTP' } },
-      { name: 'email_port', label: 'SMTP 端口', type: 'text', span: 12 },
-      { name: 'email_username', label: 'SMTP 用户名', type: 'text', span: 12 },
-      { name: 'email_password', label: 'SMTP 密码', type: 'password', span: 12 },
+      { name: 'email_host', label: tr('settings.smtpHost'), type: 'text', span: 12, section: { title: tr('terms.smtp') } },
+      { name: 'email_port', label: tr('settings.smtpPort'), type: 'text', span: 12 },
+      { name: 'email_username', label: tr('settings.smtpUsername'), type: 'text', span: 12 },
+      { name: 'email_password', label: tr('settings.smtpPassword'), type: 'password', span: 12 },
       {
         name: 'email_encryption',
-        label: '加密方式',
+        label: tr('settings.encryption'),
         type: 'text',
         span: 12,
-        help: 'ssl / tls，留空为不加密',
-        placeholder: '留空为不加密',
+        help: tr('settings.sslTlsLeaveBlankForNo'),
+        placeholder: tr('settings.leaveBlankForNoEncryption'),
       },
-      { name: 'email_from_address', label: '发件人地址', type: 'text', span: 12 },
+      { name: 'email_from_address', label: tr('settings.senderAddress'), type: 'text', span: 12 },
       {
         name: 'email_template',
-        label: '邮件模板',
+        label: tr('settings.emailTemplate'),
         type: 'select',
         span: 12,
-        help: '选项来自 resources/views/mail/ 下的目录',
-        section: { title: '模板' },
+        help: tr('settings.emailThemeHint'),
+        section: { title: tr('settings.template') },
       },
     ],
   },
   {
     key: 'telegram',
-    title: 'Telegram',
-    description: 'Telegram 机器人、交流群与频道',
+    title: tr('terms.telegram'),
+    description: tr('settings.telegramBotGroupAndChannel'),
     fields: [
       {
         name: 'telegram_bot_enable',
-        label: '启用机器人',
+        label: tr('settings.enableBot'),
         ...BOOL,
-        help: '用户端显示绑定 Telegram 的入口；收款、工单、节点离线等通知推送给已绑定的管理员',
-        section: { title: '机器人' },
+        help: tr('settings.letUsersLinkTelegramLinkedAdmins'),
+        section: { title: tr('settings.bot') },
       },
-      { name: 'telegram_bot_token', label: 'Bot Token', type: 'password' },
+      { name: 'telegram_bot_token', label: tr('terms.botToken'), type: 'password' },
       {
         name: 'telegram_discuss_link',
-        label: '交流群链接',
+        label: tr('settings.groupLink'),
         type: 'text',
-        help: '必须是合法 URL',
-        section: { title: '交流群与频道' },
+        help: tr('settings.enterAValidUrl'),
+        section: { title: tr('settings.groupAndChannel') },
       },
       {
         name: 'telegram_discuss_id',
-        label: '交流群 ID',
+        label: tr('settings.groupId'),
         type: 'text',
         span: 12,
         writeOnly: true,
         helpAs: 'extra',
-        help: '可写但 fetch 不返回，界面无法回显当前值',
+        help: tr('settings.writeOnlyTheServerDoesNot'),
       },
       {
         name: 'telegram_channel_id',
-        label: '频道 ID',
+        label: tr('settings.channelId'),
         type: 'text',
         span: 12,
         writeOnly: true,
         helpAs: 'extra',
-        help: '可写但 fetch 不返回，界面无法回显当前值',
+        help: tr('settings.writeOnlyTheServerDoesNot'),
       },
     ],
   },
   {
     key: 'frontend',
-    title: '前台主题',
-    description: '用户前台的主题、背景与配色',
+    title: tr('settings.portalTheme'),
+    description: tr('settings.portalDescription'),
     fields: [
       {
         name: 'frontend_theme',
-        label: '主题',
+        label: tr('settings.theme'),
         type: 'select',
         span: 12,
-        help: '选项来自 public/theme/ 下的目录',
+        help: tr('settings.optionsComeFromDirectoriesUnderPublic'),
       },
-      { name: 'frontend_background_url', label: '背景图地址', type: 'text', span: 12, help: '必须是合法 URL' },
+      { name: 'frontend_background_url', label: tr('settings.backgroundImageUrl'), type: 'text', span: 12, help: tr('settings.enterAValidUrl') },
       {
         name: 'frontend_theme_sidebar',
-        label: '侧栏配色',
+        label: tr('settings.sidebarTheme'),
         type: 'select',
         span: 8,
         options: [
-          { value: 'light', label: '浅色' },
-          { value: 'dark', label: '深色' },
+          { value: 'light', label: tr('settings.light') },
+          { value: 'dark', label: tr('settings.dark') },
         ],
       },
       {
         name: 'frontend_theme_header',
-        label: '顶栏配色',
+        label: tr('settings.headerTheme'),
         type: 'select',
         span: 8,
         options: [
-          { value: 'light', label: '浅色' },
-          { value: 'dark', label: '深色' },
+          { value: 'light', label: tr('settings.light') },
+          { value: 'dark', label: tr('settings.dark') },
         ],
       },
       {
         name: 'frontend_theme_color',
-        label: '主色',
+        label: tr('settings.primaryColor'),
         type: 'select',
         span: 8,
         options: [
-          { value: 'default', label: '默认' },
-          { value: 'darkblue', label: '深蓝' },
-          { value: 'black', label: '黑色' },
-          { value: 'green', label: '绿色' },
+          { value: 'default', label: tr('settings.default') },
+          { value: 'darkblue', label: tr('settings.navy') },
+          { value: 'black', label: tr('settings.black') },
+          { value: 'green', label: tr('settings.green') },
         ],
       },
     ],
   },
   {
     key: 'ticket',
-    title: '工单',
-    description: '控制哪些用户可以提交工单',
+    title: tr('settings.supportTickets'),
+    description: tr('settings.chooseWhoCanSubmitTickets'),
     fields: [
       {
         name: 'ticket_status',
-        label: '工单开放状态',
+        label: tr('settings.ticketAccess'),
         type: 'select',
         span: 12,
         options: [
-          { value: 0, label: '所有人可提交' },
-          { value: 1, label: '仅付费用户' },
-          { value: 2, label: '关闭工单' },
+          { value: 0, label: tr('settings.everyone') },
+          { value: 1, label: tr('settings.payingUsersOnly') },
+          { value: 2, label: tr('settings.disableTickets') },
         ],
         helpAs: 'extra',
-        help: '「仅付费用户」指有已完成（或已折抵）订单的用户',
+        help: tr('settings.payingUsersHaveAtLeastOne'),
       },
     ],
   },
   {
     key: 'deposit',
-    title: '充值赠送',
-    description: '用户充值余额时按阶梯赠送',
+    title: tr('settings.topUpBonuses'),
+    description: tr('settings.awardBonusesBasedOnTheAmount'),
     fields: [
       {
         name: 'deposit_bounus',
-        label: '充值赠送阶梯',
+        label: tr('settings.topUpBonusTiers'),
         type: 'json',
-        placeholder: '["100:10","200:30"]',
-        help: '字符串数组，每项是 "充值金额:赠送金额"（单位元，可带小数），例如 ["100:10","200:30"] 表示充满 100 送 10、充满 200 送 30，取满足门槛的最高一档。留空表示不赠送',
+        placeholder: tr('terms.topUpExample'),
+        help: tr('settings.enterAnArrayOfTopUp'),
         rules: [{ validator: validateDepositBounus }],
       },
     ],
   },
   {
     key: 'app',
-    title: '客户端版本',
-    description: '客户端检查更新时读取的版本号与下载地址',
+    title: tr('settings.clientVersions'),
+    description: tr('settings.clientVersionsDescription'),
     fields: [
-      { name: 'windows_version', label: 'Windows 版本', type: 'text', span: 8 },
-      { name: 'windows_download_url', label: 'Windows 下载地址', type: 'text', span: 16 },
-      { name: 'macos_version', label: 'macOS 版本', type: 'text', span: 8 },
-      { name: 'macos_download_url', label: 'macOS 下载地址', type: 'text', span: 16 },
-      { name: 'android_version', label: 'Android 版本', type: 'text', span: 8 },
-      { name: 'android_download_url', label: 'Android 下载地址', type: 'text', span: 16 },
+      { name: 'windows_version', label: tr('settings.windowsVersion'), type: 'text', span: 8 },
+      { name: 'windows_download_url', label: tr('settings.windowsDownloadUrl'), type: 'text', span: 16 },
+      { name: 'macos_version', label: tr('settings.macosVersion'), type: 'text', span: 8 },
+      { name: 'macos_download_url', label: tr('settings.macosDownloadUrl'), type: 'text', span: 16 },
+      { name: 'android_version', label: tr('settings.androidVersion'), type: 'text', span: 8 },
+      { name: 'android_download_url', label: tr('settings.androidDownloadUrl'), type: 'text', span: 16 },
     ],
   },
-]
+])
 
 /** 字段名 → 所在分组 key。校验失败时用它切到出错字段所在的标签页 */
 export const FIELD_GROUP = new Map(
-  CONFIG_GROUPS.flatMap((g) => g.fields.map((f) => [f.name, g.key] as const)),
+  getConfigGroups().flatMap((g) => g.fields.map((f) => [f.name, g.key] as const)),
 )
 
 /** 所有在 schema 里声明过的字段名，用于找出「后端返回了但界面没管」的字段 */
 export const DECLARED_FIELDS = new Set(
-  CONFIG_GROUPS.flatMap((g) => g.fields.map((f) => f.name)),
+  getConfigGroups().flatMap((g) => g.fields.map((f) => f.name)),
 )
 
 /** 开关类字段：后端要 0/1，不是 true/false */
 export const SWITCH_FIELDS = new Set(
-  CONFIG_GROUPS.flatMap((g) =>
+  getConfigGroups().flatMap((g) =>
     g.fields.filter((f) => f.type === 'switch').map((f) => f.name),
   ),
 )
 
 /** 数组类字段 */
 export const TAG_FIELDS = new Set(
-  CONFIG_GROUPS.flatMap((g) =>
+  getConfigGroups().flatMap((g) =>
     g.fields.filter((f) => f.type === 'tags').map((f) => f.name),
   ),
 )
 
 /** JSON 类字段 */
 export const JSON_FIELDS = new Set(
-  CONFIG_GROUPS.flatMap((g) =>
+  getConfigGroups().flatMap((g) =>
     g.fields.filter((f) => f.type === 'json').map((f) => f.name),
   ),
 )

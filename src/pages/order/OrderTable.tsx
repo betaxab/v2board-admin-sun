@@ -1,3 +1,4 @@
+import { currentLanguage, localized, tr } from '@/i18n'
 import { useState, type ReactNode, type RefObject } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ProTable, type ActionType, type ProTableProps, type ProColumns } from '@ant-design/pro-components/table'
@@ -6,9 +7,9 @@ import { ReloadOutlined } from '@ant-design/icons'
 import { ADMIN_ENDPOINTS } from '@/api/endpoints'
 import { proTableRequest } from '@/api/request'
 import {
-  COMMISSION_STATUS,
+  getCommissionStatus,
   ORDER_FILTER_CONDITIONS,
-  ORDER_STATUS,
+  getOrderStatus,
   type AdminOrder,
   type OrderFilter,
   type OrderFilterKey,
@@ -17,51 +18,51 @@ import {
 import FilterBar, { type FilterFieldConfig, type FilterItem } from '@/components/FilterBar'
 import './OrderPage.css'
 
-const FILTER_FIELDS: readonly FilterFieldConfig<OrderFilterKey>[] = [
-  { key: 'trade_no', label: '订单号', input: 'text' },
+const getFilterFields = localized((): readonly FilterFieldConfig<OrderFilterKey>[] => [
+  { key: 'trade_no', label: tr('commission.orderNumber'), input: 'text' },
   {
     key: 'status',
-    label: '订单状态',
+    label: tr('commission.orderStatus'),
     input: 'select',
-    options: Object.entries(ORDER_STATUS).map(([v, l]) => ({
+    options: Object.entries(getOrderStatus()).map(([v, l]) => ({
       value: v,
       label: l,
     })),
   },
-  { key: 'user_id', label: '用户 ID', input: 'number' },
-  { key: 'invite_user_id', label: '邀请人 ID', input: 'number' },
-  { key: 'callback_no', label: '支付回调号', input: 'text' },
-]
+  { key: 'user_id', label: tr('common.userId'), input: 'number' },
+  { key: 'invite_user_id', label: tr('orders.inviterId'), input: 'number' },
+  { key: 'callback_no', label: tr('orders.paymentReference'), input: 'text' },
+])
 
-const COMMISSION_FIELDS: readonly FilterFieldConfig<OrderFilterKey>[] = [
+const getCommissionFields = localized((): readonly FilterFieldConfig<OrderFilterKey>[] => [
   {
     key: 'commission_status',
-    label: '佣金状态',
+    label: tr('commission.commissionStatus'),
     input: 'select',
-    options: Object.entries(COMMISSION_STATUS).map(([v, l]) => ({
+    options: Object.entries(getCommissionStatus()).map(([v, l]) => ({
       value: v,
       label: l,
     })),
   },
-  { key: 'invite_user_id', label: '邀请人 ID', input: 'number' },
-  { key: 'user_id', label: '被邀请人 ID', input: 'number' },
-  { key: 'trade_no', label: '订单号', input: 'text' },
-  { key: 'commission_balance', label: '佣金金额', input: 'number', unit: '分', placeholder: '金额（分）' },
-]
+  { key: 'invite_user_id', label: tr('orders.inviterId'), input: 'number' },
+  { key: 'user_id', label: tr('orders.inviteeId'), input: 'number' },
+  { key: 'trade_no', label: tr('commission.orderNumber'), input: 'text' },
+  { key: 'commission_balance', label: tr('commission.commissionAmount'), input: 'number', unit: tr('orders.cents'), placeholder: tr('orders.amountCents') },
+])
 
-export const tradeNoColumn: ProColumns<AdminOrder> = {
-  title: '订单号',
+export const getTradeNoColumn = localized((): ProColumns<AdminOrder> => ({
+  title: tr('commission.orderNumber'),
   dataIndex: 'trade_no',
   width: 'clamp(224px, 14vw, 260px)',
   render: (_, row) => (
     <Typography.Text
       className="mono order-page-trade-no"
-      copyable={{ text: row.trade_no, tooltips: ['复制订单号', '已复制'] }}
+      copyable={{ text: row.trade_no, tooltips: [tr('orders.copyOrderNumber'), tr('common.copied')] }}
     >
       <span title={row.trade_no}>{row.trade_no}</span>
     </Typography.Text>
   ),
-}
+}))
 
 export function UserIdentity({ id, email }: { id: number; email?: string | null }) {
   return (
@@ -69,7 +70,7 @@ export function UserIdentity({ id, email }: { id: number; email?: string | null 
       <span title={email || undefined}>{email || '-'}</span>
       <Typography.Text
         className="order-page-user tabular-nums"
-        copyable={{ text: String(id), tooltips: ['复制用户 ID', '已复制'] }}
+        copyable={{ text: String(id), tooltips: [tr('orders.copyUserId'), tr('common.copied')] }}
       >
         #{id}
       </Typography.Text>
@@ -96,7 +97,7 @@ export default function OrderTable({ tableRef, commission, columns, columnsState
 
   const validValue = commission ? /^[0-3]$/ : /^[1-9]\d*$/
   if (value !== null && (!validValue.test(value) || params.getAll(filterKey).length !== 1)) {
-    return <Alert type="error" showIcon title={commission ? '请检查地址中的佣金状态' : '请检查地址中的用户 ID'} />
+    return <Alert type="error" showIcon title={commission ? tr('orders.reviewCommissionHint') : tr('orders.checkUserHint')} />
   }
 
   function updateFilters(next: FilterItem<OrderFilterKey>[], search = false) {
@@ -125,7 +126,7 @@ export default function OrderTable({ tableRef, commission, columns, columnsState
   return (
     <>
       <FilterBar<OrderFilterKey>
-        fields={commission ? COMMISSION_FIELDS : FILTER_FIELDS}
+        fields={commission ? getCommissionFields() : getFilterFields()}
         conditions={ORDER_FILTER_CONDITIONS}
         value={filters}
         includeDraftOnSearch={commission}
@@ -151,16 +152,16 @@ export default function OrderTable({ tableRef, commission, columns, columnsState
           defaultPageSize: 20,
           pageSizeOptions: [10, 20, 50, 100],
           showSizeChanger: true,
-          showTotal: (t) => commission ? `共 ${t} 条记录` : `共 ${t} 张订单`,
+          showTotal: (t) => commission ? tr('orders.recordCount', { total: t }) : tr('orders.orderCount', { total: t }),
         }}
         search={false}
         options={{ density: false, fullScreen: true, setting: true, reload: false }}
         tableLayout="fixed"
-        scroll={{ x: 1106 }}
-        headerTitle={commission ? '佣金记录' : '订单列表'}
+        scroll={{ x: currentLanguage() === 'en' ? (commission ? 1380 : 1250) : 1140 }}
+        headerTitle={commission ? tr('navigation.commissions') : tr('orders.orderList')}
         toolBarRender={() => [
           <Button key="reload" icon={<ReloadOutlined />} onClick={() => tableRef.current?.reload()}>
-            刷新
+            {tr('common.refresh')}
           </Button>,
           toolbar,
         ]}

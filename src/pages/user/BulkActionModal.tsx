@@ -1,3 +1,5 @@
+import { localized, tr } from '@/i18n'
+import { filterContains } from '@/api/conditions'
 import { useMemo, useState } from 'react'
 import {
   Alert,
@@ -38,7 +40,7 @@ interface Props {
   onDone: () => void
 }
 
-const ACTION_META: Record<
+const getActionMeta = localized((): Record<
   BulkAction,
   {
     title: string
@@ -56,39 +58,36 @@ const ACTION_META: Record<
      */
     repeatGuard?: { kind: UnknownOutcomeKind; hint: string }
   }
-> = {
+> => ({
   ban: {
-    title: '批量封禁用户',
-    verb: '封禁',
+    title: tr('bulk.banUsersInBulk'),
+    verb: tr('bulk.ban'),
     danger: true,
     needTypedConfirm: true,
     guardAdmins: true,
-    unknownHint:
-      '后端不会因为前端断开而中止，封禁可能已经完成或仍在进行。请关闭此窗口（会自动刷新列表）确认结果，不要直接重试。',
+    unknownHint: tr('bulk.theServerMayStillBeBanning'),
   },
   allDel: {
-    title: '批量删除用户',
-    verb: '删除',
+    title: tr('bulk.deleteUsersInBulk'),
+    verb: tr('common.delete'),
     danger: true,
     needTypedConfirm: true,
     guardAdmins: true,
-    unknownHint:
-      '后端不会因为前端断开而中止，删除可能已经完成或仍在进行。请关闭此窗口（会自动刷新列表）确认结果，不要直接重试。',
+    unknownHint: tr('bulk.theServerMayStillBeDeleting'),
   },
   sendMail: {
-    title: '群发邮件',
-    verb: '发送邮件给',
+    title: tr('bulk.bulkEmail'),
+    verb: tr('bulk.email'),
     danger: false,
     needTypedConfirm: false,
     guardAdmins: false,
-    unknownHint:
-      '群发任务可能已经全部或部分入队。重复提交会让收件人收到重复邮件，还可能让 SMTP 账号被判定为垃圾发送。请先到「系统状态」的队列监控确认，切勿重复提交。',
+    unknownHint: tr('bulk.possiblePartialDelivery'),
     repeatGuard: {
       kind: 'user.sendMail',
-      hint: '群发任务可能已经全部或部分入队，但用户列表里看不出来。请先到「系统状态」查看 send_email_mass 队列是否处理过这批任务，或找一个收件人确认是否收到；确认上一次没有发出之后再继续。',
+      hint: tr('bulk.theUserListCannotShowWhether'),
     },
   },
-}
+}))
 
 /** 超时时记下的群发信息，重新打开时拿来和这次比对 */
 interface BulkOutcomeDetail {
@@ -137,7 +136,7 @@ function BulkActionDialog({
   onClose,
   onDone,
 }: Omit<Props, 'action'> & { action: BulkAction }) {
-  const meta = ACTION_META[action]
+  const meta = getActionMeta()[action]
   const [submitting, setSubmitting] = useState(false)
   const [confirmText, setConfirmText] = useState('')
   // 条件里已经显式写了 is_admin（比如专门筛出管理员）就尊重这个意图，不默认排除
@@ -234,17 +233,17 @@ function BulkActionDialog({
     try {
       if (action === 'ban') {
         await banUsersByFilter({ filter: effectiveFilters })
-        message.success(`已封禁 ${affectedCount} 个用户`)
+        message.success(tr('bulk.bannedUsers', { total: affectedCount }))
       } else if (action === 'allDel') {
         await deleteUsersByFilter({ filter: effectiveFilters })
-        message.success(`已删除 ${affectedCount} 个用户`)
+        message.success(tr('bulk.deletedUsers', { total: affectedCount }))
       } else if (mail) {
         await sendMailByFilter({
           filter: effectiveFilters,
           subject: mail.subject,
           content: mail.content,
         })
-        message.success(`已提交群发任务，共 ${affectedCount} 个收件人`)
+        message.success(tr('bulk.bulkEmailQueuedForRecipients', { total: affectedCount }))
       }
       if (meta.repeatGuard) clearUnknownOutcome(meta.repeatGuard.kind)
       onDone()
@@ -270,19 +269,19 @@ function BulkActionDialog({
 
   function scopeMessage(): string {
     // 「执行发送邮件给」读起来别扭，群发单独换个说法（纯文案）
-    const doWhat = action === 'sendMail' ? '发送邮件' : `执行${meta.verb}`
+    const doWhat = action === 'sendMail' ? tr('bulk.emailLabel') : tr('bulk.value', { action: meta.verb })
     // 没查成功之前 affectedCount 只是占位的 0，写成「将对全部 0 个用户…」会误导
     if (!scope.isSuccess) {
-      return counting ? '正在统计影响范围…' : '影响范围尚未统计成功，暂不能执行'
+      return counting ? tr('bulk.countingAffectedUsers') : tr('bulk.waitingForCount')
     }
     if (isWholeDatabase) {
       return excluding
-        ? `没有任何筛选条件 - 将对除管理员外的全部 ${affectedCount} 个用户${doWhat}`
-        : `没有任何筛选条件 - 将对全部 ${affectedCount} 个用户${doWhat}`
+        ? tr('bulk.allExceptAdmins', { total: affectedCount, action: doWhat })
+        : tr('bulk.allUsers', { total: affectedCount, action: doWhat })
     }
     return excluding
-      ? `将对筛选命中的 ${affectedCount} 个用户（已排除管理员）${doWhat}`
-      : `将对筛选命中的 ${affectedCount} 个用户${doWhat}`
+      ? tr('bulk.matchesExceptAdmins', { total: affectedCount, action: doWhat })
+      : tr('bulk.matchedUsers', { total: affectedCount, action: doWhat })
   }
 
   const locked = submitting || outcomeUnknown
@@ -299,14 +298,14 @@ function BulkActionDialog({
       okButtonProps={{ danger: meta.danger, disabled: !confirmOk }}
       okText={
         outcomeUnknown
-          ? '结果未知，请刷新确认'
+          ? tr('bulk.resultUnknownRefreshToConfirm')
           : counting
-            ? '正在统计影响范围…'
+            ? tr('bulk.countingAffectedUsers')
             : !scope.isSuccess
-              ? '统计失败，暂不能执行'
-              : `确认${meta.verb} ${affectedCount} 个用户`
+              ? tr('bulk.countFailedActionDisabled')
+              : tr('bulk.confirmAction', { action: meta.verb, total: affectedCount })
       }
-      cancelText="取消"
+      cancelText={tr('common.cancel')}
       // 执行中不许关：关掉再打开就能重复提交，而前一个请求在后端还在跑
       closable={!submitting}
       keyboard={!submitting}
@@ -324,7 +323,7 @@ function BulkActionDialog({
           <Alert
             type="error"
             showIcon
-            title="请求超时：后端可能仍在执行，结果未知"
+            title={tr('bulk.timedOutTheServerMayStill')}
             description={meta.unknownHint}
           />
         )}
@@ -334,20 +333,20 @@ function BulkActionDialog({
           <Alert
             type="error"
             showIcon
-            title={`上一次${meta.title}（${formatTime(Math.floor(previous.at / 1000))}）请求超时，结果未知`}
+            title={tr('bulk.thePreviousActionTimedOutResult', { action: meta.title, time: formatTime(Math.floor(previous.at / 1000)) })}
             description={
               <div className="user-page-alert-body">
                 <p>{meta.repeatGuard.hint}</p>
                 <div className="user-page-conds">
-                  <span className="user-page-conds-label">上次</span>
+                  <span className="user-page-conds-label">{tr('bulk.previous')}</span>
                   {/* 提示框本身有底色，里面的标签带边框才认得出；危险靠图标和文字表达，不靠同色 */}
-                  {previous.detail.subject && <Tag>主题：{previous.detail.subject}</Tag>}
-                  <Tag>{previous.detail.count} 个用户</Tag>
+                  {previous.detail.subject && <Tag>{tr('bulk.subject')}{previous.detail.subject}</Tag>}
+                  <Tag>{previous.detail.count} {tr('bulk.users')}</Tag>
                   {Array.isArray(previous.detail.filters) &&
                   previous.detail.filters.length > 0 ? (
                     previous.detail.filters.map((f, i) => <CondTag key={i} filter={f} />)
                   ) : (
-                    <Tag icon={<ExclamationCircleOutlined />}>无筛选条件（全部用户）</Tag>
+                    <Tag icon={<ExclamationCircleOutlined />}>{tr('bulk.noFiltersAllUsers')}</Tag>
                   )}
                 </div>
                 <Checkbox
@@ -355,7 +354,7 @@ function BulkActionDialog({
                   disabled={locked}
                   onChange={(e) => setPreviousChecked(e.target.checked)}
                 >
-                  我已核实上一次的实际结果，确认这次不是重复提交
+                  {tr('bulk.acknowledgePreviousResult')}
                 </Checkbox>
               </div>
             }
@@ -366,7 +365,7 @@ function BulkActionDialog({
           <Alert
             type="info"
             showIcon
-            title="正在执行，用户多时可能需要几分钟，请不要关闭页面或重复操作"
+            title={tr('bulk.processingMayTakeSeveralMinutesKeep')}
           />
         )}
       </div>
@@ -380,21 +379,20 @@ function BulkActionDialog({
             description={
               <div className="user-page-alert-body">
                 <p>
-                  这个操作作用于<strong>当前筛选结果</strong>，不是你在表格里勾选的行
-                  - 后端没有「按勾选行批量」的接口。
+                  {tr('bulk.actionScope')}<strong>{tr('bulk.theCurrentFilteredResults')}</strong>{tr('bulk.selectedRowsDoNotAffectBulk')}
                 </p>
                 {effectiveFilters.length > 0 ? (
                   <div className="user-page-conds">
-                    <span className="user-page-conds-label">当前条件</span>
+                    <span className="user-page-conds-label">{tr('bulk.currentFilters')}</span>
                     {filters.map((f, i) => (
                       <CondTag key={i} filter={f} />
                     ))}
                     {excluding && (
                       <Tag color="success" className="user-page-cond">
-                        <span className="mono">is_admin</span>
+                        <span className="mono">{tr('terms.adminFlag')}</span>
                         <span className="user-page-cond-op">=</span>
                         <strong>0</strong>
-                        <span>（排除管理员）</span>
+                        <span>{tr('bulk.excludingAdministrators')}</span>
                       </Tag>
                     )}
                   </div>
@@ -409,13 +407,13 @@ function BulkActionDialog({
               showIcon
               title={
                 adminScope.isError
-                  ? '无法统计当前条件命中的管理员数量'
-                  : '无法统计当前条件命中的用户数量'
+                  ? tr('bulk.couldNotCountMatchingAdministrators')
+                  : tr('bulk.couldNotCountMatchingUsers')
               }
               description={
                 adminScope.isError
-                  ? '为避免误伤管理员账号，统计成功之前不允许执行。'
-                  : '确认数字必须来自实际执行的条件，统计成功之前不允许执行。'
+                  ? tr('bulk.countRequiredWarning')
+                  : tr('bulk.confirmationCountMismatch')
               }
               action={
                 <Button
@@ -425,7 +423,7 @@ function BulkActionDialog({
                     void (adminScope.isError ? adminScope.refetch() : scope.refetch())
                   }
                 >
-                  重试
+                  {tr('common.retry')}
                 </Button>
               }
             />
@@ -435,13 +433,13 @@ function BulkActionDialog({
             <Alert
               type="error"
               showIcon
-              title={`当前条件命中了 ${adminCount} 个管理员账号（可能包括你自己）`}
+              title={tr('bulk.adminsMatchedWarning', { total: adminCount })}
               description={
                 <div className="user-page-alert-body">
                   <p>
                     {action === 'ban'
-                      ? '被封禁的管理员会立即被踢下线，而且无法再登录后台；后端没有批量解封接口，如果所有管理员都被封禁，只能直接改数据库恢复。'
-                      : '管理员账号会和普通用户一样被删除且不可恢复；如果当前登录的管理员也在其中，会立即失去后台访问。'}
+                      ? tr('bulk.adminBanWarning')
+                      : tr('bulk.adminDeletionWarning')}
                   </p>
                   <Checkbox
                     checked={excludeAdmins}
@@ -452,7 +450,7 @@ function BulkActionDialog({
                       setConfirmText('')
                     }}
                   >
-                    排除管理员账号（执行时追加条件 is_admin = 0）
+                    {tr('bulk.excludeAdministratorsAddIsAdmin0')}
                   </Checkbox>
                 </div>
               }
@@ -463,14 +461,14 @@ function BulkActionDialog({
             <Alert
               type="error"
               showIcon
-              title="删除不可恢复"
-              description="除用户本身外，还会一并删除他们的订单、邀请码、工单及工单消息，并解除其他用户对他们的邀请关系。"
+              title={tr('bulk.deletionCannotBeUndone')}
+              description={tr('bulk.ordersInviteCodesTicketsAndMessages')}
             />
           )}
 
           {action === 'ban' && (
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              封禁会同时踢掉这些用户的全部登录会话，他们的订阅将立即不可用。后端没有批量解封接口。
+              {tr('bulk.banningEndsAllSessionsAndImmediately')}
             </Typography.Text>
           )}
         </div>
@@ -479,18 +477,18 @@ function BulkActionDialog({
           <Form form={mailForm} layout="vertical" disabled={locked}>
             <Form.Item
               name="subject"
-              label="邮件主题"
-              rules={[{ required: true, whitespace: true, message: '请输入主题' }]}
+              label={tr('bulk.emailSubject')}
+              rules={[{ required: true, whitespace: true, message: tr('bulk.enterASubject') }]}
             >
-              <Input placeholder="例如：服务维护通知" />
+              <Input placeholder={tr('bulk.forExampleScheduledMaintenance')} />
             </Form.Item>
             <Form.Item
               name="content"
-              label="邮件内容"
-              rules={[{ required: true, whitespace: true, message: '请输入内容' }]}
-              extra="使用 notify 邮件模板发送，走 send_email_mass 队列，需要队列进程在运行"
+              label={tr('bulk.emailBody')}
+              rules={[{ required: true, whitespace: true, message: tr('content.enterTheContent') }]}
+              extra={tr('bulk.usesTheNotifyTemplateAndSend')}
             >
-              <Input.TextArea autoSize={{ minRows: 6, maxRows: 12 }} placeholder="支持 HTML" />
+              <Input.TextArea autoSize={{ minRows: 6, maxRows: 12 }} placeholder={tr('bulk.htmlSupported')} />
             </Form.Item>
           </Form>
         )}
@@ -500,15 +498,14 @@ function BulkActionDialog({
             <Form.Item
               label={
                 <span>
-                  输入将被{meta.verb}的用户数量
+                  {tr('bulk.enterCount', { action: meta.verb })}
                   <span className="user-page-confirm-num">
                     {scope.isSuccess ? affectedCount : '-'}
                   </span>
-                  以确认
                 </span>
               }
               validateStatus={confirmMismatch ? 'error' : undefined}
-              help={confirmMismatch ? '数量不匹配' : undefined}
+              help={confirmMismatch ? tr('bulk.countDoesNotMatch') : undefined}
             >
               <Input
                 className="user-page-confirm-input"
@@ -531,7 +528,7 @@ function CondTag({ filter }: { filter: UserFilter }) {
   return (
     <Tag color="processing" className="user-page-cond">
       <span className="mono">{filter.key}</span>
-      <span className="user-page-cond-op">{filter.condition}</span>
+      <span className="user-page-cond-op">{filter.condition === filterContains ? tr('filters.contains') : filter.condition}</span>
       <strong>{String(filter.value)}</strong>
     </Tag>
   )

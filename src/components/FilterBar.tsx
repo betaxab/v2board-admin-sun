@@ -1,3 +1,5 @@
+import { tr } from '@/i18n'
+import { filterContains } from '@/api/conditions'
 import { useState } from 'react'
 import { Button, Input, InputNumber, Select, Space, Tag, Typography } from 'antd'
 import { ClearOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
@@ -59,7 +61,7 @@ export default function FilterBar<K extends string>({
   const first = fields[0]
   const [draftKey, setDraftKey] = useState<K>(first!.key)
   const [draftCondition, setDraftCondition] = useState<string>(
-    first!.input === 'text' ? '模糊' : '=',
+    first!.input === 'text' ? filterContains : '=',
   )
   const [draftValue, setDraftValue] = useState<string | string[]>('')
 
@@ -87,7 +89,7 @@ export default function FilterBar<K extends string>({
           maxTagCount="responsive"
           value={empty ? undefined : draftValue}
           onChange={setDraftValue}
-          placeholder={field.placeholder ?? '选择'}
+          placeholder={field.placeholder ?? tr('common.select')}
           options={(field.options ?? []).map((o) => ({
             value: String(o.value),
             label: o.label,
@@ -101,7 +103,7 @@ export default function FilterBar<K extends string>({
           className="filter-bar-value"
           value={draftValue === '' ? null : Number(draftValue)}
           onChange={(v) => setDraftValue(v === null ? '' : String(v))}
-          placeholder={field.placeholder ?? '数值'}
+          placeholder={field.placeholder ?? tr('common.value')}
           onPressEnter={addFilter}
         />
       )
@@ -111,7 +113,7 @@ export default function FilterBar<K extends string>({
         className="filter-bar-value"
         value={String(draftValue)}
         onChange={(e) => setDraftValue(e.target.value)}
-        placeholder={field.placeholder ?? '输入值后回车添加'}
+        placeholder={field.placeholder ?? tr('common.enterAValueAndPressEnter')}
         onPressEnter={addFilter}
         allowClear
       />
@@ -129,7 +131,7 @@ export default function FilterBar<K extends string>({
               setDraftKey(k)
               setDraftValue('')
               const next = fields.find((f) => f.key === k)
-              setDraftCondition(next?.input === 'text' ? '模糊' : '=')
+              setDraftCondition(next?.input === 'text' ? filterContains : '=')
             }}
             options={fields.map((f) => ({ value: f.key, label: f.label }))}
             popupMatchSelectWidth={false}
@@ -138,12 +140,12 @@ export default function FilterBar<K extends string>({
             className="filter-bar-cond"
             value={draftCondition}
             onChange={setDraftCondition}
-            options={(field.multiple ? ["=", "!="] : conditions).map((c) => ({ value: c, label: c }))}
+            options={(field.multiple ? ["=", "!="] : conditions).map((c) => ({ value: c, label: c === filterContains ? tr('filters.contains') : c }))}
             popupMatchSelectWidth={false}
           />
           {renderValueInput()}
           <Button icon={<PlusOutlined />} onClick={addFilter} disabled={empty}>
-            添加
+            {tr('common.add')}
           </Button>
         </Space.Compact>
 
@@ -157,7 +159,7 @@ export default function FilterBar<K extends string>({
                 onSearch([])
               }}
             >
-              清空
+              {tr('common.clear')}
             </Button>
           )}
           <Button
@@ -165,19 +167,19 @@ export default function FilterBar<K extends string>({
             icon={<SearchOutlined />}
             onClick={() => onSearch(includeDraftOnSearch ? withDraft() : value)}
           >
-            查询
+            {tr('common.search')}
           </Button>
         </div>
       </div>
 
       {value.length > 0 && (
         <div className="filter-bar-tags">
-          <span className="filter-bar-tags-label">筛选条件</span>
+          <span className="filter-bar-tags-label">{tr('common.filters')}</span>
           {value.map((f, i) => {
             const meta = fields.find((x) => x.key === f.key)
             const shown = (Array.isArray(f.value) ? f.value : [f.value])
               .map((v) => meta?.options?.find((o) => String(o.value) === String(v))?.label ?? v)
-              .join('、')
+              .join(tr('common.listSeparator'))
             return (
               <Tag
                 key={`${f.key}-${f.condition}-${f.value}-${i}`}
@@ -188,7 +190,7 @@ export default function FilterBar<K extends string>({
                 onClose={() => onChange(value.filter((_, idx) => idx !== i))}
               >
                 <span className="filter-bar-tag-key">{meta?.label ?? f.key}</span>
-                <span className="filter-bar-tag-cond">{f.condition}</span>
+                <span className="filter-bar-tag-cond">{f.condition === filterContains ? tr('filters.contains') : f.condition}</span>
                 <span className="filter-bar-tag-val">
                   {shown}
                   {meta?.unit ? ` ${meta.unit}` : ''}
@@ -197,7 +199,7 @@ export default function FilterBar<K extends string>({
             )
           })}
           <Typography.Text type="secondary" className="filter-bar-hint">
-            修改条件后点击「查询」生效
+            {tr('common.clickSearchToApplyChanges')}
           </Typography.Text>
         </div>
       )}

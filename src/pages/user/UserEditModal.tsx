@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   Alert,
@@ -20,7 +21,7 @@ import { useQuery } from '@tanstack/react-query'
 import dayjs, { type Dayjs } from 'dayjs'
 import { ApiError } from '@/api/client'
 import { fetchServerGroups } from '@/api/server'
-import { verificationOptions } from './verification'
+import { getVerificationOptions } from './verification'
 import { fetchPlans } from '@/api/plan'
 import { describeCouponRate } from '@/api/promo'
 import FormSection from '@/components/FormSection'
@@ -176,9 +177,9 @@ function UnitNumber({
  * 10 = 九折、90 = 一折、100 = 免费；后端 setVipDiscount 用 `if ($user->discount)`，所以 0 和留空都是没有折扣。
  */
 function discountHint(value: number | null | undefined): string {
-  if (value === null || value === undefined || value === 0) return '留空或 0：没有专属折扣'
+  if (value === null || value === undefined || value === 0) return tr('users.blankOr0NoPersonalDiscount')
   const desc = describeCouponRate(value)
-  return desc === '免费' ? `减免 ${value}%，即免费` : `减免 ${value}%，即 ${desc}`
+  return Math.round(value) >= 100 ? tr('users.offFree', { discount: value }) : tr('users.off', { discount: value, price: desc })
 }
 
 export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
@@ -224,7 +225,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
       (detail) => {
         if (cancelled) return
         if (!detail) {
-          setDetailState({ status: 'error', message: '后端没有返回该用户的数据' })
+          setDetailState({ status: 'error', message: tr('users.emptyResponse') })
           return
         }
         // 用 setFields + touched:false 而不是 setFieldsValue：rc-field-form 2.x 的
@@ -243,7 +244,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
         // 拦截器已弹过全局提示；这里把原因留在弹窗里，并禁止保存
         setDetailState({
           status: 'error',
-          message: error instanceof Error ? error.message : '未知错误',
+          message: error instanceof Error ? error.message : tr('common.unknownError'),
         })
       },
     )
@@ -339,7 +340,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
     setSubmitting(true)
     try {
       await updateUser(payload)
-      message.success('已保存')
+      message.success(tr('common.saved'))
       onSaved()
       onClose()
     } catch (error) {
@@ -351,11 +352,11 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
         for (const [name, errors] of Object.entries(error.fieldErrors ?? {})) {
           const target = FIELD_ERROR_TARGET[name]
           if (target) mapped.push({ name: target, errors })
-          else unmapped.push(errors.join('，'))
+          else unmapped.push(errors.join(tr('common.listSeparator')))
         }
         if (mapped.length > 0) form.setFields(mapped)
         if (unmapped.length > 0 || mapped.length === 0) {
-          message.error(unmapped.join('；') || error.message)
+          message.error(unmapped.join(tr('common.sentenceSeparator')) || error.message)
         }
       }
       // 其他错误（含 abort(500,'邮箱已被使用') 这类业务错误）已由拦截器弹出
@@ -374,19 +375,19 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
       title={
         user ? (
           <span className="user-page-modal-title">
-            <span>编辑用户 #{user.id}</span>
+            <span>{tr('users.editUser')}{user.id}</span>
             <Typography.Text type="secondary" className="user-page-modal-subtitle" ellipsis>
               {user.email}
             </Typography.Text>
           </span>
         ) : (
-          '编辑用户'
+          tr('users.editUserLabel')
         )
       }
       onCancel={onClose}
       onOk={handleSubmit}
-      okText="保存"
-      cancelText="取消"
+      okText={tr('common.save')}
+      cancelText={tr('common.cancel')}
       confirmLoading={submitting}
       // 详情没成功加载前不许保存（见 DetailState 注释）
       okButtonProps={{ disabled: !base }}
@@ -403,18 +404,18 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
         <Alert
           type="error"
           showIcon
-          title="用户详情加载失败，暂时不能保存"
+          title={tr('users.couldNotLoadUserDetailsSaving')}
           description={
             <div className="user-page-alert-body">
               <p>{detailState.message}</p>
               <p>
-                为避免用不完整的数据覆盖用户（例如把邀请关系清空），详情加载成功之前不允许保存。
+                {tr('users.toPreventIncompleteDataFromOverwriting')}
               </p>
             </div>
           }
           action={
             <Button size="small" onClick={() => setReloadSeq((n) => n + 1)}>
-              重试
+              {tr('common.retry')}
             </Button>
           }
         />
@@ -424,7 +425,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
             type="warning"
             showIcon
             style={{ marginBottom: 20 }}
-            title="套餐、权限组和邀请人将按表单当前值保存"
+            title={tr('users.inheritedFieldsHint')}
             // 说明默认只露一行，需要时展开：完整显示时手机上要占掉 7 行，把表单挤到下面
             description={
               <Typography.Paragraph
@@ -432,10 +433,10 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                 ellipsis={{
                   rows: 1,
                   expandable: 'collapsible',
-                  symbol: (expanded) => (expanded ? '收起' : '展开说明'),
+                  symbol: (expanded) => (expanded ? tr('users.collapse') : tr('users.showDetails')),
                 }}
               >
-                切换套餐会带入其权限组，可单独调整。清空邀请人邮箱会解除邀请关系。流量、验证状态、余额和到期时间仅在编辑后提交。
+                {tr('users.changingThePlanSelectsItsAccess')}
               </Typography.Paragraph>
             }
           />
@@ -447,39 +448,39 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
             preserve={false}
             disabled={loadingDetail}
           >
-            <FormSection title="账号" first>
+            <FormSection title={tr('users.account')} first>
               <Row gutter={16}>
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="email"
-                    label="邮箱"
+                    label={tr('common.email')}
                     rules={[
-                      { required: true, message: '请输入邮箱' },
-                      { type: 'email', message: '邮箱格式不正确' },
+                      { required: true, message: tr('common.enterYourEmail') },
+                      { type: 'email', message: tr('common.enterAValidEmailAddress') },
                     ]}
                   >
-                    <Input placeholder="user@example.com" />
+                    <Input placeholder={tr('terms.userEmailExample')} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="password"
-                    label="新密码"
-                    tooltip="留空表示不修改密码"
-                    rules={[{ min: 8, message: '密码至少 8 位' }]}
+                    label={tr('users.newPassword')}
+                    tooltip={tr('users.leaveBlankToKeepThePassword')}
+                    rules={[{ min: 8, message: tr('common.useAtLeast8Characters') }]}
                   >
-                    <Input.Password placeholder="留空则不修改" autoComplete="new-password" />
+                    <Input.Password placeholder={tr('users.leaveBlankToKeepUnchanged')} autoComplete="new-password" />
                   </Form.Item>
                 </Col>
               </Row>
               <Row gutter={16}>
                 <Col xs={24} sm={12}>
-                  <Form.Item name="verification_status" label="验证状态">
-                    <Select options={verificationOptions} />
+                  <Form.Item name="verification_status" label={tr('users.verificationStatus')}>
+                    <Select options={getVerificationOptions()} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>
-                  <Form.Item label="上次登录 IP" htmlFor="last_login_ip">
+                  <Form.Item label={tr('users.lastSignInIp')} htmlFor="last_login_ip">
                     <Input
                       id="last_login_ip"
                       readOnly
@@ -487,28 +488,28 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                       placeholder="-"
                       title={lastLoginIp || undefined}
                       suffix={lastLoginIp ? (
-                        <Typography.Text copyable={{ text: lastLoginIp, tooltips: ['复制 IP', '已复制'] }} />
+                        <Typography.Text copyable={{ text: lastLoginIp, tooltips: [tr('users.copyIp'), tr('common.copied')] }} />
                       ) : <span />}
                     />
                   </Form.Item>
                 </Col>
               </Row>
-              <Form.Item name="remarks" label="备注">
-                <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder="仅管理员可见" />
+              <Form.Item name="remarks" label={tr('common.notes')}>
+                <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder={tr('users.administratorsOnly')} />
               </Form.Item>
             </FormSection>
 
-            <FormSection title="订阅">
+            <FormSection title={tr('settings.subscriptions')}>
               <Row gutter={16}>
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="plan_id"
-                    label="套餐"
-                    tooltip="每次保存都会按当前值提交；清空即取消套餐"
+                    label={tr('common.plan')}
+                    tooltip={tr('users.clearValueHint')}
                   >
                     <Select
                       allowClear
-                      placeholder="无订阅"
+                      placeholder={tr('users.noActivePlan')}
                       onChange={(id) => {
                         const selected = plans?.find((plan) => plan.id === id)
                         form.setFieldValue('group_id', (id ?? null) === base?.plan_id
@@ -523,11 +524,11 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>
-                  <Form.Item name="group_id" label="权限组">
+                  <Form.Item name="group_id" label={tr('common.accessGroup')}>
                     <Select
                       allowClear
                       showSearch={{ optionFilterProp: 'label' }}
-                      placeholder="无权限组"
+                      placeholder={tr('users.noAccessGroup')}
                       options={groups?.map(({ id, name }) => ({ value: id, label: name }))}
                     />
                   </Form.Item>
@@ -540,62 +541,62 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                     换成一个只读的「长期有效」，免得界面上同时出现「长期有效」和一个具体到期日。
                     提交仍走 toExpiredAt，neverExpire 优先。
                   */}
-                  <Form.Item name="expired_at" label="到期时间" hidden={!!neverExpire}>
-                    <DatePicker showTime style={{ width: '100%' }} placeholder="未订阅" />
+                  <Form.Item name="expired_at" label={tr('users.expires')} hidden={!!neverExpire}>
+                    <DatePicker showTime style={{ width: '100%' }} placeholder={tr('common.noSubscription')} />
                   </Form.Item>
-                  <Form.Item label="到期时间" hidden={!neverExpire}>
-                    <Input disabled value="长期有效" />
+                  <Form.Item label={tr('users.expires')} hidden={!neverExpire}>
+                    <Input disabled value={tr('common.noExpiry')} />
                   </Form.Item>
                 </Col>
               </Row>
               <SettingSwitch
                 name="neverExpire"
-                title="长期有效"
-                description="开启后不再有到期时间，已选的到期时间会被忽略（关闭后恢复）"
+                title={tr('common.noExpiry')}
+                description={tr('users.ignoreTheSelectedExpiryDateTurn')}
               />
             </FormSection>
 
-            <FormSection title="流量与限制">
+            <FormSection title={tr('plans.trafficAndLimits')}>
               <Row gutter={16}>
                 <Col xs={24} sm={8}>
-                  <Form.Item name="transfer_enable_gib" label="总流量">
-                    <UnitNumber unit="GB" min={0} step={1} />
+                  <Form.Item name="transfer_enable_gib" label={tr('plans.trafficQuota')}>
+                    <UnitNumber unit={tr('units.GB')} min={0} step={1} />
                   </Form.Item>
                 </Col>
                 <Col xs={12} sm={8}>
-                  <Form.Item name="u_gib" label="已用上行">
-                    <UnitNumber unit="GB" min={0} step={0.01} />
+                  <Form.Item name="u_gib" label={tr('users.uploadUsed')}>
+                    <UnitNumber unit={tr('units.GB')} min={0} step={0.01} />
                   </Form.Item>
                 </Col>
                 <Col xs={12} sm={8}>
-                  <Form.Item name="d_gib" label="已用下行">
-                    <UnitNumber unit="GB" min={0} step={0.01} />
+                  <Form.Item name="d_gib" label={tr('users.downloadUsed')}>
+                    <UnitNumber unit={tr('units.GB')} min={0} step={0.01} />
                   </Form.Item>
                 </Col>
               </Row>
               <Row gutter={16}>
                 <Col xs={12} sm={12}>
-                  <Form.Item name="device_limit" label="设备数限制">
-                    <UnitNumber unit="台" min={0} placeholder="不限" />
+                  <Form.Item name="device_limit" label={tr('plans.deviceLimit')}>
+                    <UnitNumber unit={tr('plans.devices')} min={0} placeholder={tr('common.unlimited')} />
                   </Form.Item>
                 </Col>
                 <Col xs={12} sm={12}>
-                  <Form.Item name="speed_limit" label="限速">
-                    <UnitNumber unit="Mbps" min={0} placeholder="不限" />
+                  <Form.Item name="speed_limit" label={tr('common.speedLimit')}>
+                    <UnitNumber unit={tr('units.Mbps')} min={0} placeholder={tr('common.unlimited')} />
                   </Form.Item>
                 </Col>
               </Row>
             </FormSection>
 
-            <FormSection title="资金与推广">
+            <FormSection title={tr('users.fundsReferrals')}>
               <Row gutter={16}>
                 <Col xs={12} sm={12}>
-                  <Form.Item name="balance_yuan" label="余额">
+                  <Form.Item name="balance_yuan" label={tr('promo.balance')}>
                     <UnitNumber unit="¥" unitBefore min={0} step={0.01} precision={2} />
                   </Form.Item>
                 </Col>
                 <Col xs={12} sm={12}>
-                  <Form.Item name="commission_balance_yuan" label="佣金余额">
+                  <Form.Item name="commission_balance_yuan" label={tr('users.commissionBalance')}>
                     <UnitNumber unit="¥" unitBefore min={0} step={0.01} precision={2} />
                   </Form.Item>
                 </Col>
@@ -605,23 +606,23 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="commission_rate"
-                    label="返佣比例"
-                    tooltip="该用户作为邀请人时，被邀请人下单按这个比例给他返佣"
+                    label={tr('users.referralRate')}
+                    tooltip={tr('users.commissionThisUserEarnsOnOrders')}
                     rules={[{ type: 'number', min: 0, max: 100, message: '0-100' }]}
-                    extra="留空或 0：使用全局默认比例"
+                    extra={tr('users.blankOr0UseTheGlobal')}
                   >
-                    <UnitNumber unit="%" min={0} max={100} placeholder="全局默认" />
+                    <UnitNumber unit="%" min={0} max={100} placeholder={tr('users.globalDefault')} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="discount"
-                    label="专属折扣（减免比例）"
-                    tooltip="填的是减免比例，不是「打几折」：10 = 九折，90 = 一折，100 = 免费。和按比例优惠券同一算法，按套餐原价计算，可与优惠券叠加（合计不超过原价）。"
+                    label={tr('users.personalDiscount')}
+                    tooltip={tr('users.discountPercentHint')}
                     rules={[{ type: 'number', min: 0, max: 100, message: '0-100' }]}
                     extra={discountHint(discount)}
                   >
-                    <UnitNumber unit="%" min={0} max={100} placeholder="无" />
+                    <UnitNumber unit="%" min={0} max={100} placeholder={tr('users.none')} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -629,15 +630,15 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="commission_type"
-                    label="返佣模式"
-                    tooltip="该用户作为邀请人时，被邀请人的哪些订单给他返佣"
+                    label={tr('users.commissionMode')}
+                    tooltip={tr('users.eligibleOrdersHint')}
                   >
                     <Select
                       style={{ width: '100%' }}
                       options={[
-                        { value: 0, label: '跟随全局设置' },
-                        { value: 1, label: '循环返佣（每单都返）' },
-                        { value: 2, label: '仅首单返佣' },
+                        { value: 0, label: tr('plans.useGlobalSettings') },
+                        { value: 1, label: tr('users.everyOrder') },
+                        { value: 2, label: tr('settings.firstPaymentOnly') },
                       ]}
                     />
                   </Form.Item>
@@ -645,26 +646,26 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name="invite_user_email"
-                    label="邀请人邮箱"
-                    tooltip="每次保存都会按当前值提交；留空则解除邀请关系"
+                    label={tr('users.inviterEmail')}
+                    tooltip={tr('users.alwaysSavedClearToRemoveTheLabel')}
                   >
-                    <Input placeholder="无邀请人" allowClear />
+                    <Input placeholder={tr('commission.noInviter')} allowClear />
                   </Form.Item>
                 </Col>
               </Row>
             </FormSection>
 
-            <FormSection title="权限与状态">
+            <FormSection title={tr('users.permissionsStatus')}>
               <Row gutter={16}>
                 <Col xs={24} sm={12}>
                   <SettingSwitch
                     name="banned"
-                    title="封禁"
-                    description="同时踢掉全部登录会话"
+                    title={tr('bulk.ban')}
+                    description={tr('users.alsoSignOutAllSessions')}
                   />
                 </Col>
                 <Col xs={24} sm={12}>
-                  <SettingSwitch name="is_admin" title="管理员" description="可登录管理后台" />
+                  <SettingSwitch name="is_admin" title={tr('layout.administrator')} description={tr('users.canAccessTheAdminPanel')} />
                 </Col>
               </Row>
               {/*
@@ -673,8 +674,8 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
               */}
               <SettingSwitch
                 name="is_staff"
-                title="员工（客服）"
-                description="可进员工后台：处理工单、发公告、编辑 / 封禁用户、群发邮件"
+                title={tr('users.staffSupport')}
+                description={tr('users.staffAccessHint')}
               />
             </FormSection>
           </Form>
