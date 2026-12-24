@@ -81,7 +81,10 @@ export default function UserFilterBar({ groups, value, onChange, onSearch }: Pro
       conditions={USER_FILTER_CONDITIONS}
       value={value}
       onChange={(f) => onChange(f as UserFilter[])}
-      onSearch={onSearch}
+      onSearch={(next) => {
+        if (next !== value) onChange(next as UserFilter[])
+        onSearch()
+      }}
       extra={
         hasCredentialFilter ? (
           <Tooltip title="用户列表接口是 GET，筛选值会出现在请求 URL 里，被 nginx / CDN 的访问日志记录。Token / UUID 是订阅凭证，能看到日志的人可以直接拿它拉订阅。能用邮箱或 ID 定位时请优先用它们。">

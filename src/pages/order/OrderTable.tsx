@@ -1,0 +1,170 @@
+import { useState, type ReactNode, type RefObject } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import ProTable, { type ActionType, type ProTableProps, type ProColumns } from '@ant-design/pro-table'
+import { Alert, Button, Typography } from 'antd'
+import { ReloadOutlined } from '@ant-design/icons'
+import { ADMIN_ENDPOINTS } from '@/api/endpoints'
+import { proTableRequest } from '@/api/request'
+import {
+  COMMISSION_STATUS,
+  ORDER_FILTER_CONDITIONS,
+  ORDER_STATUS,
+  type AdminOrder,
+  type OrderFilter,
+  type OrderFilterKey,
+  type OrderListQuery,
+} from '@/api/order'
+import FilterBar, { type FilterFieldConfig, type FilterItem } from '@/components/FilterBar'
+import './OrderPage.css'
+
+const FILTER_FIELDS: readonly FilterFieldConfig<OrderFilterKey>[] = [
+  { key: 'trade_no', label: '订单号', input: 'text' },
+  {
+    key: 'status',
+    label: '订单状态',
+    input: 'select',
+    options: Object.entries(ORDER_STATUS).map(([v, l]) => ({
+      value: v,
+      label: l,
+    })),
+  },
+  { key: 'user_id', label: '用户 ID', input: 'number' },
+  { key: 'invite_user_id', label: '邀请人 ID', input: 'number' },
+  { key: 'callback_no', label: '支付回调号', input: 'text' },
+]
+
+const COMMISSION_FIELDS: readonly FilterFieldConfig<OrderFilterKey>[] = [
+  {
+    key: 'commission_status',
+    label: '佣金状态',
+    input: 'select',
+    options: Object.entries(COMMISSION_STATUS).map(([v, l]) => ({
+      value: v,
+      label: l,
+    })),
+  },
+  { key: 'invite_user_id', label: '邀请人 ID', input: 'number' },
+  { key: 'user_id', label: '被邀请人 ID', input: 'number' },
+  { key: 'trade_no', label: '订单号', input: 'text' },
+  { key: 'commission_balance', label: '佣金金额', input: 'number', unit: '分', placeholder: '金额（分）' },
+]
+
+export const tradeNoColumn: ProColumns<AdminOrder> = {
+  title: '订单号',
+  dataIndex: 'trade_no',
+  width: 'clamp(224px, 14vw, 260px)',
+  render: (_, row) => (
+    <Typography.Text
+      className="mono order-page-trade-no"
+      copyable={{ text: row.trade_no, tooltips: ['复制订单号', '已复制'] }}
+    >
+      <span title={row.trade_no}>{row.trade_no}</span>
+    </Typography.Text>
+  ),
+}
+
+export function UserIdentity({ id, email }: { id: number; email?: string | null }) {
+  return (
+    <div className="order-page-stack">
+      <span title={email || undefined}>{email || '-'}</span>
+      <Typography.Text
+        className="order-page-user tabular-nums"
+        copyable={{ text: String(id), tooltips: ['复制用户 ID', '已复制'] }}
+      >
+        #{id}
+      </Typography.Text>
+    </div>
+  )
+}
+
+interface Props {
+  tableRef: RefObject<ActionType>
+  commission?: boolean
+  columns: ProColumns<AdminOrder>[]
+  columnsState?: ProTableProps<AdminOrder, OrderListQuery>['columnsState']
+  toolbar?: ReactNode
+}
+
+export default function OrderTable({ tableRef, commission, columns, columnsState, toolbar }: Props) {
+  const [params, setParams] = useSearchParams()
+  const [manualFilters, setManualFilters] = useState<OrderFilter[]>([])
+  // 用户管理和仪表盘的入口都要在首次查询时应用筛选，刷新后仍保留。
+  const filterKey = commission ? 'commission_status' : 'user_id'
+  const value = params.get(filterKey)
+  const linkedFilter: OrderFilter | null = value ? { key: filterKey, condition: '=', value } : null
+  const filters = linkedFilter ? [linkedFilter, ...manualFilters] : manualFilters
+
+  const validValue = commission ? /^[0-3]$/ : /^[1-9]\d*$/
+  if (value !== null && (!validValue.test(value) || params.getAll(filterKey).length !== 1)) {
+    return <Alert type="error" showIcon message={commission ? '请检查地址中的佣金状态' : '请检查地址中的用户 ID'} />
+  }
+
+  function updateFilters(next: FilterItem<OrderFilterKey>[], search = false) {
+    // 手选状态替换仪表盘传入的状态，避免同时要求两种佣金状态。
+    let nextValue: string | null = null
+    const manual: OrderFilter[] = []
+    for (const item of next) {
+      if (item === linkedFilter || (commission && item.key === 'commission_status' && item.condition === '=')) {
+        nextValue = String(item.value)
+      } else {
+        manual.push(item as OrderFilter)
+      }
+    }
+    setManualFilters(manual)
+    // 地址参数变化时 ProTable 会自动回到第一页并查询。
+    if (nextValue !== value) {
+      const query = new URLSearchParams(params)
+      if (nextValue === null) query.delete(filterKey)
+      else query.set(filterKey, nextValue)
+      setParams(query, { replace: true })
+    } else if (search) {
+      tableRef.current?.reload(true)
+    }
+  }
+
+  return (
+    <>
+      <FilterBar<OrderFilterKey>
+        fields={commission ? COMMISSION_FIELDS : FILTER_FIELDS}
+        conditions={ORDER_FILTER_CONDITIONS}
+        value={filters}
+        includeDraftOnSearch={commission}
+        onChange={updateFilters}
+        onSearch={(next) => updateFilters(next, true)}
+      />
+
+      <ProTable<AdminOrder>
+        actionRef={tableRef}
+        params={{ [filterKey]: value }}
+        rowKey="id"
+        columns={columns}
+        columnsState={columnsState}
+        request={({ current, pageSize }) =>
+          proTableRequest<AdminOrder>(ADMIN_ENDPOINTS.order.fetch, {
+            current,
+            pageSize,
+            filter: filters.length > 0 ? filters : undefined,
+            is_commission: commission ? 1 : undefined,
+          })
+        }
+        pagination={{
+          defaultPageSize: 20,
+          pageSizeOptions: [10, 20, 50, 100],
+          showSizeChanger: true,
+          showTotal: (t) => commission ? `共 ${t} 条记录` : `共 ${t} 张订单`,
+        }}
+        search={false}
+        options={{ density: false, fullScreen: true, setting: true, reload: false }}
+        tableLayout="fixed"
+        scroll={{ x: 1106 }}
+        headerTitle={commission ? '佣金记录' : '订单列表'}
+        toolBarRender={() => [
+          <Button key="reload" icon={<ReloadOutlined />} onClick={() => tableRef.current?.reload()}>
+            刷新
+          </Button>,
+          toolbar,
+        ]}
+      />
+    </>
+  )
+}

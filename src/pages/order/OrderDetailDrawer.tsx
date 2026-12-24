@@ -108,7 +108,7 @@ function idText(id: number | null | undefined) {
 /** 抽屉固定 720 宽，任何视口下都是两列（手机上一列）；antd 默认在 xl 以上会变成 3/4 列 */
 const DETAIL_COLUMN = { xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 }
 
-function DetailList({ items = [] }: { items: DescriptionsProps['items'] }) {
+export function DetailList({ items = [] }: { items: DescriptionsProps['items'] }) {
   return (
     <Descriptions
       className="order-page-desc"

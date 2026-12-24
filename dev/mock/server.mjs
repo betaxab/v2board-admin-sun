@@ -1517,11 +1517,12 @@ function userListRow(u) {
   return row
 }
 
-function orderRow(o) {
-  const row = { ...o }
-  const name = planName(o.plan_id)
-  if (name) row.plan_name = name
-  return row
+function orderRow(o, includePlan = true) {
+  return {
+    ...o,
+    user_email: S.users.find((u) => u.id === o.user_id)?.email ?? null,
+    ...(includePlan ? { plan_name: planName(o.plan_id) ?? null } : {}),
+  }
 }
 
 function giftcardRow(g) {
@@ -1889,14 +1890,25 @@ for (const type of PROTOCOLS) {
 route('/order/fetch', (input) => {
   const rows = sortBy(filterOrders(input), 'created_at', 'DESC')
   const page = paginate(rows, input)
-  return { data: page.data.map(orderRow), total: page.total }
+  const data = page.data.map((order) => {
+    const row = orderRow(order)
+    if (int(input.is_commission)) {
+      row.invite_user_email = S.users.find((u) => u.id === order.invite_user_id)?.email ?? null
+      const logs = S.commissionLogs.filter((log) => log.trade_no === order.trade_no)
+      row.commission_paid_at = logs.length ? Math.max(...logs.map((log) => log.created_at)) : null
+    }
+    return row
+  })
+  return { data, total: page.total }
 })
 route('/order/detail', (input) => {
   const order = S.orders.find((o) => o.id === int(input.id))
   if (!order) abort(500, '订单不存在')
-  const data = STRICT ? { ...order } : orderRow(order)
-  data.user_email = S.users.find((u) => u.id === order.user_id)?.email ?? null
-  data.commission_log = S.commissionLogs.filter((c) => c.trade_no === order.trade_no)
+  const data = orderRow(order, !STRICT)
+  data.commission_log = S.commissionLogs.filter((c) => c.trade_no === order.trade_no).map((log) => ({
+    ...log,
+    invite_user_email: S.users.find((u) => u.id === log.invite_user_id)?.email ?? null,
+  }))
   if (order.surplus_order_ids && order.surplus_order_ids.length) {
     data.surplus_orders = S.orders.filter((o) => order.surplus_order_ids.includes(o.id)).map((o) => ({ ...o }))
   }

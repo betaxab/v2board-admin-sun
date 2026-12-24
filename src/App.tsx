@@ -18,6 +18,7 @@ import Login from '@/pages/Login'
 import Placeholder from '@/pages/Placeholder'
 import UserList from '@/pages/user/UserList'
 import OrderList from '@/pages/order/OrderList'
+import CommissionList from '@/pages/order/CommissionList'
 import PlanList from '@/pages/plan/PlanList'
 import CouponList from '@/pages/promo/CouponList'
 import GiftcardList from '@/pages/promo/GiftcardList'
@@ -36,6 +37,7 @@ import SystemStatus from '@/pages/ops/SystemStatus'
 const PAGES: Record<string, React.ComponentType> = {
   '/user': UserList,
   '/order': OrderList,
+  '/commission': CommissionList,
   '/plan': PlanList,
   '/coupon': CouponList,
   '/giftcard': GiftcardList,

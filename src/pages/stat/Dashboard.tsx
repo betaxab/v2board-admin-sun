@@ -668,8 +668,7 @@ export default function Dashboard() {
             valueTone={commissionPending > 0 ? 'warning' : undefined}
             footer={
               commissionPending > 0 ? (
-                // 同上：订单列表不读 URL 参数
-                <GoLink to="/order" tip="在订单列表按「佣金状态：待确认」筛选">
+                <GoLink to="/commission?commission_status=0" tip="查看待确认的佣金记录">
                   去确认
                 </GoLink>
               ) : (

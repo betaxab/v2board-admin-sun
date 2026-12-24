@@ -36,6 +36,7 @@ import {
   TagOutlined,
   TeamOutlined,
   UserOutlined,
+  WalletOutlined,
 } from '@ant-design/icons'
 import { useAuth } from '@/auth/AuthContext'
 import { settings } from '@/settings'
@@ -47,6 +48,7 @@ const ICONS: Record<string, ReactNode> = {
   dashboard: <DashboardOutlined />,
   team: <TeamOutlined />,
   shopping: <ShoppingOutlined />,
+  wallet: <WalletOutlined />,
   appstore: <AppstoreOutlined />,
   tag: <TagOutlined />,
   gift: <GiftOutlined />,

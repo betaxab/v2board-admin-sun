@@ -131,11 +131,16 @@ export interface OrderFilter {
  * 列表
  * ------------------------------------------------------------------ */
 
-/** 字段来自 v2_order 表结构 + fetch 里附加的 plan_name。金额单位统一是**分**。 */
+/** 列表附带下单用户的当前邮箱与套餐名。金额单位为分。 */
 export interface AdminOrder {
   id: number
   invite_user_id: number | null
+  /** 仅佣金列表返回邀请人邮箱。 */
+  invite_user_email?: string | null
+  /** 本单最后一笔佣金发放日志的时间。 */
+  commission_paid_at?: number | null
   user_id: number
+  user_email: string | null
   plan_id: number | null
   coupon_id: number | null
   payment_id: number | null
@@ -158,7 +163,7 @@ export interface AdminOrder {
   created_at: number
   updated_at: number
   /** 后端在 fetch 里附加 */
-  plan_name?: string
+  plan_name?: string | null
 }
 
 export interface OrderListQuery extends PageQuery {
@@ -180,6 +185,7 @@ export function fetchOrders(query: OrderListQuery) {
 export interface CommissionLogEntry {
   id: number
   invite_user_id: number
+  invite_user_email?: string | null
   user_id: number
   trade_no: string
   order_amount: number
@@ -190,10 +196,9 @@ export interface CommissionLogEntry {
 
 /** 订单详情附带下单用户的当前邮箱，套餐名由列表提供。 */
 export type OrderDetail = Omit<AdminOrder, 'plan_name'> & {
-  user_email: string | null
   commission_log?: CommissionLogEntry[]
   /** 本单折抵掉的旧订单（同样是裸 Order 行，没有 plan_name） */
-  surplus_orders?: Omit<AdminOrder, 'plan_name'>[]
+  surplus_orders?: Omit<AdminOrder, 'plan_name' | 'user_email'>[]
 }
 
 /** ⚠️ detail 取的是**主键 id**，不是 trade_no（OrderController::detail()） */

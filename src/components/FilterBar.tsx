@@ -40,8 +40,10 @@ interface Props<K extends string> {
   conditions: readonly string[]
   value: FilterItem<K>[]
   onChange: (filters: FilterItem<K>[]) => void
-  onSearch: () => void
-  /** 右侧额外的控件（例如「只看有佣金的订单」开关） */
+  onSearch: (filters: FilterItem<K>[]) => void
+  /** 查询时一并提交尚未点击「添加」的条件。 */
+  includeDraftOnSearch?: boolean
+  /** 显示在查询按钮旁的附加内容 */
   extra?: React.ReactNode
 }
 
@@ -51,6 +53,7 @@ export default function FilterBar<K extends string>({
   value,
   onChange,
   onSearch,
+  includeDraftOnSearch,
   extra,
 }: Props<K>) {
   const first = fields[0]
@@ -64,13 +67,14 @@ export default function FilterBar<K extends string>({
 
   const empty = draftValue.length === 0
 
-  function addFilter() {
-    if (empty) return
-    onChange([
-      ...value,
-      { key: draftKey, condition: draftCondition, value: draftValue },
-    ])
+  function withDraft() {
+    if (empty) return value
     setDraftValue('')
+    return [...value, { key: draftKey, condition: draftCondition, value: draftValue }]
+  }
+
+  function addFilter() {
+    if (!empty) onChange(withDraft())
   }
 
   function renderValueInput() {
@@ -150,14 +154,18 @@ export default function FilterBar<K extends string>({
             <Button
               icon={<ClearOutlined />}
               onClick={() => {
-                onChange([])
-                onSearch()
+                setDraftValue('')
+                onSearch([])
               }}
             >
               清空
             </Button>
           )}
-          <Button type="primary" icon={<SearchOutlined />} onClick={onSearch}>
+          <Button
+            type="primary"
+            icon={<SearchOutlined />}
+            onClick={() => onSearch(includeDraftOnSearch ? withDraft() : value)}
+          >
             查询
           </Button>
         </div>
