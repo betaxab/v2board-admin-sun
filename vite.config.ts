@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -24,41 +23,41 @@ export default defineConfig(({ mode }) => {
     base: './',
     plugins: [react()],
     resolve: {
-      alias: {
-        // fileURLToPath 而不是 URL.pathname：后者在 Windows / 中文路径下是 /C:/%E9%A1%B9... 形式，解析失败
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
-      },
+      // 开发、构建和类型检查共用 tsconfig.json 中的路径别名。
+      tsconfigPaths: true,
     },
     build: {
       outDir: 'dist',
       emptyOutDir: true,
       cssCodeSplit: false,
-      rollupOptions: {
+      // 沿用 Vite 6 的浏览器目标，避免升级构建工具后提高后台的浏览器要求。
+      target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+      rolldownOptions: {
         // 以 tsx 为入口，不产出 index.html —— 生产用的 HTML 壳由后端提供
         // （构建出的 index.html 带的是 dev 用的假 window.settings，留着会误导）。
         // dev 模式仍然用根目录的 index.html，本配置只作用于 build。
         input: 'src/main.tsx',
         output: {
           format: 'es',
-          // 分包：把不常变的第三方库拆出去，改业务代码时只需重下入口包
-          manualChunks: {
-            react: ['react', 'react-dom', 'react-dom/client', 'react-router-dom'],
-            antd: ['antd', '@ant-design/icons'],
-            protable: ['@ant-design/pro-components/table'],
-            charts: ['recharts'],
+          // Rolldown 按顺序分配共享依赖，先提取 React 和 antd，再处理依赖它们的组件。
+          codeSplitting: {
+            groups: [
+              { name: 'react', test: /node_modules[\\/](react|react-dom|react-router-dom)[\\/]/ },
+              { name: 'antd', test: /node_modules[\\/](antd|@ant-design[\\/]icons)[\\/]/ },
+              {
+                name: 'protable',
+                test: /node_modules[\\/]@ant-design[\\/]pro-components[\\/]/,
+                // 只合并首屏用到的模块，保留各类表单字段的按需加载。
+                tags: ['$initial'],
+              },
+              { name: 'charts', test: /node_modules[\\/]recharts[\\/]/ },
+            ],
           },
           entryFileNames: 'app.js',
-          // chunk 带 hash：它们只被 app.js 引用，app.js 的 ?v= 刷新不到固定名的 chunk
+          // 入口的版本参数不会传递给分包，分包用内容哈希刷新缓存。
           chunkFileNames: 'chunk-[name]-[hash].js',
-          assetFileNames: (info) => {
-            const name =
-              (info as { names?: string[] }).names?.[0] ??
-              (info as { name?: string }).name ??
-              ''
-            return name.endsWith('.css')
-              ? 'app.css'
-              : 'static/[name]-[hash][extname]'
-          },
+          assetFileNames: ({ names }) =>
+            names.some((name) => name.endsWith('.css')) ? 'app.css' : 'static/[name]-[hash][extname]',
         },
       },
     },
