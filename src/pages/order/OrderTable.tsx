@@ -2,7 +2,7 @@ import { currentLanguage, localized, tr } from '@/i18n'
 import { useState, type ReactNode, type RefObject } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ProTable, type ActionType, type ProTableProps, type ProColumns } from '@ant-design/pro-components/table'
-import { Alert, Button, Typography } from 'antd'
+import { Alert, Button, Flex, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { ADMIN_ENDPOINTS } from '@/api/endpoints'
 import { proTableRequest } from '@/api/request'
@@ -64,16 +64,32 @@ export const getTradeNoColumn = localized((): ProColumns<AdminOrder> => ({
   ),
 }))
 
-export function UserIdentity({ id, email }: { id: number; email?: string | null }) {
-  return (
+interface UserIdentityProps {
+  id: number
+  email?: string | null
+  wrap?: boolean
+}
+
+export function UserIdentity({ id, email, wrap = false }: UserIdentityProps) {
+  const userId = (
+    <Typography.Text
+      className="order-page-user tabular-nums"
+      copyable={{ text: String(id), tooltips: [tr('orders.copyUserId'), tr('common.copied')] }}
+    >
+      #{id}
+    </Typography.Text>
+  )
+
+  // 列表保持单行省略，详情里完整显示邮箱。
+  return wrap ? (
+    <Flex vertical>
+      <Typography.Text>{email || '-'}</Typography.Text>
+      {userId}
+    </Flex>
+  ) : (
     <div className="order-page-stack">
       <span title={email || undefined}>{email || '-'}</span>
-      <Typography.Text
-        className="order-page-user tabular-nums"
-        copyable={{ text: String(id), tooltips: [tr('orders.copyUserId'), tr('common.copied')] }}
-      >
-        #{id}
-      </Typography.Text>
+      {userId}
     </div>
   )
 }
