@@ -8,7 +8,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-  type TooltipProps,
+  type TooltipContentProps,
 } from 'recharts'
 import type { StatOrderPoint } from '@/api/stat'
 import { useColorMode } from '@/theme'
@@ -112,26 +112,15 @@ function useIsDark(): boolean {
   return useColorMode().mode === 'dark'
 }
 
-/** 系统开了「减少动态效果」时不播放入场动画（recharts 2 自己不看这个设置） */
-function usePrefersReducedMotion(): boolean {
-  const [reduced] = useState(
-    () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
-  )
-  return reduced
-}
-
-/** Tooltip：值在前、系列名在后；短线条作为系列标识（不用色块） */
+/** 悬浮提示按日期汇总各系列，用与曲线同色的短线标识系列。 */
 function TrendTooltip({
   active,
   payload,
   label,
   kind,
-  hidden,
-}: TooltipProps<number, string> & { kind: Kind; hidden?: Set<string> }) {
+}: TooltipContentProps & { kind: Kind }) {
   const { token } = theme.useToken()
-  // 被图例隐藏的系列 recharts 仍会放进 payload，这里滤掉
-  const rows = payload?.filter((p) => !hidden?.has(String(p.dataKey))) ?? []
-  if (!active || !rows.length) return null
+  if (!active || !payload.length) return null
   return (
     <div
       className="dash-tip"
@@ -143,7 +132,7 @@ function TrendTooltip({
       }}
     >
       <div className="dash-tip-date">{label}</div>
-      {rows.map((p) => (
+      {payload.map((p) => (
         <div className="dash-tip-row" key={String(p.dataKey)}>
           <span className="dash-tip-key" style={{ background: p.color }} />
           <span className="dash-tip-name">{p.name}</span>
@@ -168,9 +157,8 @@ interface ChartBlockProps {
 
 function ChartBlock({ kind, series, rows, colors, hidden, onHiddenChange }: ChartBlockProps) {
   const { token } = theme.useToken()
-  // SVG 渐变的 id 要全局唯一；useId 带冒号，放进 url(#...) 里不安全
+  // 每张图使用独立的渐变 ID 前缀，避免同页图表引用彼此的配色。
   const gid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const reducedMotion = usePrefersReducedMotion()
 
   /** 31 天合计，放在 legend 里：legend 同时承担「系列标识」和「总量」 */
   const totals = useMemo(() => {
@@ -252,10 +240,10 @@ function ChartBlock({ kind, series, rows, colors, hidden, onHiddenChange }: Char
               width={52}
               tickFormatter={formatTick}
             />
-            {/* 面积/折线图默认带十字准线 + 汇总 tooltip */}
+            {/* Recharts 3 默认从 payload 中排除已隐藏的系列，提示框无需再读取图例状态。 */}
             <Tooltip
               cursor={{ stroke: token.colorBorder, strokeWidth: 1 }}
-              content={<TrendTooltip kind={kind} hidden={hidden} />}
+              content={(props) => <TrendTooltip {...props} kind={kind} />}
             />
             {series.map((name) => (
               <Area
@@ -276,7 +264,7 @@ function ChartBlock({ kind, series, rows, colors, hidden, onHiddenChange }: Char
                   strokeWidth: 2,
                   stroke: token.colorBgContainer,
                 }}
-                isAnimationActive={!reducedMotion}
+                // 保留 isAnimationActive 的默认值 "auto"，跟随系统的「减少动态效果」设置。
                 animationDuration={500}
                 connectNulls
               />
