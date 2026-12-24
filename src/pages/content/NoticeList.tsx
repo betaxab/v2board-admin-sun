@@ -256,7 +256,7 @@ export default function NoticeList() {
                 return tags.length > 0 ? (
                   <div className="content-tags">
                     {tags.map((t) => (
-                      <Tag key={t} bordered={false}>
+                      <Tag key={t} variant="filled">
                         {t}
                       </Tag>
                     ))}
@@ -374,7 +374,7 @@ export default function NoticeList() {
         cancelText="取消"
         confirmLoading={submitting}
         width={760}
-        maskClosable={false}
+        mask={{ closable: false }}
         destroyOnHidden
         // 弹窗距顶约 100px、头尾约 140px，再留 40px：手机上底边（含圆角）不出视口，不会弹窗和页面双重滚动
         styles={{ body: { maxHeight: 'calc(100vh - 280px)', overflowY: 'auto' } }}

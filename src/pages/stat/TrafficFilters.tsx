@@ -139,12 +139,18 @@ export default function TrafficFilters({ params, result, onApply, onInvalid, loa
               options={SERVER_PROTOCOLS.map((value) => ({ value, label: value }))} />
           </Form.Item>
           <Form.Item className="traffic-node" name="node" label="节点">
-            <Select showSearch allowClear placeholder="名称、流量显示名称或 #ID"
-              options={options} optionFilterProp="label"
-              filterSort={(a, b, { searchValue }) => {
-                const id = searchValue?.trim().replace(/^#/, '')
-                return Number(String(b.id) === id) - Number(String(a.id) === id)
-              }} />
+            <Select
+              allowClear
+              placeholder="名称、流量显示名称或 #ID"
+              options={options}
+              showSearch={{
+                optionFilterProp: 'label',
+                filterSort: (a, b, { searchValue }) => {
+                  const id = searchValue?.trim().replace(/^#/, '')
+                  return Number(String(b.id) === id) - Number(String(a.id) === id)
+                },
+              }}
+            />
           </Form.Item>
           <Space wrap className="traffic-actions">
             <Button htmlType="submit" type="primary" icon={<SearchOutlined />} loading={loading}>查询</Button>

@@ -365,7 +365,7 @@ export default function KnowledgeList() {
               render: (v: string) =>
                 v ? (
                   // 分类只是归类、不带状态含义：统一一种颜色（blue 在浅色 / 暗色下文字对比度都 ≥ 4.5:1）
-                  <Tag bordered={false} color="blue">
+                  <Tag variant="filled" color="blue">
                     {v}
                   </Tag>
                 ) : (
@@ -430,7 +430,7 @@ export default function KnowledgeList() {
         confirmLoading={submitting}
         okButtonProps={{ disabled: !formReady }}
         width={960}
-        maskClosable={false}
+        mask={{ closable: false }}
         destroyOnHidden
         // 弹窗距顶约 100px、头尾约 140px，再留 40px：手机上底边（含圆角）不出视口，不会弹窗和页面双重滚动
         styles={{ body: { maxHeight: 'calc(100vh - 280px)', overflowY: 'auto' } }}
@@ -440,7 +440,7 @@ export default function KnowledgeList() {
             type="warning"
             showIcon
             style={{ marginBottom: 16 }}
-            message="文章详情加载失败，暂不能保存"
+            title="文章详情加载失败，暂不能保存"
             description="可能是网络问题，或文章已被删除。可以重试，或关闭后刷新列表再编辑。"
             action={
               <Button size="small" icon={<ReloadOutlined />} onClick={() => void refetchDetail()}>
@@ -483,11 +483,10 @@ export default function KnowledgeList() {
                     style={{ width: '100%' }}
                     placeholder="选择或输入分类"
                     options={(categories ?? []).map((c) => ({ value: c }))}
-                    filterOption={(input, option) =>
-                      (option?.value ?? '')
-                        .toLowerCase()
-                        .includes(input.toLowerCase())
-                    }
+                    showSearch={{
+                      filterOption: (input, option) =>
+                        (option?.value ?? '').toLowerCase().includes(input.toLowerCase()),
+                    }}
                   />
                 </Form.Item>
               </Col>

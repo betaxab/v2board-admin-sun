@@ -219,7 +219,7 @@ body {
 }
 
 /* ───────────── 弹窗 / 抽屉 ───────────── */
-.ant-modal .ant-modal-content {
+.ant-modal .ant-modal-container {
   padding: 0;
   overflow: hidden;
 }
@@ -241,7 +241,7 @@ body {
   inset-inline-end: 16px;
 }
 /* Modal.confirm 仍用原来的紧凑结构 */
-.ant-modal.ant-modal-confirm .ant-modal-content {
+.ant-modal.ant-modal-confirm .ant-modal-container {
   padding: 22px 24px 18px;
 }
 .ant-modal.ant-modal-confirm .ant-modal-body {

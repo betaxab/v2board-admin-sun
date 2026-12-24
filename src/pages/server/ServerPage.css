@@ -190,7 +190,7 @@
 }
 /* 弹窗里的匹配规则多选：和列表一样用等宽字体 */
 .server-page-mono-select .ant-select-selection-item,
-.server-page-mono-select .ant-select-selection-search-input {
+.server-page-mono-select .ant-select-input {
   font-family: var(--va-font-family-code);
   font-size: 12.5px;
 }

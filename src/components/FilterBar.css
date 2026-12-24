@@ -87,9 +87,6 @@
     margin: 0 !important;
     border-radius: var(--va-border-radius) !important;
   }
-  .filter-bar-builder.ant-space-compact .ant-select-selector {
-    border-radius: var(--va-border-radius) !important;
-  }
   .filter-bar-actions {
     width: 100%;
     justify-content: flex-end;

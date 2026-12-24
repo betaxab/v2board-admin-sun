@@ -1,6 +1,6 @@
 import { useState, type ReactNode, type RefObject } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import ProTable, { type ActionType, type ProTableProps, type ProColumns } from '@ant-design/pro-table'
+import { ProTable, type ActionType, type ProTableProps, type ProColumns } from '@ant-design/pro-components/table'
 import { Alert, Button, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { ADMIN_ENDPOINTS } from '@/api/endpoints'
@@ -78,7 +78,7 @@ export function UserIdentity({ id, email }: { id: number; email?: string | null 
 }
 
 interface Props {
-  tableRef: RefObject<ActionType>
+  tableRef: RefObject<ActionType | null>
   commission?: boolean
   columns: ProColumns<AdminOrder>[]
   columnsState?: ProTableProps<AdminOrder, OrderListQuery>['columnsState']
@@ -96,7 +96,7 @@ export default function OrderTable({ tableRef, commission, columns, columnsState
 
   const validValue = commission ? /^[0-3]$/ : /^[1-9]\d*$/
   if (value !== null && (!validValue.test(value) || params.getAll(filterKey).length !== 1)) {
-    return <Alert type="error" showIcon message={commission ? '请检查地址中的佣金状态' : '请检查地址中的用户 ID'} />
+    return <Alert type="error" showIcon title={commission ? '请检查地址中的佣金状态' : '请检查地址中的用户 ID'} />
   }
 
   function updateFilters(next: FilterItem<OrderFilterKey>[], search = false) {

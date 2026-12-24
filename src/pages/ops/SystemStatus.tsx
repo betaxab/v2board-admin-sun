@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import ProTable, { type ActionType } from '@ant-design/pro-table'
+import { ProTable, type ActionType } from '@ant-design/pro-components/table'
 import {
   Alert,
   Button,
@@ -164,12 +164,12 @@ function HealthTile({
         <div className="sys-page-health-head">
           <span className="sys-page-health-title">{title}</span>
           {loading ? (
-            <Tag bordered={false} icon={<LoadingOutlined />}>
+            <Tag variant="filled" icon={<LoadingOutlined />}>
               检测中
             </Tag>
           ) : (
             <Tag
-              bordered={false}
+              variant="filled"
               color={ok ? 'success' : 'error'}
               icon={ok ? <CheckCircleFilled /> : <CloseCircleFilled />}
             >
@@ -273,7 +273,7 @@ export default function SystemStatus() {
   const statsUnavailable = !stats && statsQuery.isError
 
   return (
-    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Card
         title="运行状态"
         extra={
@@ -332,7 +332,7 @@ export default function SystemStatus() {
             type="error"
             showIcon
             className="sys-page-alert"
-            message="计划任务没在跑"
+            title="计划任务没在跑"
             description={
               <>
                 流量重置、订单超时取消、佣金确认、统计数据都依赖它。请确认 crontab 里有：
@@ -349,7 +349,7 @@ export default function SystemStatus() {
             type="error"
             showIcon
             className="sys-page-alert"
-            message="队列没在跑"
+            title="队列没在跑"
             description="订单支付后不会开通订阅（会停在「开通中」）、邮件不会发出。启动命令：php artisan horizon"
           />
         )}
@@ -426,7 +426,7 @@ export default function SystemStatus() {
       >
         <Table<QueueWorkloadItem>
           rowKey="name"
-          size="middle"
+          size="medium"
           loading={workloadQuery.isFetching}
           dataSource={workload}
           pagination={false}
@@ -498,7 +498,7 @@ export default function SystemStatus() {
             // ProTable 的 render 首参是 dom，取值要用 row
             render: (_, row) => (
               <Tag
-                bordered={false}
+                variant="filled"
                 className="sys-page-level"
                 color={LEVEL_COLOR[row.level?.toLowerCase()] ?? 'default'}
               >

@@ -164,12 +164,12 @@ function ThemeCard({
           {name}
         </span>
         {version && (
-          <Tag bordered={false} className="theme-page-card-version" title={`v${version}`}>
+          <Tag variant="filled" className="theme-page-card-version" title={`v${version}`}>
             v{version}
           </Tag>
         )}
         {active && (
-          <Tag bordered={false} color="success" icon={<CheckCircleFilled />} className="theme-page-card-badge">
+          <Tag variant="filled" color="success" icon={<CheckCircleFilled />} className="theme-page-card-badge">
             启用中
           </Tag>
         )}
@@ -186,7 +186,7 @@ function ThemeCard({
           <span className="theme-page-card-meta tabular-nums">{definition.configs.length} 个配置项</span>
           {dirty && (
             <Tooltip title="修改还没保存，重新打开配置可以接着改">
-              <Tag bordered={false} color="warning" className="theme-page-card-dirty">
+              <Tag variant="filled" color="warning" className="theme-page-card-dirty">
                 未保存
               </Tag>
             </Tooltip>
@@ -344,10 +344,10 @@ function ThemeConfigDrawer({
       onClose={requestClose}
       // 关掉抽屉不卸载表单（父组件也一直挂着它）：和原来的 Tabs 一样，没保存的修改重新打开还在
       forceRender
-      maskClosable={false}
+      mask={{ closable: false }}
       keyboard={!saving}
       rootClassName={`theme-page-drawer${saving ? ' is-saving' : ''}`}
-      width={screens.md ? 720 : '100%'}
+      size={screens.md ? 720 : '100%'}
       title={
         <div className="theme-page-drawer-title">
           <span className="theme-page-drawer-name">
@@ -358,12 +358,12 @@ function ThemeConfigDrawer({
             <span className="theme-page-drawer-name-suffix">」</span>
           </span>
           {version && (
-            <Tag bordered={false} className="theme-page-card-version" title={`v${version}`}>
+            <Tag variant="filled" className="theme-page-card-version" title={`v${version}`}>
               v{version}
             </Tag>
           )}
           {active && (
-            <Tag bordered={false} color="success" icon={<CheckCircleFilled />}>
+            <Tag variant="filled" color="success" icon={<CheckCircleFilled />}>
               启用中
             </Tag>
           )}
@@ -408,7 +408,7 @@ function ThemeConfigDrawer({
               <Alert
                 type="warning"
                 showIcon
-                message="无法确认主题配置是否生效"
+                title="无法确认主题配置是否生效"
                 description="请重新读取配置，检查主题配置文件和缓存重建日志后再决定是否重试。"
               />
             </div>
@@ -482,7 +482,7 @@ export default function ThemePage() {
         type="info"
         showIcon
         className="theme-page-alert"
-        message="这里改的是前台主题的外观配置，不是本后台的主题"
+        title="这里改的是前台主题的外观配置，不是本后台的主题"
         description={
           <>
             当前启用的前台主题是{' '}

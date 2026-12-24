@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Form, Input, Modal, Typography, message } from 'antd'
-import ProTable, { type ProColumns } from '@ant-design/pro-table'
+import { ProTable, type ProColumns } from '@ant-design/pro-components/table'
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -185,7 +185,7 @@ export default function ServerGroupPanel() {
         confirmLoading={submitting}
         width={520}
         destroyOnHidden
-        maskClosable={false}
+        mask={{ closable: false }}
       >
         {/* 后端 GroupController::save 只读 name，没有其它可配项 */}
         <Form form={form} layout="vertical" preserve={false} initialValues={initial}>

@@ -17,7 +17,7 @@ function Bytes({ value }: { value: string }) {
 export default function NodeTraffic() {
   const [params, navigate] = useSearchParams()
   const client = useQueryClient()
-  const lookup = useRef<AbortController>()
+  const lookup = useRef<AbortController | null>(null)
   const [resolving, setResolving] = useState(false)
   const [lookupError, setLookupError] = useState('')
   const urlError = params.has('email') || ['user_id', 'server_id'].some((key) =>
@@ -71,10 +71,10 @@ export default function NodeTraffic() {
   const error = urlError ? '请检查地址中的用户 ID、节点类型和节点 ID' : lookupError || query.error?.message
   const result = error || resolving ? undefined : query.data
   return (
-    <Space direction="vertical" size="middle" style={{ width: '100%', minWidth: 0 }}>
+    <Space orientation="vertical" size="medium" style={{ width: '100%', minWidth: 0 }}>
       <TrafficFilters key={params.toString()}
         params={params} result={query.data} onApply={apply} onInvalid={rejectDraft} loading={query.isFetching || resolving} />
-      {error && <Alert type="error" showIcon message={error} description="请修正条件后重新查询。" />}
+      {error && <Alert type="error" showIcon title={error} description="请修正条件后重新查询。" />}
       {result && <TrafficTable result={result} params={params} apply={apply} loading={query.isFetching} />}
       {!result && !error && <Card loading />}
     </Space>
@@ -174,7 +174,7 @@ function TrafficTable({ result, params, apply, loading }: {
       </Space>
       <Table<TrafficRow>
         rowKey={(r) => r.id ?? String(r.rank)} dataSource={result.data} columns={columns}
-        loading={loading} size="middle" scroll={{ x: 'max-content' }}
+        loading={loading} size="medium" scroll={{ x: 'max-content' }}
         locale={{ emptyText: overview ? '所选日期内暂无节点流量' : '暂无符合条件的流量记录' }}
         pagination={{ current: meta.current, pageSize: meta.pageSize, total, showSizeChanger: true,
           pageSizeOptions: [10, 20, 50, 100], showTotal: (count) => '共 ' + count + ' 条' }}

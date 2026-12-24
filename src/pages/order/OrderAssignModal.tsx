@@ -92,7 +92,7 @@ export default function OrderAssignModal({ open, onClose, onDone }: Props) {
       cancelText="取消"
       confirmLoading={submitting}
       width={640}
-      maskClosable={false}
+      mask={{ closable: false }}
       destroyOnHidden
       className="order-page-assign"
     >
@@ -100,7 +100,7 @@ export default function OrderAssignModal({ open, onClose, onDone }: Props) {
         type="info"
         showIcon
         style={{ marginBottom: 20 }}
-        message="创建出来是「待支付」订单，不会自动开通"
+        title="创建出来是「待支付」订单，不会自动开通"
         description="需要回到列表对这张订单点「标记支付」，才会真正为用户开通订阅并派发佣金。若该用户已有待支付订单，后端会拒绝创建。"
       />
 
@@ -134,8 +134,7 @@ export default function OrderAssignModal({ open, onClose, onDone }: Props) {
                 // 用 isLoading 而不是 !plans：请求失败时要停止转圈，而不是一直转下去
                 loading={plansLoading}
                 notFoundContent={plansError ? '套餐列表加载失败，请关闭后重试' : undefined}
-                showSearch
-                optionFilterProp="label"
+                showSearch={{ optionFilterProp: 'label' }}
                 options={(plans ?? []).map((p) => ({ value: p.id, label: p.name }))}
               />
             </Form.Item>

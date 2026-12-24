@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import ProTable, { type ActionType, type ColumnsState } from '@ant-design/pro-table'
-import { Badge, Button, Grid, Modal, Switch, Tag, Tooltip, Typography, message } from 'antd'
+import { ProTable, type ActionType } from '@ant-design/pro-components/table'
+import { Badge, Button, Modal, Switch, Tag, Tooltip, Typography, message } from 'antd'
 import {
   ArrowRightOutlined,
   DeleteOutlined,
@@ -8,6 +8,7 @@ import {
   PlusOutlined,
   ReloadOutlined,
 } from '@ant-design/icons'
+import { useResponsiveColumns } from '@/components/useResponsiveColumns'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { ADMIN_ENDPOINTS } from '@/api/endpoints'
@@ -72,12 +73,12 @@ function ScopeLine({ label, items }: { label: string; items: string[] }) {
       <Tooltip title={rest.length > 0 ? items.join('、') : undefined}>
         <span className="promo-scope-tags">
           {shown.map((item, i) => (
-            <Tag key={`${item}-${i}`} bordered={false} title={rest.length > 0 ? undefined : item}>
+            <Tag key={`${item}-${i}`} variant="filled" title={rest.length > 0 ? undefined : item}>
               {item}
             </Tag>
           ))}
           {rest.length > 0 && (
-            <Tag bordered={false} className="promo-scope-more">
+            <Tag variant="filled" className="promo-scope-more">
               +{rest.length}
             </Tag>
           )}
@@ -85,13 +86,6 @@ function ScopeLine({ label, items }: { label: string; items: string[] }) {
       </Tooltip>
     </div>
   )
-}
-
-type ColumnsStateMap = Record<string, ColumnsState>
-
-/** 断点决定「操作」列固不固定（键是下面列定义里的 key 'actions'），只改这一列的 fixed */
-function withPinnedActions(map: ColumnsStateMap, pinned: boolean): ColumnsStateMap {
-  return { ...map, actions: { ...map.actions, fixed: pinned ? 'right' : undefined } }
 }
 
 export default function CouponList() {
@@ -111,21 +105,7 @@ export default function CouponList() {
   const planName = (id: string | number) =>
     plans?.find((p) => String(p.id) === String(id))?.name ?? `#${id}`
 
-  // 手机上不固定「操作」列：固定列会占掉 390px 宽表格约三分之一的可视宽度，把名称和券码挡住。
-  // useBreakpoint 首次渲染返回 {}，先用 matchMedia 同步判断，免得手机上先固定再松开闪一下
-  const screens = Grid.useBreakpoint()
-  const pinActions = screens.md ?? window.matchMedia('(min-width: 768px)').matches
-  // ProTable 只在挂载时从列定义读一次 fixed、之后以列设置状态为准，所以把列设置状态受控：
-  // 断点变了只改操作列的 fixed（跨断点缩放窗口时也能跟着变），用户在列设置里调过的显隐、顺序原样保留
-  const [columnsState, setColumnsState] = useState<ColumnsStateMap>(() =>
-    withPinnedActions({}, pinActions),
-  )
-  const [pinnedFor, setPinnedFor] = useState(pinActions)
-  if (pinnedFor !== pinActions) {
-    // 渲染期间按新断点调整状态（React 推荐的写法，比 useEffect 少一次用旧值渲染）
-    setPinnedFor(pinActions)
-    setColumnsState((s) => withPinnedActions(s, pinActions))
-  }
+  const columnsState = useResponsiveColumns({ actions: 'right' })
 
   const reload = () => tableRef.current?.reload()
 
@@ -228,7 +208,7 @@ export default function CouponList() {
               <div className="promo-cell">
                 {/* type=1 存的是分；type=2 存的是减免百分比（填 10 = 九折），不是「几折」 */}
                 <Tag
-                  bordered={false}
+                  variant="filled"
                   color={row.type === 1 ? 'blue' : 'purple'}
                   className="promo-value-tag"
                 >
@@ -307,7 +287,6 @@ export default function CouponList() {
             title: '操作',
             key: 'actions',
             width: 112,
-            fixed: pinActions ? 'right' : undefined,
             render: (_, row) => (
               <RowActions
                 actions={[
@@ -347,12 +326,7 @@ export default function CouponList() {
           showSizeChanger: true,
           showTotal: (t) => `共 ${t} 张券`,
         }}
-        columnsState={{
-          value: columnsState,
-          onChange: setColumnsState,
-          // 列设置里的「重置」回到当前断点的默认值
-          defaultValue: withPinnedActions({}, pinActions),
-        }}
+        columnsState={columnsState}
         search={false}
         options={{ density: false, fullScreen: true, setting: true, reload: false }}
         scroll={{ x: 1040 }}

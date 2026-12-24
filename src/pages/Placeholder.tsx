@@ -18,7 +18,7 @@ export default function Placeholder({ item }: { item: NavItem }) {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message={`本页计划在 Phase ${item.phase} 实现`}
+        title={`本页计划在 Phase ${item.phase} 实现`}
       />
       <Descriptions
         column={1}

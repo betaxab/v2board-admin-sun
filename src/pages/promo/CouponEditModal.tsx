@@ -311,7 +311,7 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
       okText={isEdit ? '保存' : isBatch ? '生成并下载' : '创建'}
       cancelText="取消"
       width={640}
-      maskClosable={false}
+      mask={{ closable: false }}
       destroyOnHidden
       styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' } }}
     >
@@ -336,7 +336,7 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
             <Alert
               type="warning"
               showIcon
-              message="批量生成会返回券码 CSV"
+              title="批量生成会返回券码 CSV"
               description="券码只在这次响应里回显，确认后浏览器自动下载。批量生成的券固定为启用状态。"
             />
           )}
@@ -487,7 +487,7 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
               mode="multiple"
               allowClear
               placeholder="不限"
-              optionFilterProp="label"
+              showSearch={{ optionFilterProp: 'label' }}
               style={{ width: '100%' }}
               options={(plans ?? []).map((p) => ({ value: p.id, label: p.name }))}
             />
@@ -497,7 +497,7 @@ export default function CouponEditModal({ open, coupon, onClose, onSaved }: Prop
               mode="multiple"
               allowClear
               placeholder="不限"
-              optionFilterProp="label"
+              showSearch={{ optionFilterProp: 'label' }}
               style={{ width: '100%' }}
               options={Object.entries(ORDER_PERIODS).map(([v, l]) => ({
                 value: v,

@@ -12,7 +12,7 @@ import {
   Typography,
   message,
 } from 'antd'
-import ProTable, { type ProColumns } from '@ant-design/pro-table'
+import { ProTable, type ProColumns } from '@ant-design/pro-components/table'
 import {
   BranchesOutlined,
   CloudServerOutlined,
@@ -76,13 +76,13 @@ function IdTags({ ids, max = 3 }: { ids: number[]; max?: number }) {
   return (
     <span className="server-page-tags">
       {shown.map((g) => (
-        <Tag key={g} bordered={false}>
+        <Tag key={g} variant="filled">
           #{g}
         </Tag>
       ))}
       {rest.length > 0 && (
         <Tooltip title={rest.map((g) => `#${g}`).join('、')}>
-          <Tag bordered={false}>+{rest.length}</Tag>
+          <Tag variant="filled">+{rest.length}</Tag>
         </Tooltip>
       )}
     </span>
@@ -161,7 +161,7 @@ function NodeTable() {
             </Typography.Text>
             {row.parent_id ? (
               <Tooltip title={`子节点，共享父节点 #${row.parent_id} 的流量统计`}>
-                <Tag bordered={false} color="processing">
+                <Tag variant="filled" color="processing">
                   子节点
                 </Tag>
               </Tooltip>
@@ -195,7 +195,7 @@ function NodeTable() {
       render: (_, row) => (
         <span className="server-page-proto-cell">
           <Tag
-            bordered={false}
+            variant="filled"
             color={PROTOCOL_COLORS[row.type]}
             className="server-page-proto"
             data-proto={row.type}

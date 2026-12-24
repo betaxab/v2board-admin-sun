@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { fetchServerGroups } from '@/api/server'
-import ProTable, { type ActionType } from '@ant-design/pro-table'
+import { ProTable, type ActionType } from '@ant-design/pro-components/table'
 import {
   Button,
   Dropdown,

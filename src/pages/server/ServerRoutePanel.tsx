@@ -12,7 +12,7 @@ import {
   Typography,
   message,
 } from 'antd'
-import ProTable, { type ProColumns } from '@ant-design/pro-table'
+import { ProTable, type ProColumns } from '@ant-design/pro-components/table'
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -132,7 +132,7 @@ export default function ServerRoutePanel() {
       dataIndex: 'action',
       width: 110,
       render: (_, row) => (
-        <Tag bordered={false} color={ACTION_COLORS[row.action] ?? 'default'}>
+        <Tag variant="filled" color={ACTION_COLORS[row.action] ?? 'default'}>
           {ROUTE_ACTIONS[row.action as RouteAction] ?? row.action}
         </Tag>
       ),
@@ -162,12 +162,12 @@ export default function ServerRoutePanel() {
         const cell = (
           <span className="server-page-match">
             {list.slice(0, MATCH_SHOWN).map((m, i) => (
-              <Tag key={i} bordered={false}>
+              <Tag key={i} variant="filled">
                 {m}
               </Tag>
             ))}
             {rest.length > 0 && (
-              <Tag bordered={false} className="server-page-match-more">
+              <Tag variant="filled" className="server-page-match-more">
                 +{rest.length}
               </Tag>
             )}
@@ -278,7 +278,7 @@ export default function ServerRoutePanel() {
         confirmLoading={submitting}
         width={640}
         destroyOnHidden
-        maskClosable={false}
+        mask={{ closable: false }}
       >
         <Form<FormValues>
           form={form}

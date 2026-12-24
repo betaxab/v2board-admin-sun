@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import ProTable, { type ActionType } from '@ant-design/pro-table'
+import { ProTable, type ActionType } from '@ant-design/pro-components/table'
 import {
   Avatar,
   Badge,
@@ -55,7 +55,7 @@ function levelLabel(level: number): string {
 
 function StatusTag({ status }: { status: number }) {
   return (
-    <Tag bordered={false} color={status === 0 ? 'processing' : 'default'}>
+    <Tag variant="filled" color={status === 0 ? 'processing' : 'default'}>
       {TICKET_STATUS[status as keyof typeof TICKET_STATUS] ?? status}
     </Tag>
   )
@@ -323,7 +323,7 @@ export default function TicketList() {
             dataIndex: 'level',
             width: 72,
             render: (_, row) => (
-              <Tag bordered={false} color={levelColor(row.level)}>
+              <Tag variant="filled" color={levelColor(row.level)}>
                 {levelLabel(row.level)}
               </Tag>
             ),
@@ -430,7 +430,7 @@ export default function TicketList() {
       <Drawer
         open={openId !== null}
         onClose={() => setOpenId(null)}
-        width={screens.md ? 720 : '100%'}
+        size={screens.md ? 720 : '100%'}
         destroyOnHidden
         className="ticket-page-drawer"
         title={
@@ -441,7 +441,7 @@ export default function TicketList() {
               </Typography.Text>
               <div className="ticket-page-drawer-meta">
                 <StatusTag status={detail.status} />
-                <Tag bordered={false} color={levelColor(detail.level)}>
+                <Tag variant="filled" color={levelColor(detail.level)}>
                   级别 {levelLabel(detail.level)}
                 </Tag>
                 <span className="tabular-nums">#{detail.id}</span>

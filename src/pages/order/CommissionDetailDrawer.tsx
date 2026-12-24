@@ -122,7 +122,7 @@ export default function CommissionDetailDrawer({ order, onClose }: Props) {
       title="佣金发放明细"
       open={!!order}
       onClose={onClose}
-      width={720}
+      size={720}
       rootClassName="order-page-drawer commission-drawer"
       destroyOnHidden
     >
@@ -132,7 +132,7 @@ export default function CommissionDetailDrawer({ order, onClose }: Props) {
             <Alert
               type="error"
               showIcon
-              message="佣金发放明细加载失败"
+              title="佣金发放明细加载失败"
               action={<Button size="small" onClick={() => refetch()}>重试</Button>}
             />
           ) : data && order && (

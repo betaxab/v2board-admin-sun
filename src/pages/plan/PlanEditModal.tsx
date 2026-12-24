@@ -245,7 +245,7 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
       confirmLoading={submitting}
       width={760}
       destroyOnHidden
-      maskClosable={false}
+      mask={{ closable: false }}
       // 240px 时弹窗总高（top 100 + 头 + 尾 + 底边距 24）比视口多 12px，外层 wrap 会跟着滚
       styles={{ body: { maxHeight: 'calc(100vh - 280px)', overflowY: 'auto' } }}
     >
@@ -392,7 +392,7 @@ export default function PlanEditModal({ open, plan, onClose, onSaved }: Props) {
                 type="error"
                 showIcon
                 className="plan-page-force-alert"
-                message={`将同时改写${affectedSummary(
+                title={`将同时改写${affectedSummary(
                   countingAffected
                     ? undefined
                     : affectedCountFailed

@@ -392,7 +392,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
       okButtonProps={{ disabled: !base }}
       width={760}
       destroyOnHidden
-      maskClosable={false}
+      mask={{ closable: false }}
       // body 限高 100vh - 240 后弹窗最高约 100vh - 112（头 + 尾约 128px），top 56 让长弹窗上下各留 56px；
       // 默认 top 100 时底部只剩约 12px，遮罩还会多出一截滚动。不用 centered：切换内容时弹窗会上下跳
       style={{ top: 56 }}
@@ -403,7 +403,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
         <Alert
           type="error"
           showIcon
-          message="用户详情加载失败，暂时不能保存"
+          title="用户详情加载失败，暂时不能保存"
           description={
             <div className="user-page-alert-body">
               <p>{detailState.message}</p>
@@ -424,7 +424,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
             type="warning"
             showIcon
             style={{ marginBottom: 20 }}
-            message="套餐、权限组和邀请人将按表单当前值保存"
+            title="套餐、权限组和邀请人将按表单当前值保存"
             // 说明默认只露一行，需要时展开：完整显示时手机上要占掉 7 行，把表单挤到下面
             description={
               <Typography.Paragraph
@@ -486,9 +486,9 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                       value={lastLoginIp ?? ''}
                       placeholder="-"
                       title={lastLoginIp || undefined}
-                      suffix={lastLoginIp && (
+                      suffix={lastLoginIp ? (
                         <Typography.Text copyable={{ text: lastLoginIp, tooltips: ['复制 IP', '已复制'] }} />
-                      )}
+                      ) : <span />}
                     />
                   </Form.Item>
                 </Col>
@@ -526,8 +526,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                   <Form.Item name="group_id" label="权限组">
                     <Select
                       allowClear
-                      showSearch
-                      optionFilterProp="label"
+                      showSearch={{ optionFilterProp: 'label' }}
                       placeholder="无权限组"
                       options={groups?.map(({ id, name }) => ({ value: id, label: name }))}
                     />

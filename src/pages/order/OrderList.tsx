@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import type { ActionType, ColumnsState, ProColumns } from '@ant-design/pro-table'
-import { Button, Grid, Modal, Typography, message } from 'antd'
+import type { ActionType, ProColumns } from '@ant-design/pro-components/table'
+import { Button, Modal, Typography, message } from 'antd'
 import { CheckCircleOutlined, CloseCircleOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons'
+import { useResponsiveColumns } from '@/components/useResponsiveColumns'
 import {
   cancelOrder,
   markOrderPaid,
@@ -15,20 +16,6 @@ import { formatMoney, formatTime } from '@/lib/format'
 import OrderAssignModal from './OrderAssignModal'
 import OrderTable, { tradeNoColumn, UserIdentity } from './OrderTable'
 import OrderDetailDrawer, { OrderStatusTag } from './OrderDetailDrawer'
-
-type ColumnsStateMap = Record<string, ColumnsState>
-
-/**
- * 断点决定 ID / 操作两列固不固定（键是下面列定义里的 dataIndex 'id' 和 key 'option'）。
- * 只改这两列的 fixed，用户在列设置里调过的显隐、顺序原样保留。
- */
-function withPinned(map: ColumnsStateMap, pinned: boolean): ColumnsStateMap {
-  return {
-    ...map,
-    id: { ...map.id, fixed: pinned ? 'left' : undefined },
-    option: { ...map.option, fixed: pinned ? 'right' : undefined },
-  }
-}
 
 /** 确认框正文第一行的订单号。放在标题里会把 26 位的订单号连同标题一起折成两三行 */
 function ConfirmTradeNo({ tradeNo }: { tradeNo: string }) {
@@ -51,21 +38,7 @@ export default function OrderList() {
   const [assignOpen, setAssignOpen] = useState(false)
   const reload = () => tableRef.current?.reload()
 
-  // 手机上不固定列：左右两侧的固定列会把 390px 宽的表格占满，中间的列根本看不到。
-  // useBreakpoint 首次渲染返回 {}，先用 matchMedia 同步判断。
-  // ProTable 只在挂载时从列定义读一次 fixed、之后以列设置状态为准，所以把列设置状态受控：
-  // 断点变了只改 ID / 操作两列的 fixed。不能靠换 key 重新挂载 —— 那样会丢页码、pageSize 和列设置，还会重新请求
-  const screens = Grid.useBreakpoint()
-  const pinned = screens.md ?? window.matchMedia('(min-width: 768px)').matches
-  const [columnsState, setColumnsState] = useState<ColumnsStateMap>(() =>
-    withPinned({}, pinned),
-  )
-  const [pinnedFor, setPinnedFor] = useState(pinned)
-  if (pinnedFor !== pinned) {
-    // 渲染期间按新断点调整状态（React 推荐的写法，比 useEffect 少一次用旧值渲染）
-    setPinnedFor(pinned)
-    setColumnsState((s) => withPinned(s, pinned))
-  }
+  const columnsState = useResponsiveColumns({ id: 'left', option: 'right' })
 
   function confirmPaid(row: AdminOrder) {
     Modal.confirm({
@@ -85,7 +58,7 @@ export default function OrderList() {
       ),
       okText: '确认标记为已支付',
       // 会立即开通订阅并派佣：默认焦点放在取消上，误按回车不会直接生效
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       width: 520,
       onOk: async () => {
         await markOrderPaid(row.trade_no)
@@ -111,7 +84,7 @@ export default function OrderList() {
       okText: '确认取消',
       // 「取消」和「确认取消」并排容易看混，关闭按钮叫「返回」；焦点默认也放在它上面
       cancelText: '返回',
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       okButtonProps: { danger: true },
       width: 520,
       onOk: async () => {
@@ -127,7 +100,6 @@ export default function OrderList() {
       title: 'ID',
       dataIndex: 'id',
       width: 74,
-      fixed: pinned ? 'left' : undefined,
       render: (_, row) => <span className="tabular-nums">{row.id}</span>,
     },
     tradeNoColumn,
@@ -206,7 +178,6 @@ export default function OrderList() {
       key: 'option',
       valueType: 'option',
       width: 112,
-      fixed: pinned ? 'right' : undefined,
       render: (_, row) => (
         <RowActions
           inline={1}
@@ -236,11 +207,7 @@ export default function OrderList() {
       <OrderTable
         tableRef={tableRef}
         columns={columns}
-        columnsState={{
-          value: columnsState,
-          onChange: setColumnsState,
-          defaultValue: withPinned({}, pinned),
-        }}
+        columnsState={columnsState}
         toolbar={
           <Button key="assign" type="primary" icon={<PlusOutlined />} onClick={() => setAssignOpen(true)}>
             手动开单

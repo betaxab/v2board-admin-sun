@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { ActionType, ProColumns } from '@ant-design/pro-table'
+import type { ActionType, ProColumns } from '@ant-design/pro-components/table'
 import { Button, Dropdown, Modal, Tooltip, message } from 'antd'
 import { DownOutlined, EyeOutlined, LoadingOutlined } from '@ant-design/icons'
 import {
@@ -108,7 +108,7 @@ export default function CommissionList() {
       okText: '确认发放',
       okButtonProps: { danger: true },
       // 会真实打款：默认焦点放在取消上，误按回车不会直接发放
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       width: 520,
       onOk: () => applyCommissionStatus(row, 1),
     })

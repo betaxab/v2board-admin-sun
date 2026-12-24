@@ -183,7 +183,7 @@ export function buildTheme(mode: ColorMode): ThemeConfig {
         cellPaddingBlock: 12,
         cellPaddingInline: 14,
         cellPaddingBlockSM: 8,
-        // ProTable 默认是 middle 尺寸，走的是 *MD 这一档，不设的话左右只有 8px
+        // ProTable 默认是 medium 尺寸，走的是 *MD 这一档，不设的话左右只有 8px
         cellPaddingBlockMD: 12,
         cellPaddingInlineMD: 12,
         borderColor: n.borderSecondary,

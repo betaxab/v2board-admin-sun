@@ -44,7 +44,7 @@ const COMMISSION_STATUS_COLOR: Record<number, string> = {
 export function OrderStatusTag({ status }: { status: number }) {
   return (
     <Tag
-      bordered={false}
+      variant="filled"
       color={ORDER_STATUS_COLOR[status] ?? 'default'}
       className="order-page-tag"
     >
@@ -70,7 +70,7 @@ export function CommissionStatusTag({
 }) {
   return (
     <Tag
-      bordered={false}
+      variant="filled"
       color={color ?? COMMISSION_STATUS_COLOR[status] ?? 'default'}
       icon={icon}
       className={`order-page-tag${className ? ` ${className}` : ''}`}
@@ -161,7 +161,7 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
     <Drawer
       open={orderId !== null}
       onClose={onClose}
-      width={720}
+      size={720}
       rootClassName="order-page-drawer"
       title="订单详情"
       destroyOnHidden

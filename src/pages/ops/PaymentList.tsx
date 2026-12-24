@@ -302,7 +302,7 @@ function PaymentEditModal({
       confirmLoading={submitting}
       width={760}
       centered
-      maskClosable={false}
+      mask={{ closable: false }}
       destroyOnHidden
       styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' } }}
     >
@@ -311,7 +311,7 @@ function PaymentEditModal({
         type="info"
         showIcon
         className="payment-modal-alert"
-        message="保存前必须先在「系统配置 → 站点」里填好站点地址，否则后端会直接拒绝保存"
+        title="保存前必须先在「系统配置 → 站点」里填好站点地址，否则后端会直接拒绝保存"
       />
       <Form<FormValues>
         form={form}
@@ -615,7 +615,7 @@ export default function PaymentList() {
               dataIndex: 'payment',
               width: 136,
               render: (v: string) => (
-                <Tag bordered={false} className="payment-gateway-tag">
+                <Tag variant="filled" className="payment-gateway-tag">
                   {v}
                 </Tag>
               ),
@@ -676,7 +676,7 @@ export default function PaymentList() {
                 ) : (
                   // notify_domain 为空的旧数据：后端不回退站点地址，用户用它下单会直接报错
                   <Tag
-                    bordered={false}
+                    variant="filled"
                     color="error"
                     icon={<ExclamationCircleOutlined />}
                     className="payment-notify-missing"

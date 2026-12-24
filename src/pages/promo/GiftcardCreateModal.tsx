@@ -168,7 +168,7 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
       okText={mode === 'batch' ? '生成并下载' : '创建'}
       cancelText="取消"
       width={640}
-      maskClosable={false}
+      mask={{ closable: false }}
       destroyOnHidden
       styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' } }}
     >
@@ -199,7 +199,7 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
           <Alert
             type="warning"
             showIcon
-            message="卡密只会返回一次"
+            title="卡密只会返回一次"
             description="后端只在创建响应里回显卡密。批量生成会自动下载 CSV，请务必保存。另外后端没有编辑礼品卡的接口，填错只能删了重建。"
           />
 
@@ -343,7 +343,7 @@ export default function GiftcardCreateModal({ open, onClose, onSaved }: Props) {
                 <Alert
                   type="error"
                   showIcon
-                  message="这是永久套餐卡"
+                  title="这是永久套餐卡"
                   description="每个兑换的用户都会得到该套餐的永久订阅。请务必限制可兑换次数并保管好卡密。后端导出的 CSV 会把它写成「0天」，列表里显示为「永久」。"
                 />
               )}

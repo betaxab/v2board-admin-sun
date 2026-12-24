@@ -42,9 +42,9 @@ export default defineConfig(({ mode }) => {
           format: 'es',
           // 分包：把不常变的第三方库拆出去，改业务代码时只需重下入口包
           manualChunks: {
-            react: ['react', 'react-dom', 'react-router-dom'],
+            react: ['react', 'react-dom', 'react-dom/client', 'react-router-dom'],
             antd: ['antd', '@ant-design/icons'],
-            protable: ['@ant-design/pro-table'],
+            protable: ['@ant-design/pro-components/table'],
             charts: ['recharts'],
           },
           entryFileNames: 'app.js',

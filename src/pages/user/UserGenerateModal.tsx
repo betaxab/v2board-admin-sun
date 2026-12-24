@@ -123,7 +123,7 @@ function showCreatedCredentials(email: string, password: string) {
     width: 520,
     okText: '我已保存',
     content: (
-      <Space direction="vertical" size={10} style={{ width: '100%', marginTop: 4 }}>
+      <Space orientation="vertical" size={10} style={{ width: '100%', marginTop: 4 }}>
         <div>
           <SecretRow label="账号" value={email} />
           <SecretRow label="初始密码" value={password} />
@@ -270,7 +270,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
       closable={!submitting}
       keyboard={!submitting}
       // 始终不允许点遮罩关闭：单个生成超时后，弹窗里的初始密码是唯一一份，误点一下就丢了
-      maskClosable={false}
+      mask={{ closable: false }}
       cancelButtonProps={{ disabled: submitting }}
       width={640}
       destroyOnHidden
@@ -284,7 +284,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
           <Alert
             type="error"
             showIcon
-            message={
+            title={
               unknownOutcome.mode === 'single'
                 ? '请求超时：用户可能已经创建，切勿重复提交'
                 : '请求超时：这批用户可能已经生成，切勿重复提交'
@@ -315,7 +315,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
           <Alert
             type="error"
             showIcon
-            message={`上一次批量生成（${formatTime(Math.floor(previous.at / 1000))}，@${previous.detail.suffix}，${previous.detail.count} 个）请求超时，结果未知`}
+            title={`上一次批量生成（${formatTime(Math.floor(previous.at / 1000))}，@${previous.detail.suffix}，${previous.detail.count} 个）请求超时，结果未知`}
             description={
               <div className="user-page-alert-body">
                 <p>
@@ -345,7 +345,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
           <Alert
             type="info"
             showIcon
-            message="正在生成，数量多时可能需要一两分钟，请不要关闭页面或重复提交"
+            title="正在生成，数量多时可能需要一两分钟，请不要关闭页面或重复提交"
           />
         )}
       </div>
@@ -379,7 +379,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
             type="warning"
             showIcon
             style={{ marginBottom: 18 }}
-            message="批量生成的明文密码只会返回一次"
+            title="批量生成的明文密码只会返回一次"
             description="后端只在这次响应里回显账号密码，之后数据库里只有哈希值。确认后浏览器会自动下载 CSV，请务必保存好。"
           />
         )}

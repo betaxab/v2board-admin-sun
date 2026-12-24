@@ -109,12 +109,6 @@
   margin: 0;
   line-height: 1;
 }
-.user-page-traffic .ant-progress-outer {
-  display: block;
-}
-.user-page-traffic .ant-progress-inner {
-  background: var(--va-color-fill-secondary);
-}
 
 /* 操作列：RowActions（「编辑」+「更多」） */
 .user-page-actions {
@@ -236,7 +230,7 @@
   display: none;
 }
 /* 弹窗里两组提示（Spin 外的超时 / 执行中 + Spin 内的影响范围）之间也用组内的 12px，只有整组最后留 20px 与表单隔开 */
-.user-page-stack:has(+ .ant-spin-nested-loading) {
+.user-page-stack:has(+ .ant-spin) {
   margin-bottom: 12px;
 }
 .user-page-alert-body {

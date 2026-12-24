@@ -313,7 +313,7 @@ function BulkActionDialog({
       cancelButtonProps={{ disabled: submitting }}
       width={640}
       destroyOnHidden
-      maskClosable={false}
+      mask={{ closable: false }}
       // body 限高 100vh - 240 后弹窗最高约 100vh - 112（头 + 尾约 128px），top 56 让长弹窗上下各留 56px；
       // 默认 top 100 时底部只剩约 12px，遮罩还会多出一截滚动。不用 centered：切换内容时弹窗会上下跳
       style={{ top: 56 }}
@@ -324,7 +324,7 @@ function BulkActionDialog({
           <Alert
             type="error"
             showIcon
-            message="请求超时：后端可能仍在执行，结果未知"
+            title="请求超时：后端可能仍在执行，结果未知"
             description={meta.unknownHint}
           />
         )}
@@ -334,7 +334,7 @@ function BulkActionDialog({
           <Alert
             type="error"
             showIcon
-            message={`上一次${meta.title}（${formatTime(Math.floor(previous.at / 1000))}）请求超时，结果未知`}
+            title={`上一次${meta.title}（${formatTime(Math.floor(previous.at / 1000))}）请求超时，结果未知`}
             description={
               <div className="user-page-alert-body">
                 <p>{meta.repeatGuard.hint}</p>
@@ -366,7 +366,7 @@ function BulkActionDialog({
           <Alert
             type="info"
             showIcon
-            message="正在执行，用户多时可能需要几分钟，请不要关闭页面或重复操作"
+            title="正在执行，用户多时可能需要几分钟，请不要关闭页面或重复操作"
           />
         )}
       </div>
@@ -376,7 +376,7 @@ function BulkActionDialog({
           <Alert
             type={isWholeDatabase ? 'error' : 'warning'}
             showIcon
-            message={scopeMessage()}
+            title={scopeMessage()}
             description={
               <div className="user-page-alert-body">
                 <p>
@@ -407,7 +407,7 @@ function BulkActionDialog({
             <Alert
               type="error"
               showIcon
-              message={
+              title={
                 adminScope.isError
                   ? '无法统计当前条件命中的管理员数量'
                   : '无法统计当前条件命中的用户数量'
@@ -435,7 +435,7 @@ function BulkActionDialog({
             <Alert
               type="error"
               showIcon
-              message={`当前条件命中了 ${adminCount} 个管理员账号（可能包括你自己）`}
+              title={`当前条件命中了 ${adminCount} 个管理员账号（可能包括你自己）`}
               description={
                 <div className="user-page-alert-body">
                   <p>
@@ -463,7 +463,7 @@ function BulkActionDialog({
             <Alert
               type="error"
               showIcon
-              message="删除不可恢复"
+              title="删除不可恢复"
               description="除用户本身外，还会一并删除他们的订单、邀请码、工单及工单消息，并解除其他用户对他们的邀请关系。"
             />
           )}

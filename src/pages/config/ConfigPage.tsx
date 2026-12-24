@@ -140,23 +140,23 @@ function splitRuns(fields: ConfigField[]): { switches: boolean; fields: ConfigFi
 
 const GROUP_SECTIONS = new Map(CONFIG_GROUPS.map((g) => [g.key, splitSections(g.fields)]))
 
-/** label 旁的小标记。都是 bordered={false} 的小号 Tag，不会把 label 撑高 */
+/** label 旁的小标记。都是 variant="filled" 的小号 Tag，不会把 label 撑高 */
 function FieldLabel({ field }: { field: ConfigField }) {
   return (
     <span className="config-page-label">
       <span>{field.label}</span>
       {field.dangerous && (
-        <Tag bordered={false} color="error" className="config-page-flag">
+        <Tag variant="filled" color="error" className="config-page-flag">
           影响面大
         </Tag>
       )}
       {field.writeOnly && (
-        <Tag bordered={false} color="warning" className="config-page-flag">
+        <Tag variant="filled" color="warning" className="config-page-flag">
           不回显
         </Tag>
       )}
       {field.readonly && (
-        <Tag bordered={false} className="config-page-flag">
+        <Tag variant="filled" className="config-page-flag">
           只读
         </Tag>
       )}
@@ -177,7 +177,7 @@ function RefreshStatus({ title, status }: { title: string; status?: RiskStatus }
       className="config-page-group-alert"
       type={failed ? 'warning' : status.enabled && status.outcome === 'success' ? 'success' : 'info'}
       showIcon
-      message={title + ' · ' + (status.enabled ? riskLabels[status.outcome] : '已关闭')}
+      title={title + ' · ' + (status.enabled ? riskLabels[status.outcome] : '已关闭')}
       description={status.enabled && (
         <>
           {status.completed_at && new Date(status.completed_at * 1000).toLocaleString() + ' · '}
@@ -773,14 +773,14 @@ export default function ConfigPage() {
   return (
     <Spin
       spinning={configQuery.isFetching || saving}
-      tip={saving ? '正在保存配置…' : undefined}
+      description={saving ? '正在保存配置…' : undefined}
     >
       <Flex vertical gap={16} className="config-page">
         {configQuery.isError && (
           <Alert
             type="error"
             showIcon
-            message="读取系统配置失败，已禁止保存"
+            title="读取系统配置失败，已禁止保存"
             description={
               `${configQuery.error.message}。` +
               (populated
@@ -799,7 +799,7 @@ export default function ConfigPage() {
           <Alert
             type="info"
             showIcon
-            message={`后端还返回了 ${undeclared.length} 个本页未收录的字段`}
+            title={`后端还返回了 ${undeclared.length} 个本页未收录的字段`}
             description={
               <>
                 <div className="config-page-alert-text">
@@ -808,7 +808,7 @@ export default function ConfigPage() {
                 </div>
                 <Space size={4} wrap>
                   {undeclared.map((k) => (
-                    <Tag key={k} bordered={false} className="mono">
+                    <Tag key={k} variant="filled" className="mono">
                       {k}
                     </Tag>
                   ))}
@@ -842,8 +842,8 @@ export default function ConfigPage() {
         >
           <Tabs
             className="config-page-tabs"
-            popupClassName="config-page-tabs-popup"
-            tabPosition={compact ? 'top' : 'left'}
+            classNames={{ popup: { root: 'config-page-tabs-popup' } }}
+            tabPlacement={compact ? 'top' : 'start'}
             activeKey={activeTab}
             onChange={setActiveTab}
             items={CONFIG_GROUPS.map((group) => ({
@@ -890,7 +890,7 @@ export default function ConfigPage() {
                         className="config-page-group-alert"
                         type="warning"
                         showIcon
-                        message={group.description}
+                        title={group.description}
                       />
                     )}
                     {group.key === 'risk' && (

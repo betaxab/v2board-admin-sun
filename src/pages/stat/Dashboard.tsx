@@ -516,7 +516,7 @@ export default function Dashboard() {
             dataIndex: 'server_type',
             width: RANK_COL.proto,
             render: (v: string) => (
-              <Tag bordered={false} className="dash-proto mono">
+              <Tag variant="filled" className="dash-proto mono">
                 {v}
               </Tag>
             ),
@@ -708,7 +708,7 @@ export default function Dashboard() {
           <Alert
             type="error"
             showIcon
-            message="趋势数据加载失败"
+            title="趋势数据加载失败"
             description={
               trend.error?.message
                 ? `接口返回：${trend.error.message}`
@@ -724,7 +724,7 @@ export default function Dashboard() {
           <Alert
             type="info"
             showIcon
-            message="暂无趋势数据"
+            title="暂无趋势数据"
             description={
               <>
                 趋势数据来自 v2_stat 表，由计划任务

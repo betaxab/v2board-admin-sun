@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { ServerGroup } from '@/api/server'
 import { verificationOptions } from './verification'
 import { Progress, Tag, Tooltip, Typography } from 'antd'
-import type { ProColumns } from '@ant-design/pro-table'
+import type { ProColumns } from '@ant-design/pro-components/table'
 import type { AdminUser } from '@/api/user'
 import {
   formatBytes,
@@ -103,12 +103,12 @@ export function buildUserColumns({
             {(isAdmin || isStaff || row.remarks) && (
               <div className="user-page-line">
                 {isAdmin && (
-                  <Tag bordered={false} color="processing" className="user-page-tag">
+                  <Tag variant="filled" color="processing" className="user-page-tag">
                     管理员
                   </Tag>
                 )}
                 {isStaff && (
-                  <Tag bordered={false} color="purple" className="user-page-tag">
+                  <Tag variant="filled" color="purple" className="user-page-tag">
                     员工
                   </Tag>
                 )}
@@ -133,11 +133,11 @@ export function buildUserColumns({
       width: 76,
       render: (_, row) =>
         row.banned === 1 ? (
-          <Tag bordered={false} color="error">
+          <Tag variant="filled" color="error">
             已封禁
           </Tag>
         ) : (
-          <Tag bordered={false} color="success">
+          <Tag variant="filled" color="success">
             正常
           </Tag>
         ),
@@ -232,6 +232,7 @@ export function buildUserColumns({
                 size="small"
                 showInfo={false}
                 status={exceeded ? 'exception' : 'normal'}
+                railColor="var(--va-color-fill-secondary)"
                 strokeColor={ratio >= 0.8 && !exceeded ? 'var(--va-color-warning)' : undefined}
               />
             </div>

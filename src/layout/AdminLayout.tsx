@@ -211,7 +211,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           placement="left"
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
-          width={SIDER_WIDTH}
+          size={SIDER_WIDTH}
           closable={false}
           styles={{ body: { padding: 0, ...siderStyle } }}
         >

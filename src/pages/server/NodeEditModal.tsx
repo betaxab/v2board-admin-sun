@@ -395,7 +395,7 @@ export default function NodeEditModal({
       title={
         <span className="server-page-modal-title">
           <span>{isEdit ? '编辑节点' : '新增节点'}</span>
-          <Tag bordered={false} color={PROTOCOL_COLORS[protocol]}>
+          <Tag variant="filled" color={PROTOCOL_COLORS[protocol]}>
             {PROTOCOL_SHORT_LABELS[protocol]}
           </Tag>
           {isEdit && (
@@ -412,7 +412,7 @@ export default function NodeEditModal({
       confirmLoading={submitting}
       width={760}
       destroyOnHidden
-      maskClosable={false}
+      mask={{ closable: false }}
       styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' } }}
     >
       <Form<Values> form={form} layout="vertical" preserve={false}
@@ -441,7 +441,7 @@ export default function NodeEditModal({
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
                   placeholder="选择权限组"
-                  optionFilterProp="label"
+                  showSearch={{ optionFilterProp: 'label' }}
                   loading={!groups}
                   // 选项还没回来时显示「#2」而不是裸数字「2」
                   labelRender={(p) => p.label ?? `#${p.value}`}
@@ -460,7 +460,7 @@ export default function NodeEditModal({
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
                   placeholder="不套用规则"
-                  optionFilterProp="label"
+                  showSearch={{ optionFilterProp: 'label' }}
                   loading={!routes}
                   labelRender={(p) => p.label ?? `#${p.value}`}
                   options={(routes ?? []).map((r) => ({

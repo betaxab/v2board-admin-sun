@@ -83,8 +83,7 @@ export default function FilterBar<K extends string>({
         <Select
           className="filter-bar-value"
           mode={field.multiple ? 'multiple' : undefined}
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           maxTagCount="responsive"
           value={empty ? undefined : draftValue}
           onChange={setDraftValue}
@@ -183,7 +182,7 @@ export default function FilterBar<K extends string>({
               <Tag
                 key={`${f.key}-${f.condition}-${f.value}-${i}`}
                 closable
-                bordered={false}
+                variant="filled"
                 color="processing"
                 className="filter-bar-tag"
                 onClose={() => onChange(value.filter((_, idx) => idx !== i))}
