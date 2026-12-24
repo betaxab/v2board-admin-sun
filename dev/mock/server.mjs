@@ -1895,6 +1895,7 @@ route('/order/detail', (input) => {
   const order = S.orders.find((o) => o.id === int(input.id))
   if (!order) abort(500, '订单不存在')
   const data = STRICT ? { ...order } : orderRow(order)
+  data.user_email = S.users.find((u) => u.id === order.user_id)?.email ?? null
   data.commission_log = S.commissionLogs.filter((c) => c.trade_no === order.trade_no)
   if (order.surplus_order_ids && order.surplus_order_ids.length) {
     data.surplus_orders = S.orders.filter((o) => order.surplus_order_ids.includes(o.id)).map((o) => ({ ...o }))

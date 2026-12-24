@@ -188,13 +188,9 @@ export interface CommissionLogEntry {
   updated_at: number
 }
 
-/**
- * ⚠️ detail **不带 plan_name**：OrderController::detail() 只是 Order::find()
- * 再挂上 commission_log / surplus_orders，plan_name 是 fetch 里另外拼的。
- * 这里把它从类型上去掉，免得页面读到一个永远是 undefined 的字段；
- * 套餐名请用 plan_id 去 fetchPlans() 的结果里查。
- */
+/** 订单详情附带下单用户的当前邮箱，套餐名由列表提供。 */
 export type OrderDetail = Omit<AdminOrder, 'plan_name'> & {
+  user_email: string | null
   commission_log?: CommissionLogEntry[]
   /** 本单折抵掉的旧订单（同样是裸 Order 行，没有 plan_name） */
   surplus_orders?: Omit<AdminOrder, 'plan_name'>[]

@@ -259,6 +259,18 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
                         </Typography.Text>
                       ),
                     },
+                    {
+                      key: 'user_email',
+                      label: '用户邮箱',
+                      children: data.user_email ? (
+                        <Typography.Text
+                          style={{ overflowWrap: 'anywhere' }}
+                          copyable={{ text: data.user_email, tooltips: ['复制邮箱', '已复制'] }}
+                        >
+                          {data.user_email}
+                        </Typography.Text>
+                      ) : EMPTY,
+                    },
                     { key: 'inviter', label: '邀请人 ID', children: idText(data.invite_user_id) },
                   ]}
                 />
