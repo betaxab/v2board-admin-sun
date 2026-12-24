@@ -26,10 +26,10 @@ VITE_API_TARGET=http://127.0.0.1:18080
 
 ## 截图工具 `dev/shot/`
 
-截图工具单独管理依赖和锁文件。仅在需要截图时进入该目录安装。
+截图工具已加入 pnpm 工作区。在仓库根目录执行一次 `pnpm install --frozen-lockfile` 即可，截图时使用本机 Chrome 或 Chromium。
 
 ```bash
-cd dev/shot && pnpm install --frozen-lockfile   # 只装 puppeteer-core，用本机 Chrome
+cd dev/shot
 node shoot.mjs out/demo /user "/user|编辑"      # 「路由|按钮文字」= 打开后点击该按钮再截
 THEME=dark node shoot.mjs out/demo /user        # 暗色
 W=390 H=844 node shoot.mjs out/demo /user       # 手机宽度

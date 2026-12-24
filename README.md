@@ -192,6 +192,8 @@ sourcemap，没有公开的前端源码），无法二次开发。本项目照�
 
 ## 快速开始
 
+在仓库根目录安装一次依赖即可。管理面板和 `dev/shot` 截图工具共用根目录的 `pnpm-lock.yaml`。
+
 ```bash
 pnpm install --frozen-lockfile
 
