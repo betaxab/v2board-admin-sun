@@ -90,7 +90,7 @@ export function CommissionStatusDot({ status }: { status: number }) {
   )
 }
 
-const EMPTY = <span className="order-page-empty">—</span>
+const EMPTY = <span className="order-page-empty">-</span>
 
 /** 金额：0 元用次要色，让真正有值的几项跳出来（仍是真实数值，不用空值那种更淡的颜色） */
 function money(cents: number | null | undefined) {
@@ -140,7 +140,7 @@ export default function OrderDetailDrawer({ orderId, planName, onClose }: Props)
     enabled: orderId !== null,
   })
 
-  let planLabel = '—'
+  let planLabel = '-'
   if (data?.type === 9) {
     // 充值单的 plan_id 是 0（User/OrderController 的 deposit 分支）
     planLabel = '余额充值'

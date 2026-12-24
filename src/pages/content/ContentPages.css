@@ -108,7 +108,7 @@
 /*
  * 有值的次要列（ID、更新时间）：用 text-secondary（白底约 7:1）。
  * Typography 的 type="secondary" 实际是 text-description（约 3.4:1），比标题下的摘要还淡，层级反了；
- * 它只留给空值占位「—」。
+ * 它只留给空值占位「-」。
  */
 .content-muted {
   color: var(--va-color-text-secondary);

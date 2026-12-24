@@ -344,7 +344,7 @@ export default function TrendChart({
               align: 'right' as const,
               render: (v: number | undefined) =>
                 v === undefined ? (
-                  <Typography.Text type="secondary">—</Typography.Text>
+                  <Typography.Text type="secondary">-</Typography.Text>
                 ) : (
                   yuanFmt.format(v)
                 ),
@@ -355,7 +355,7 @@ export default function TrendChart({
               align: 'right' as const,
               render: (v: number | undefined) =>
                 v === undefined ? (
-                  <Typography.Text type="secondary">—</Typography.Text>
+                  <Typography.Text type="secondary">-</Typography.Text>
                 ) : (
                   countFmt.format(v)
                 ),

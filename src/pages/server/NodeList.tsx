@@ -143,9 +143,9 @@ function NodeTable() {
                 <>
                   {st.text}
                   <br />
-                  最后心跳 {formatTime(row.last_check_at, '—')}
+                  最后心跳 {formatTime(row.last_check_at)}
                   <br />
-                  最后上报 {formatTime(row.last_push_at, '—')}
+                  最后上报 {formatTime(row.last_push_at)}
                 </>
               }
             >
@@ -262,7 +262,7 @@ function NodeTable() {
       align: 'right',
       render: (_, row) =>
         row.online === null || row.online === undefined ? (
-          <Typography.Text type="secondary">—</Typography.Text>
+          <Typography.Text type="secondary">-</Typography.Text>
         ) : (
           <span className="tabular-nums">{row.online}</span>
         ),
@@ -406,7 +406,7 @@ function NodeTable() {
                       <span className="server-page-add-item">
                         <span>{PROTOCOL_LABELS[p]}</span>
                         <span className="server-page-add-count">
-                          {counts.get(p) ? `现有 ${counts.get(p)}` : '—'}
+                          {counts.get(p) ? `现有 ${counts.get(p)}` : '-'}
                         </span>
                       </span>
                     ),

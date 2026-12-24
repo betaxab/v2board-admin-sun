@@ -73,8 +73,8 @@ function toFormValues(detail: AdminKnowledge): FormValues {
   }
 }
 
-/** 空值占位「—」（有值的次要列用 .content-muted，对比度更高） */
-const Muted = () => <Typography.Text type="secondary">—</Typography.Text>
+/** 空值占位「-」（有值的次要列用 .content-muted，对比度更高） */
+const Muted = () => <Typography.Text type="secondary">-</Typography.Text>
 
 export default function KnowledgeList() {
   const qc = useQueryClient()
@@ -378,7 +378,7 @@ export default function KnowledgeList() {
               width: 160,
               className: 'content-nowrap',
               render: (v: number) => (
-                <span className="tabular-nums content-muted">{formatTime(v, '—')}</span>
+                <span className="tabular-nums content-muted">{formatTime(v)}</span>
               ),
             },
             {

@@ -33,7 +33,7 @@ export default function Placeholder({ item }: { item: NavItem }) {
               <Typography.Text code>{securePath}</Typography.Text>
             ) : (
               <Typography.Text type="danger">
-                缺失 —— blade 未注入 window.settings
+                缺失 - blade 未注入 window.settings
               </Typography.Text>
             ),
           },

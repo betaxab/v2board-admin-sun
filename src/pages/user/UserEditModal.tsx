@@ -484,7 +484,7 @@ export default function UserEditModal({ open, user, onClose, onSaved }: Props) {
                       id="last_login_ip"
                       readOnly
                       value={lastLoginIp ?? ''}
-                      placeholder="—"
+                      placeholder="-"
                       title={lastLoginIp || undefined}
                       suffix={lastLoginIp && (
                         <Typography.Text copyable={{ text: lastLoginIp, tooltips: ['复制 IP', '已复制'] }} />

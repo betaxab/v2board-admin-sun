@@ -230,7 +230,7 @@ export default function OrderList() {
           <p>
             下一轮 check:commission 定时任务（每 15 分钟一次）就会把这笔佣金
             <strong>真实打进邀请人账户</strong>（佣金余额；开启了「关闭提现」时直接进账户余额），
-            并<strong>跳过 3 天的自动审核期</strong> —— 这段审核期本来是留给退款/拒付的。
+            并<strong>跳过 3 天的自动审核期</strong> - 这段审核期本来是留给退款/拒付的。
           </p>
           <p style={{ marginBottom: 0 }}>
             若开启了三级分销，会按比例分给最多三级上线。打款后状态变为「已发放」，无法撤回。
@@ -462,7 +462,7 @@ export default function OrderList() {
       dataIndex: 'plan_name',
       width: 160,
       render: (_, row) => {
-        const plan = row.plan_name ?? (row.type === 9 ? '余额充值' : '—')
+        const plan = row.plan_name ?? (row.type === 9 ? '余额充值' : '-')
         const type = ORDER_TYPE[row.type as keyof typeof ORDER_TYPE] ?? row.type
         const period =
           ORDER_PERIODS[row.period as keyof typeof ORDER_PERIODS] ?? row.period
@@ -518,7 +518,7 @@ export default function OrderList() {
             <span className="order-page-sub">邀请人 #{row.invite_user_id}</span>
           </div>
         ) : (
-          <span className="order-page-empty">—</span>
+          <span className="order-page-empty">-</span>
         ),
     },
     {

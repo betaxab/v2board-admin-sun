@@ -277,8 +277,8 @@ function BulkActionDialog({
     }
     if (isWholeDatabase) {
       return excluding
-        ? `没有任何筛选条件 —— 将对除管理员外的全部 ${affectedCount} 个用户${doWhat}`
-        : `没有任何筛选条件 —— 将对全部 ${affectedCount} 个用户${doWhat}`
+        ? `没有任何筛选条件 - 将对除管理员外的全部 ${affectedCount} 个用户${doWhat}`
+        : `没有任何筛选条件 - 将对全部 ${affectedCount} 个用户${doWhat}`
     }
     return excluding
       ? `将对筛选命中的 ${affectedCount} 个用户（已排除管理员）${doWhat}`
@@ -381,7 +381,7 @@ function BulkActionDialog({
               <div className="user-page-alert-body">
                 <p>
                   这个操作作用于<strong>当前筛选结果</strong>，不是你在表格里勾选的行
-                  —— 后端没有「按勾选行批量」的接口。
+                  - 后端没有「按勾选行批量」的接口。
                 </p>
                 {effectiveFilters.length > 0 ? (
                   <div className="user-page-conds">
@@ -502,7 +502,7 @@ function BulkActionDialog({
                 <span>
                   输入将被{meta.verb}的用户数量
                   <span className="user-page-confirm-num">
-                    {scope.isSuccess ? affectedCount : '—'}
+                    {scope.isSuccess ? affectedCount : '-'}
                   </span>
                   以确认
                 </span>

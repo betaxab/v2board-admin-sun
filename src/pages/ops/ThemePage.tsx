@@ -179,7 +179,7 @@ function ThemeCard({
         className="theme-page-card-desc"
         ellipsis={{ rows: 2, tooltip: definition.description }}
       >
-        {definition.description || '—'}
+        {definition.description || '-'}
       </Typography.Paragraph>
       <div className="theme-page-card-foot">
         <span className="theme-page-card-foot-info">

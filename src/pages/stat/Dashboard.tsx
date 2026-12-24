@@ -115,16 +115,16 @@ function KpiCard({
   /** 数字本身要不要染色（待办类 > 0 时） */
   valueTone?: 'warning' | 'error'
   footer: ReactNode
-  /** 首次加载还没有数据：数字位放骨架、底部放「—」，不要先显示 0 / 「暂无待办」 */
+  /** 首次加载还没有数据：数字位放骨架、底部放「-」，不要先显示 0 / 「暂无待办」 */
   loading?: boolean
-  /** 请求失败且手上没有数据：数字位放「—」、底部标红「加载失败」，同样不能回落成 0 */
+  /** 请求失败且手上没有数据：数字位放「-」、底部标红「加载失败」，同样不能回落成 0 */
   error?: boolean
 }) {
   let main: ReactNode
   if (loading) {
     main = <Skeleton.Input active size="small" className="dash-kpi-skeleton" />
   } else if (error) {
-    main = <span className="dash-kpi-na">—</span>
+    main = <span className="dash-kpi-na">-</span>
   } else if (money) {
     const [int, dec] = yuanFmt.format(centsToYuan(value)).split('.')
     main = (
@@ -150,7 +150,7 @@ function KpiCard({
       </div>
       <div className="dash-kpi-foot">
         {loading ? (
-          <span className="muted">—</span>
+          <span className="muted">-</span>
         ) : error ? (
           <span className="dash-kpi-failed">
             <ExclamationCircleOutlined />
@@ -376,7 +376,7 @@ function RankCard<T extends { total: number }>({
       responsive: ['sm'],
       render: (_: unknown, row: T) => (
         <span className="dash-share tabular-nums">
-          {sum > 0 ? `${((row.total / sum) * 100).toFixed(1)}%` : '—'}
+          {sum > 0 ? `${((row.total / sum) * 100).toFixed(1)}%` : '-'}
         </span>
       ),
     },

@@ -33,7 +33,7 @@ export const USER_COLUMNS_HIDDEN_BY_DEFAULT = ['last_login_at', 'created_at'] as
 /** 到期前多少天开始用警告色提醒 */
 const EXPIRE_SOON_DAYS = 3
 
-function Empty({ children = '—' }: { children?: ReactNode }) {
+function Empty({ children = '-' }: { children?: ReactNode }) {
   return <Typography.Text type="secondary">{children}</Typography.Text>
 }
 
@@ -150,7 +150,7 @@ export function buildUserColumns({
       width: 96,
       render: (_, row) => {
         const status = verificationOptions.find((o) => o.value === row.verification_status)
-        return status ? <Tag color={status.color}>{status.label}</Tag> : '—'
+        return status ? <Tag color={status.color}>{status.label}</Tag> : '-'
       },
     },
     {
@@ -160,7 +160,7 @@ export function buildUserColumns({
       sorter: true,
       width: 120,
       ellipsis: true,
-      render: (_, row) => groups.find((g) => g.id === row.group_id)?.name ?? (row.group_id ? '#' + row.group_id : '—'),
+      render: (_, row) => groups.find((g) => g.id === row.group_id)?.name ?? (row.group_id ? '#' + row.group_id : '-'),
     },
     {
       // 套餐 + 到期时间合成一列；排序仍按到期时间（dataIndex 就是后端的 sort 字段）
@@ -289,7 +289,7 @@ export function buildUserColumns({
         row.last_login_at ? (
           <div className="user-page-cell">
             {formatTime(row.last_login_at)}
-            <span className="user-page-sub mono">{row.last_login_ip || '—'}</span>
+            <span className="user-page-sub mono">{row.last_login_ip || '-'}</span>
           </div>
         ) : <Empty>从未登录</Empty>,
     },

@@ -803,7 +803,7 @@ export default function ConfigPage() {
             description={
               <>
                 <div className="config-page-alert-text">
-                  这些字段在 config/fetch 里出现，但本页 schema 未声明 ——
+                  这些字段在 config/fetch 里出现，但本页 schema 未声明 -
                   它们要么是只读派生值，要么是新增字段。保存时不会被改动。
                 </div>
                 <Space size={4} wrap>

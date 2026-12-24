@@ -178,7 +178,7 @@ function HealthTile({
           )}
         </div>
         {/* 检测中不显示「从未执行」这类兜底文案，免得被当成真实结果 */}
-        <div className="sys-page-health-detail">{loading ? '—' : detail}</div>
+        <div className="sys-page-health-detail">{loading ? '-' : detail}</div>
       </div>
     </div>
   )
@@ -203,7 +203,7 @@ function StatCard({
   footTitle?: string
   /** 首次加载：数字位放骨架，不先显示 0 和兜底说明 */
   loading?: boolean
-  /** 请求失败且没有数据：显示「—」，不能回落成 0 */
+  /** 请求失败且没有数据：显示「-」，不能回落成 0 */
   unavailable?: boolean
 }) {
   const blank = loading || unavailable
@@ -217,13 +217,13 @@ function StatCard({
         {loading ? (
           <Skeleton.Input active size="small" className="sys-page-stat-skeleton" />
         ) : unavailable ? (
-          <span className="muted">—</span>
+          <span className="muted">-</span>
         ) : (
           fmtInt(value)
         )}
       </div>
       <div className="sys-page-stat-foot" title={blank ? undefined : footTitle}>
-        {loading ? <span className="muted">—</span> : unavailable ? '加载失败' : foot}
+        {loading ? <span className="muted">-</span> : unavailable ? '加载失败' : foot}
       </div>
     </Card>
   )
@@ -320,7 +320,7 @@ export default function SystemStatus() {
                     <span className="tabular-nums">{stats.processes}</span> 个进程
                   </>
                 ) : (
-                  '—'
+                  '-'
                 )
               }
             />
@@ -395,7 +395,7 @@ export default function SystemStatus() {
                   吞吐最高 <span className="mono">{stats.queueWithMaxThroughput}</span>
                 </>
               ) : (
-                '—'
+                '-'
               )
             }
           />
@@ -515,7 +515,7 @@ export default function SystemStatus() {
               row.title ? (
                 <span className="mono">{row.title}</span>
               ) : (
-                <Typography.Text type="secondary">—</Typography.Text>
+                <Typography.Text type="secondary">-</Typography.Text>
               ),
           },
           {
@@ -526,7 +526,7 @@ export default function SystemStatus() {
               row.method ? (
                 <span className="mono sys-page-method">{row.method}</span>
               ) : (
-                <Typography.Text type="secondary">—</Typography.Text>
+                <Typography.Text type="secondary">-</Typography.Text>
               ),
           },
           {
@@ -537,7 +537,7 @@ export default function SystemStatus() {
               row.uri ? (
                 <span className="mono muted">{row.uri}</span>
               ) : (
-                <Typography.Text type="secondary">—</Typography.Text>
+                <Typography.Text type="secondary">-</Typography.Text>
               ),
           },
           {
@@ -548,7 +548,7 @@ export default function SystemStatus() {
               row.ip ? (
                 <span className="mono sys-page-nowrap">{row.ip}</span>
               ) : (
-                <Typography.Text type="secondary">—</Typography.Text>
+                <Typography.Text type="secondary">-</Typography.Text>
               ),
           },
           {
@@ -568,14 +568,14 @@ export default function SystemStatus() {
               <div className="sys-page-log-detail">
                 <dl className="sys-page-log-meta">
                   <dt>标题</dt>
-                  <dd className="mono">{row.title || '—'}</dd>
+                  <dd className="mono">{row.title || '-'}</dd>
                   <dt>请求</dt>
                   <dd className="mono">
-                    {[row.method, row.host, row.uri].filter(Boolean).join(' ') || '—'}
+                    {[row.method, row.host, row.uri].filter(Boolean).join(' ') || '-'}
                   </dd>
                   <dt>来源</dt>
                   <dd className="mono">
-                    <span className="sys-page-nowrap">{row.ip || '—'}</span>
+                    <span className="sys-page-nowrap">{row.ip || '-'}</span>
                     <span className="muted"> · </span>
                     <span className="muted sys-page-nowrap">{formatTime(row.created_at)}</span>
                   </dd>

@@ -83,7 +83,7 @@ function isSecretField(key: string, field: PaymentFormField): boolean {
 }
 
 /** 列表里的空值 */
-const Muted = ({ children = '—' }: { children?: ReactNode }) => (
+const Muted = ({ children = '-' }: { children?: ReactNode }) => (
   <Typography.Text type="secondary">{children}</Typography.Text>
 )
 

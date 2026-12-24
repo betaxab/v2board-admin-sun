@@ -146,7 +146,7 @@ export default function ServerRoutePanel() {
         row.action_value ? (
           <span className="mono">{row.action_value}</span>
         ) : (
-          <Typography.Text type="secondary">—</Typography.Text>
+          <Typography.Text type="secondary">-</Typography.Text>
         ),
     },
     {

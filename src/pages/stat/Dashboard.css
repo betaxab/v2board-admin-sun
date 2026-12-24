@@ -109,7 +109,7 @@
   line-height: 1;
   color: var(--va-color-text-secondary);
 }
-/* 加载失败时的数字位：「—」用次要色，不能像真实的 0 */
+/* 加载失败时的数字位：「-」用次要色，不能像真实的 0 */
 .dash-kpi-na {
   color: var(--va-color-text-quaternary);
   font-weight: 500;

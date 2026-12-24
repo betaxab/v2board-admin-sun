@@ -32,7 +32,7 @@
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
-/* 空值「—」和 0 元：次要色（quaternary 太淡，像禁用态；0 元是真实数值） */
+/* 空值「-」和 0 元：次要色（quaternary 太淡，像禁用态；0 元是真实数值） */
 .order-page-empty,
 .order-page-zero {
   color: var(--va-color-text-tertiary);

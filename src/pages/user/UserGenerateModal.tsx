@@ -441,7 +441,7 @@ export default function UserGenerateModal({ open, onClose, onDone }: Props) {
             <>
               <span className="user-page-preview-label">将生成</span>
               <span>
-                <strong className="tabular-nums">{previewCount || '—'}</strong> 个随机邮箱
+                <strong className="tabular-nums">{previewCount || '-'}</strong> 个随机邮箱
                 {previewSuffix ? (
                   <>
                     ，形如 <span className="mono">xxxxxx@{previewSuffix}</span>

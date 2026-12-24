@@ -44,7 +44,7 @@ const PRICE_COLUMNS: { key: keyof AdminPlan; label: string }[] = [
   { key: 'reset_price', label: '重置包' },
 ]
 
-/** 表格里的「不限 / 跟随全局 / —」这类占位值：次要色，和真实数值拉开 */
+/** 表格里的「不限 / 跟随全局 / -」这类占位值：次要色，和真实数值拉开 */
 function Muted({ children }: { children: ReactNode }) {
   return <Typography.Text type="secondary">{children}</Typography.Text>
 }
@@ -225,7 +225,7 @@ export default function PlanList() {
         width: 100,
         align: 'right' as const,
         render: (v: number | null) =>
-          v === null || v === undefined ? <Muted>—</Muted> : formatMoney(v),
+          v === null || v === undefined ? <Muted>-</Muted> : formatMoney(v),
       })),
     },
     {
